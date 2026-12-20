@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BSS Hub — Шпаргалки, Ульи и Калькулятор</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="header">
+    <div class="header-top">
+      <div class="logo">🐝 BSS <span>Hub</span></div>
+      <nav class="tabs">
+        <button class="tab-btn active" data-tab="gallery">Шпаргалки</button>
+        <button class="tab-btn" data-tab="hives">Ульи</button>
+        <button class="tab-btn" data-tab="boost">Буст</button>
+        <button class="tab-btn" data-tab="challenges">Челленджи</button>
+        <button class="tab-btn" data-tab="farm">Фарм</button>
+        <button class="tab-btn" data-tab="calc">Калькулятор</button>
+        <button class="tab-btn" data-tab="memos">Памятки</button>
+      </nav>
+    </div>
+    <div class="quick-links" id="quickLinks"></div>
+  </header>
+
+  <main class="container">
+    <!-- Вкладка: Галерея шпаргалок -->
+    <section id="tab-gallery" class="tab-content active">
+      <div class="controls">
+        <input type="text" id="searchInput" class="search-input" placeholder="Поиск по названию или описанию...">
+        <div class="filters" id="categoryFilters"></div>
+      </div>
+      <div class="gallery-grid" id="galleryGrid"></div>
+    </section>
+
+    <!-- Вкладка: Ульи по цветам пыльцы + Hive Combos -->
+    <section id="tab-hives" class="tab-content">
+      <div class="hive-switcher" id="hiveSwitcher"></div>
+      <div id="hiveView"></div>
+    </section>
+
+    <!-- Вкладка: Ротация буста -->
+    <section id="tab-boost" class="tab-content">
+      <div class="hive-switcher" id="boostSwitcher"></div>
+      <div id="boostView"></div>
+    </section>
+
+    <!-- Вкладка: Инфо по челленджам -->
+    <section id="tab-challenges" class="tab-content">
+      <div class="hive-switcher" id="challengeSwitcher"></div>
+      <div id="challengeView"></div>
+    </section>
+
+    <!-- Вкладка: Где фармить нужный ресурс -->
+    <section id="tab-farm" class="tab-content">
+      <div class="controls">
+        <div class="farm-search-row">
+          <input type="text" id="farmSearchInput" class="search-input" placeholder="Поиск ресурса (например: Glitter, воск, Glue, Micro-Converter)...">
+          <button class="small-btn" id="farmClearBtn" style="display:none;">Сбросить поиск</button>
+        </div>
+        <div class="filters" id="farmFilters"></div>
+      </div>
+      <div class="farm-grid" id="farmGrid"></div>
+    </section>
+
+    <!-- Вкладка: Калькулятор (Bee Bond + Трекер крафта эндгейм-гира) -->
+    <section id="tab-calc" class="tab-content">
+      <div class="hive-switcher" id="calcSwitcher"></div>
+      <div class="calc-subpanel active" id="calcSub-bond">
+        <div class="calc-layout" id="calcView"></div>
+      </div>
+      <div class="calc-subpanel" id="calcSub-craft">
+        <div class="calc-layout" id="craftView"></div>
+      </div>
+    </section>
+
+    <!-- Вкладка: Короткие памятки -->
+    <section id="tab-memos" class="tab-content">
+      <div class="memos-grid" id="memosGrid"></div>
+    </section>
+  </main>
+
+  <!-- Модальное окно «Где фармить ресурс» (быстрый вызов из трекера крафта) -->
+  <div class="farm-modal" id="farmModal" aria-hidden="true">
+    <div class="farm-modal-dialog" role="dialog" aria-modal="true">
+      <div class="farm-modal-head">
+        <span class="farm-modal-title" id="farmModalTitle"></span>
+        <button class="lb-btn lb-close" id="farmModalClose" title="Закрыть (Esc)">✕</button>
+      </div>
+      <div class="farm-modal-body" id="farmModalBody"></div>
+    </div>
+  </div>
+
+  <!-- Полноэкранный просмотр картинок с зумом и перетаскиванием -->
+  <div class="lightbox" id="lightbox">
+    <div class="lightbox-bar">
+      <span class="lightbox-title" id="lightboxTitle"></span>
+      <div class="lightbox-actions">
+        <button class="lb-btn" id="zoomOut" title="Уменьшить (−)">−</button>
+        <span class="zoom-level" id="zoomLevel">100%</span>
+        <button class="lb-btn" id="zoomIn" title="Увеличить (+)">+</button>
+        <button class="lb-btn" id="zoomReset" title="Сбросить масштаб (0)">↺</button>
+        <button class="lb-btn lb-close" id="lightboxClose" title="Закрыть (Esc)">✕</button>
+      </div>
+    </div>
+    <div class="lightbox-viewport" id="lightboxViewport">
+      <img id="lightboxImg" src="" alt="" draggable="false">
+    </div>
+    <div class="lightbox-hint">
+      Колёсико мыши — зум • ЛКМ + потянуть — двигать • Двойной клик — быстрый зум • Esc — закрыть
+    </div>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>

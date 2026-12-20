@@ -1,0 +1,2213 @@
+const quickLinksEl = document.getElementById("quickLinks");
+const filtersEl = document.getElementById("categoryFilters");
+const galleryEl = document.getElementById("galleryGrid");
+const memosEl = document.getElementById("memosGrid");
+const searchInput = document.getElementById("searchInput");
+
+const hiveSwitcherEl = document.getElementById("hiveSwitcher");
+const hiveViewEl = document.getElementById("hiveView");
+
+const boostSwitcherEl = document.getElementById("boostSwitcher");
+const boostViewEl = document.getElementById("boostView");
+
+const challengeSwitcherEl = document.getElementById("challengeSwitcher");
+const challengeViewEl = document.getElementById("challengeView");
+
+const farmSearchInput = document.getElementById("farmSearchInput");
+const farmClearBtn = document.getElementById("farmClearBtn");
+const farmFiltersEl = document.getElementById("farmFilters");
+const farmGridEl = document.getElementById("farmGrid");
+
+const farmModal = document.getElementById("farmModal");
+const farmModalTitle = document.getElementById("farmModalTitle");
+const farmModalBody = document.getElementById("farmModalBody");
+
+const calcSwitcherEl = document.getElementById("calcSwitcher");
+const calcViewEl = document.getElementById("calcView");
+const craftViewEl = document.getElementById("craftView");
+
+const lightbox = document.getElementById("lightbox");
+const lightboxImg = document.getElementById("lightboxImg");
+const lightboxTitle = document.getElementById("lightboxTitle");
+const viewport = document.getElementById("lightboxViewport");
+const zoomLevelEl = document.getElementById("zoomLevel");
+
+let activeCategory = "Все";
+let activeHiveId = "blue";
+let activeBoostId = "blue";
+let activeChallengeId = "rbc";
+let activeFarmCategory = "Все";
+
+// Состояние чек-листа подготовки к бусту (сохраняется локально)
+const BOOST_CHECK_KEY = "bss_hub_boost_checks_v1";
+let boostChecks = {};
+try {
+  boostChecks = JSON.parse(localStorage.getItem(BOOST_CHECK_KEY) || "{}");
+} catch (_) {
+  boostChecks = {};
+}
+
+function saveBoostChecks() {
+  try {
+    localStorage.setItem(BOOST_CHECK_KEY, JSON.stringify(boostChecks));
+  } catch (_) {}
+}
+
+// Состояние зума и перетаскивания
+const MIN_ZOOM = 0.5;
+const MAX_ZOOM = 5;
+let scale = 1;
+let tx = 0;
+let ty = 0;
+let isDragging = false;
+let didDrag = false;
+let startX = 0;
+let startY = 0;
+let lastPinchDist = null;
+
+// 1. Быстрые ссылки
+quickLinksEl.innerHTML = QUICK_LINKS.map(
+  (link) => `<a class="quick-link" href="${link.url}" target="_blank" rel="noopener">${link.title}</a>`
+).join("");
+
+// 2. Вкладки
+function switchMainTab(tabId) {
+  document.querySelectorAll(".tab-btn").forEach((b) => {
+    b.classList.toggle("active", b.dataset.tab === tabId);
+  });
+  document.querySelectorAll(".tab-content").forEach((c) => {
+    c.classList.toggle("active", c.id === `tab-${tabId}`);
+  });
+}
+
+document.querySelectorAll(".tab-btn").forEach((btn) => {
+  btn.addEventListener("click", () => switchMainTab(btn.dataset.tab));
+});
+
+// 3. Категории (собираются автоматически из data.js)
+function renderFilters() {
+  const categories = ["Все", ...new Set(GUIDES.map((g) => g.category))];
+  filtersEl.innerHTML = categories
+    .map(
+      (cat) =>
+        `<button class="filter-btn ${cat === activeCategory ? "active" : ""}" data-cat="${cat}">${cat}</button>`
+    )
+    .join("");
+
+  filtersEl.querySelectorAll(".filter-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      activeCategory = btn.dataset.cat;
+      renderFilters();
+      renderGallery();
+    });
+  });
+}
+
+// 4. Галерея
+function renderGallery() {
+  const query = searchInput.value.trim().toLowerCase();
+  const filtered = GUIDES.filter((g) => {
+    const matchCat = activeCategory === "Все" || g.category === activeCategory;
+    const matchText =
+      g.title.toLowerCase().includes(query) ||
+      g.description.toLowerCase().includes(query) ||
+      g.category.toLowerCase().includes(query);
+    return matchCat && matchText;
+  });
+
+  if (!filtered.length) {
+    galleryEl.innerHTML = `<p class="empty-msg">Ничего не найдено.</p>`;
+    return;
+  }
+
+  galleryEl.innerHTML = filtered
+    .map(
+      (g) => `
+      <article class="card" data-img="${g.image}" data-title="${g.title}">
+        <div class="card-img-wrap">
+          <img src="${g.image}" alt="${g.title}" loading="lazy">
+        </div>
+        <div class="card-body">
+          <span class="card-tag">${g.category}</span>
+          <h3 class="card-title">${g.title}</h3>
+          <p class="card-desc">${g.description}</p>
+        </div>
+      </article>
+    `
+    )
+    .join("");
+
+  galleryEl.querySelectorAll(".card").forEach((card) => {
+    card.addEventListener("click", () => openLightbox(card.dataset.img, card.dataset.title));
+  });
+}
+
+// 5. Ульи по цветам пыльцы + подраздел Hive Combos
+function renderHiveSwitcher() {
+  const pills = [
+    ...HIVES.map((h) => ({ id: h.id, label: h.label })),
+    { id: "combos", label: "✨ Hive Combos (PTR)" }
+  ];
+
+  hiveSwitcherEl.innerHTML = pills
+    .map(
+      (p) => `
+      <button class="hive-pill ${p.id === activeHiveId ? "active" : ""}" data-id="${p.id}">
+        ${p.label}
+      </button>
+    `
+    )
+    .join("");
+
+  hiveSwitcherEl.querySelectorAll(".hive-pill").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      activeHiveId = btn.dataset.id;
+      renderHiveSwitcher();
+      renderHiveView();
+    });
+  });
+}
+
+function renderHiveView() {
+  if (activeHiveId === "combos") {
+    const combosCards = HIVE_COMBOS.savedCombos
+      .map(
+        (c) => `
+        <div class="combo-card">
+          <h4>${c.name}</h4>
+          <p><strong>Улей:</strong> ${c.hive} • <strong>Фигура:</strong> ${c.pattern}</p>
+          <p>${c.effect}</p>
+        </div>
+      `
+      )
+      .join("");
+
+    hiveViewEl.innerHTML = `
+      <div class="hive-details theme-combos">
+        <section class="hive-section">
+          <h3>✨ Hive Combos (Комбо улья) <span class="status-badge">${HIVE_COMBOS.status}</span></h3>
+          <div class="hive-note" style="margin-top:0;">
+            <strong>Важно:</strong> ${HIVE_COMBOS.warning}
+          </div>
+          <h4>Как работает система</h4>
+          <ul class="hive-list">${HIVE_COMBOS.rules.map((r) => `<li>${r}</li>`).join("")}</ul>
+        </section>
+
+        <div class="two-col-grid">
+          <section class="hive-section">
+            <h3>⚡ Примеры бонусов с тестов</h3>
+            <ul class="hive-list">${HIVE_COMBOS.bonusExamples.map((b) => `<li>${b}</li>`).join("")}</ul>
+          </section>
+
+          <section class="hive-section">
+            <h3>🔄 Slot Swapper (Обменник слотов)</h3>
+            <ul class="hive-list">${HIVE_COMBOS.slotSwapper.map((s) => `<li>${s}</li>`).join("")}</ul>
+          </section>
+        </div>
+
+        <section class="hive-section">
+          <h3>📌 Слот для проверенных комбо (после релиза)</h3>
+          <p class="card-desc" style="margin-bottom:12px;">Когда обнова выйдет и баланс устаканится, сюда можно быстро дописывать рабочие связки через массив <code>HIVE_COMBOS.savedCombos</code> в <code>data.js</code>.</p>
+          <div class="combo-grid">${combosCards}</div>
+        </section>
+      </div>
+    `;
+    return;
+  }
+
+  const hive = HIVES.find((h) => h.id === activeHiveId) || HIVES[0];
+
+  const beeNotesHtml = hive.beeNotes?.length
+    ? hive.beeNotes.map((n) => `<div class="hive-note">${n}</div>`).join("")
+    : "";
+
+  const extraBeequipsHtml = hive.extraBeequips?.length
+    ? `
+      <h4>${hive.extraBeequipsTitle || "Доп. биквипы"}</h4>
+      <ul class="hive-list">${hive.extraBeequips.map((b) => `<li>${b}</li>`).join("")}</ul>
+    `
+    : "";
+
+  const mutationsHtml = hive.mutations?.length
+    ? `
+      <section class="hive-section">
+        <h3>🧬 Мутации</h3>
+        ${hive.mutationsIntro ? `<div class="hive-note" style="margin-top:0;margin-bottom:12px;">${hive.mutationsIntro}</div>` : ""}
+        <ul class="hive-list">${hive.mutations.map((m) => `<li>${m}</li>`).join("")}</ul>
+      </section>
+    `
+    : "";
+
+  const amuletsHtml = hive.amulets
+    .map(
+      (a) => `
+      <div class="amulet-card">
+        <h4>${a.name}</h4>
+        <ul>
+          ${a.stats
+            .map((s) => `<li class="${s.startsWith("★") ? "highlight" : ""}">${s}</li>`)
+            .join("")}
+        </ul>
+      </div>
+    `
+    )
+    .join("");
+
+  hiveViewEl.innerHTML = `
+    <div class="hive-layout theme-${hive.id}">
+      <aside class="hive-visual-card">
+        <h2>${hive.title}</h2>
+        <div class="hive-img-box" id="hiveImgTrigger">
+          <img src="${hive.image}" alt="${hive.title}">
+        </div>
+        <p class="hive-img-hint">Нажми на улей, чтобы открыть с зумом</p>
+      </aside>
+
+      <div class="hive-details">
+        <section class="hive-section">
+          <h3>🐝 Состав пчёл</h3>
+          <ul class="hive-list">${hive.bees.map((b) => `<li>${b}</li>`).join("")}</ul>
+          ${beeNotesHtml}
+        </section>
+
+        <section class="hive-section">
+          <h3>🎒 Биквипы (Beequips)</h3>
+          <ul class="hive-list">${hive.beequips.map((b) => `<li>${b}</li>`).join("")}</ul>
+          ${extraBeequipsHtml}
+        </section>
+
+        ${mutationsHtml}
+
+        <section class="hive-section">
+          <h3>🏅 Амулеты</h3>
+          <div class="amulets-grid">${amuletsHtml}</div>
+        </section>
+      </div>
+    </div>
+  `;
+
+  document.getElementById("hiveImgTrigger").addEventListener("click", () => {
+    openLightbox(hive.image, hive.title);
+  });
+}
+
+// 6. Ротация буста
+function renderBoostSwitcher() {
+  boostSwitcherEl.innerHTML = BOOST_ROTATIONS.map(
+    (b) => `
+    <button class="hive-pill ${b.id === activeBoostId ? "active" : ""}" data-id="${b.id}">
+      ${b.label}
+    </button>
+  `
+  ).join("");
+
+  boostSwitcherEl.querySelectorAll(".hive-pill").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      activeBoostId = btn.dataset.id;
+      renderBoostSwitcher();
+      renderBoostView();
+    });
+  });
+}
+
+function renderBoostView() {
+  const boost = BOOST_ROTATIONS.find((b) => b.id === activeBoostId) || BOOST_ROTATIONS[0];
+  const checkedSet = boostChecks[boost.id] || {};
+
+  const checklistHtml = boost.prepChecklist
+    .map((item, idx) => {
+      const done = Boolean(checkedSet[idx]);
+      return `
+        <li class="prep-item ${done ? "done" : ""}">
+          <label>
+            <input type="checkbox" data-boost-idx="${idx}" ${done ? "checked" : ""}>
+            <span>${item}</span>
+          </label>
+        </li>
+      `;
+    })
+    .join("");
+
+  const stepsHtml = boost.steps
+    .map(
+      (s) => `
+      <div class="timeline-step">
+        <div class="timeline-head">
+          <span class="step-num">${s.phase}</span>
+          <span class="step-title">${s.title}</span>
+        </div>
+        <p>${s.text}</p>
+      </div>
+    `
+    )
+    .join("");
+
+  const shrineHtml = boost.shrineGuide?.length
+    ? `
+      <section class="hive-section">
+        <h3>🌬️ Донат в Wind Shrine (под нужное поле)</h3>
+        <div class="shrine-grid">
+          ${boost.shrineGuide
+            .map(
+              (card) => `
+              <div class="shrine-card">
+                <div class="shrine-card-head">
+                  <h4>${card.title}</h4>
+                  <span class="shrine-tag">${card.tag}</span>
+                </div>
+                <ul class="shrine-list">
+                  ${card.items.map((it) => `<li>${it}</li>`).join("")}
+                </ul>
+              </div>
+            `
+            )
+            .join("")}
+        </div>
+        ${boost.shrineTip ? `<div class="hive-note">${boost.shrineTip}</div>` : ""}
+      </section>
+    `
+    : "";
+
+  boostViewEl.innerHTML = `
+    <div class="hive-details theme-${boost.id}">
+      <div class="meta-row">
+        <span class="meta-chip"><strong>Поле:</strong> ${boost.fields}</span>
+        <span class="meta-chip"><strong>Нектары:</strong> ${boost.nectars}</span>
+        <span class="meta-chip"><strong>Wind Shrine:</strong> ${boost.shrine}</span>
+      </div>
+
+      ${shrineHtml}
+
+      <div class="two-col-grid">
+        <section class="hive-section">
+          <div class="checklist-head">
+            <h3>✅ Чек-лист перед стартом</h3>
+            <button class="small-btn" id="resetBoostChecklist">Сбросить</button>
+          </div>
+          <ul class="prep-list">${checklistHtml}</ul>
+        </section>
+
+        <section class="hive-section">
+          <h3>🧪 Расходники на буст</h3>
+          <ul class="hive-list">${boost.consumables.map((c) => `<li>${c}</li>`).join("")}</ul>
+        </section>
+      </div>
+
+      <section class="hive-section">
+        <h3>⏱️ Пошаговая ротация</h3>
+        <div class="timeline">${stepsHtml}</div>
+        ${boost.tips.map((t) => `<div class="hive-note">${t}</div>`).join("")}
+      </section>
+    </div>
+  `;
+
+  boostViewEl.querySelectorAll("input[data-boost-idx]").forEach((cb) => {
+    cb.addEventListener("change", () => {
+      const idx = cb.dataset.boostIdx;
+      if (!boostChecks[boost.id]) boostChecks[boost.id] = {};
+      boostChecks[boost.id][idx] = cb.checked;
+      saveBoostChecks();
+      cb.closest(".prep-item").classList.toggle("done", cb.checked);
+    });
+  });
+
+  document.getElementById("resetBoostChecklist").addEventListener("click", () => {
+    boostChecks[boost.id] = {};
+    saveBoostChecks();
+    renderBoostView();
+  });
+}
+
+// 7. Челленджи (RBC и Retro Swarm)
+function renderChallengeSwitcher() {
+  challengeSwitcherEl.innerHTML = CHALLENGES.map(
+    (c) => `
+    <button class="hive-pill ${c.id === activeChallengeId ? "active" : ""}" data-id="${c.id}">
+      ${c.label}
+    </button>
+  `
+  ).join("");
+
+  challengeSwitcherEl.querySelectorAll(".hive-pill").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      activeChallengeId = btn.dataset.id;
+      renderChallengeSwitcher();
+      renderChallengeView();
+    });
+  });
+}
+
+function renderChallengeView() {
+  const ch = CHALLENGES.find((c) => c.id === activeChallengeId) || CHALLENGES[0];
+  const themeClass = ch.theme === "retro" ? "theme-retro" : "";
+
+  const blocksHtml = ch.blocks
+    .map(
+      (b) => `
+      <section class="hive-section">
+        <h3>${b.title}</h3>
+        <ul class="hive-list">${b.items.map((it) => `<li>${it}</li>`).join("")}</ul>
+      </section>
+    `
+    )
+    .join("");
+
+  challengeViewEl.innerHTML = `
+    <div class="hive-details ${themeClass}">
+      <section class="hive-section">
+        <h3>${ch.title}</h3>
+        <p class="card-desc" style="font-size:0.95rem;color:var(--text);">${ch.overview}</p>
+        ${ch.tips.map((t) => `<div class="hive-note">${t}</div>`).join("")}
+      </section>
+
+      <div class="two-col-grid">${blocksHtml}</div>
+    </div>
+  `;
+}
+
+
+// 7.5. Блок «Где фармить нужный ресурс» + модалка быстрого просмотра
+const FARM_GUIDE_MAP = Object.fromEntries(FARM_GUIDES.map((f) => [f.id, f]));
+
+function hasFarmGuide(id) {
+  return Boolean(FARM_GUIDE_MAP[id]);
+}
+
+function buildFarmSourcesHtml(guide) {
+  return `
+    <div class="farm-best-box"><strong>Лучший фарм:</strong> ${guide.bestShort}</div>
+    <ul class="farm-sources">
+      ${guide.sources
+        .map(
+          (s) => `
+          <li>
+            <span class="farm-src-tag">${s.tag}</span>
+            <span>${s.text}</span>
+          </li>
+        `
+        )
+        .join("")}
+    </ul>
+    ${guide.tip ? `<div class="hive-note" style="margin-top:2px;">${guide.tip}</div>` : ""}
+  `;
+}
+
+function renderFarmFilters() {
+  const categories = ["Все", ...new Set(FARM_GUIDES.map((f) => f.category))];
+  farmFiltersEl.innerHTML = categories
+    .map((cat) => {
+      const count =
+        cat === "Все"
+          ? FARM_GUIDES.length
+          : FARM_GUIDES.filter((f) => f.category === cat).length;
+      return `<button class="filter-btn ${cat === activeFarmCategory ? "active" : ""}" data-fcat="${cat}">${cat} (${count})</button>`;
+    })
+    .join("");
+
+  farmFiltersEl.querySelectorAll(".filter-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      activeFarmCategory = btn.dataset.fcat;
+      renderFarmFilters();
+      renderFarmGrid();
+    });
+  });
+}
+
+function renderFarmGrid(highlightId = null) {
+  const query = farmSearchInput.value.trim().toLowerCase();
+  farmClearBtn.style.display = query ? "inline-block" : "none";
+
+  const filtered = FARM_GUIDES.filter((f) => {
+    const matchCat = activeFarmCategory === "Все" || f.category === activeFarmCategory;
+    if (!matchCat) return false;
+    if (!query) return true;
+    const hay = [
+      f.name,
+      f.category,
+      f.keywords || "",
+      f.bestShort,
+      f.tip || "",
+      ...f.sources.map((s) => `${s.tag} ${s.text}`)
+    ]
+      .join(" ")
+      .toLowerCase();
+    return hay.includes(query);
+  });
+
+  if (!filtered.length) {
+    farmGridEl.innerHTML = `<p class="empty-msg">Ресурс не найден. Попробуй другое название (например: воск, Glitter, Glue, неонберри).</p>`;
+    return;
+  }
+
+  farmGridEl.innerHTML = filtered
+    .map(
+      (f) => `
+      <article class="farm-card ${highlightId === f.id ? "highlight-card" : ""}" data-farm-card="${f.id}">
+        <div class="farm-card-head">
+          <h3 class="farm-card-title"><span>${f.icon}</span> ${f.name}</h3>
+          <span class="farm-cat-badge">${f.category}</span>
+        </div>
+        ${buildFarmSourcesHtml(f)}
+        ${
+          f.guideImage
+            ? `
+          <div class="farm-card-footer">
+            <button type="button" class="small-btn" data-open-img="${f.guideImage}" data-open-title="${f.name} — схема">${f.guideLabel || "🖼️ Открыть шпаргалку"}</button>
+          </div>
+        `
+            : ""
+        }
+      </article>
+    `
+    )
+    .join("");
+
+  farmGridEl.querySelectorAll("button[data-open-img]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      openLightbox(btn.dataset.openImg, btn.dataset.openTitle);
+    });
+  });
+}
+
+function openFarmModal(itemId) {
+  const guide = FARM_GUIDE_MAP[itemId];
+  if (!guide) return;
+
+  farmModalTitle.textContent = `${guide.icon} Где фармить: ${guide.name}`;
+  farmModalBody.innerHTML = `
+    ${buildFarmSourcesHtml(guide)}
+    <div class="farm-modal-actions">
+      ${
+        guide.guideImage
+          ? `<button type="button" class="small-btn" id="farmModalOpenImg">${guide.guideLabel || "🖼️ Открыть шпаргалку"}</button>`
+          : ""
+      }
+      <button type="button" class="small-btn" id="farmModalGoTab">🗺️ Открыть во вкладке «Фарм»</button>
+    </div>
+  `;
+
+  const imgBtn = document.getElementById("farmModalOpenImg");
+  if (imgBtn) {
+    imgBtn.addEventListener("click", () => {
+      openLightbox(guide.guideImage, `${guide.name} — схема`);
+    });
+  }
+
+  document.getElementById("farmModalGoTab").addEventListener("click", () => {
+    closeFarmModal();
+    activeFarmCategory = "Все";
+    farmSearchInput.value = guide.name;
+    renderFarmFilters();
+    renderFarmGrid(guide.id);
+    switchMainTab("farm");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+
+  farmModal.classList.add("open");
+  farmModal.setAttribute("aria-hidden", "false");
+  document.body.style.overflow = "hidden";
+}
+
+function closeFarmModal() {
+  if (!farmModal.classList.contains("open")) return;
+  farmModal.classList.remove("open");
+  farmModal.setAttribute("aria-hidden", "true");
+  if (!lightbox.classList.contains("open")) {
+    document.body.style.overflow = "";
+  }
+}
+
+document.getElementById("farmModalClose").addEventListener("click", closeFarmModal);
+farmModal.addEventListener("click", (e) => {
+  if (e.target === farmModal) closeFarmModal();
+});
+
+farmSearchInput.addEventListener("input", () => renderFarmGrid());
+farmClearBtn.addEventListener("click", () => {
+  farmSearchInput.value = "";
+  renderFarmGrid();
+  farmSearchInput.focus();
+});
+
+// Делегирование клика по кнопке «🗺️» внутри трекера крафта
+craftViewEl.addEventListener("click", (e) => {
+  const btn = e.target.closest("button[data-farm-id]");
+  if (!btn) return;
+  e.preventDefault();
+  e.stopPropagation();
+  openFarmModal(btn.dataset.farmId);
+});
+
+// 8. Интерактивный калькулятор прокачки пчёл (Bee Bond) на BigInt
+function ceilDivBigInt(a, b) {
+  if (a <= 0n) return 0n;
+  return (a + b - 1n) / b;
+}
+
+// Компактный формат чисел (K / M / B / T / Qd / Qi / Sx) с точностью до 1 знака (как в таблице)
+function formatBigNum(n) {
+  const val = typeof n === "bigint" ? n : BigInt(n);
+  const abs = val < 0n ? -val : val;
+  const units = [
+    { suffix: "Sx", power: 21n },
+    { suffix: "Qi", power: 18n },
+    { suffix: "Qd", power: 15n },
+    { suffix: "T", power: 12n },
+    { suffix: "B", power: 9n },
+    { suffix: "M", power: 6n },
+    { suffix: "K", power: 3n }
+  ];
+
+  // Как в исходной таблице Bee Bond (bee-bond.png): начиная с Qd показываем значения в Qd (напр. 4 750 Qd)
+  if (abs >= 10n ** 15n) {
+    const qdDiv = 10n ** 15n;
+    const tenths = ceilDivBigInt(abs * 10n, qdDiv);
+    const whole = tenths / 10n;
+    const dec = tenths % 10n;
+    const wholeStr = whole.toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+    return dec === 0n ? `${wholeStr} Qd` : `${wholeStr}.${dec} Qd`;
+  }
+
+  for (const u of units) {
+    const div = 10n ** u.power;
+    if (abs >= div) {
+      const tenths = ceilDivBigInt(abs * 10n, div);
+      const whole = tenths / 10n;
+      const dec = tenths % 10n;
+      const wholeStr = whole.toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+      return dec === 0n ? `${wholeStr} ${u.suffix}` : `${wholeStr}.${dec} ${u.suffix}`;
+    }
+  }
+  return val.toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+}
+
+function formatTreats(n) {
+  const units = [
+    { suffix: "Qd", power: 15n },
+    { suffix: "T", power: 12n },
+    { suffix: "B", power: 9n },
+    { suffix: "M", power: 6n },
+    { suffix: "K", power: 3n }
+  ];
+  if (n >= 10n ** 15n) {
+    const qdDiv = 10n ** 15n;
+    const tenths = ceilDivBigInt(n * 10n, qdDiv);
+    const whole = tenths / 10n;
+    const dec = tenths % 10n;
+    const wholeStr = whole.toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+    return dec === 0n ? `${wholeStr} Qd` : `${wholeStr}.${dec} Qd`;
+  }
+  for (const u of units) {
+    const div = 10n ** u.power;
+    if (n >= div) {
+      const tenths = ceilDivBigInt(n * 10n, div);
+      const whole = tenths / 10n;
+      const dec = tenths % 10n;
+      return dec === 0n ? `${whole} ${u.suffix}` : `${whole}.${dec} ${u.suffix}`;
+    }
+  }
+  return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+}
+
+function calcCost(totalBond, bonusPct) {
+  // 1 Treat = 10 Bond * (100 + bonusPct) / 100
+  // Treats = ceil(totalBond * 100 / (10 * (100 + bonusPct))) = ceil(totalBond * 10 / (100 + bonusPct))
+  const denom = BigInt(100 + bonusPct);
+  const treats = ceilDivBigInt(totalBond * 10n, denom);
+  const honey = treats * 10000n;
+  return { treats, honey };
+}
+
+function renderCalculatorUI() {
+  calcViewEl.innerHTML = `
+    <div class="calc-grid-top">
+      <section class="hive-section">
+        <h3>🧮 Параметры прокачки</h3>
+
+        <div class="calc-form-row">
+          <div class="field">
+            <label for="calcFrom">Текущий уровень</label>
+            <input type="number" id="calcFrom" min="1" max="24" value="19">
+          </div>
+          <div class="field">
+            <label for="calcTo">Целевой уровень</label>
+            <input type="number" id="calcTo" min="2" max="25" value="20">
+          </div>
+        </div>
+
+        <div class="calc-form-row">
+          <div class="field">
+            <label for="calcBees">Кол-во пчёл</label>
+            <input type="number" id="calcBees" min="1" max="50" value="50">
+          </div>
+          <div class="field">
+            <label for="calcHaveBond">Уже есть Bond (на 1 пчелу)</label>
+            <input type="number" id="calcHaveBond" min="0" value="0" placeholder="0">
+          </div>
+        </div>
+
+        <div class="preset-row">
+          <button class="preset-btn" data-from="1" data-to="15">1 → 15</button>
+          <button class="preset-btn" data-from="15" data-to="18">15 → 18</button>
+          <button class="preset-btn" data-from="18" data-to="20">18 → 20</button>
+          <button class="preset-btn" data-from="19" data-to="20">19 → 20</button>
+          <button class="preset-btn" data-from="20" data-to="21">20 → 21</button>
+          <button class="preset-btn" data-from="20" data-to="22">20 → 22</button>
+        </div>
+
+        <div class="bonus-box">
+          <div class="bonus-row">
+            <label><input type="checkbox" id="calcMoon" checked> 🌙 Moon Amulet (%)</label>
+            <input type="number" id="calcMoonPct" min="0" max="10" value="10">
+          </div>
+          <div class="bonus-row">
+            <label><input type="checkbox" id="calcPuppy" checked> 🐶 Gifted Puppy Bee (+20%)</label>
+            <span class="zoom-level" style="min-width:auto;">+20%</span>
+          </div>
+          <div class="bonus-row">
+            <label for="calcExtraPct">➕ Доп. бонус Bond (%)</label>
+            <input type="number" id="calcExtraPct" min="0" max="200" value="0">
+          </div>
+        </div>
+
+        <div class="hive-note" style="margin-top:0;">
+          Расчёт основан на таблице <strong>Bee Bond Calculator</strong> (1 Treat = 10 Bond = 10 000 мёда). Бонус от амулета и пчелы складывается (например, +10% + 20% = ×1.30).
+        </div>
+
+        <div class="calc-actions">
+          <button class="small-btn" id="openBondImageBtn">📊 Открыть таблицу-картинку</button>
+        </div>
+      </section>
+
+      <section class="hive-section" id="calcResultsPanel"></section>
+    </div>
+
+    <section class="hive-section" id="calcBreakdownPanel"></section>
+  `;
+
+  const inputs = [
+    "calcFrom",
+    "calcTo",
+    "calcBees",
+    "calcHaveBond",
+    "calcMoon",
+    "calcMoonPct",
+    "calcPuppy",
+    "calcExtraPct"
+  ];
+  inputs.forEach((id) => {
+    document.getElementById(id).addEventListener("input", updateCalculator);
+    document.getElementById(id).addEventListener("change", updateCalculator);
+  });
+
+  calcViewEl.querySelectorAll(".preset-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.getElementById("calcFrom").value = btn.dataset.from;
+      document.getElementById("calcTo").value = btn.dataset.to;
+      document.getElementById("calcHaveBond").value = 0;
+      updateCalculator();
+    });
+  });
+
+  document.getElementById("openBondImageBtn").addEventListener("click", () => {
+    openLightbox("img/bee-bond.png", "Калькулятор прокачки пчёл (Bee Bond)");
+  });
+
+  updateCalculator();
+}
+
+function updateCalculator() {
+  const fromLvl = Math.max(1, Math.min(24, parseInt(document.getElementById("calcFrom").value, 10) || 1));
+  const toLvl = Math.max(2, Math.min(25, parseInt(document.getElementById("calcTo").value, 10) || 2));
+  const bees = Math.max(1, Math.min(50, parseInt(document.getElementById("calcBees").value, 10) || 1));
+  const haveBondRaw = Math.max(0, Math.floor(Number(document.getElementById("calcHaveBond").value) || 0));
+  const moonOn = document.getElementById("calcMoon").checked;
+  const moonPct = Math.max(0, Math.min(10, parseInt(document.getElementById("calcMoonPct").value, 10) || 0));
+  const puppyOn = document.getElementById("calcPuppy").checked;
+  const extraPct = Math.max(0, Math.min(200, parseInt(document.getElementById("calcExtraPct").value, 10) || 0));
+
+  const resultsEl = document.getElementById("calcResultsPanel");
+  const breakdownEl = document.getElementById("calcBreakdownPanel");
+
+  if (toLvl <= fromLvl) {
+    resultsEl.innerHTML = `<div class="calc-error">Целевой уровень должен быть строго выше текущего (например, с 19 до 20).</div>`;
+    breakdownEl.innerHTML = "";
+    return;
+  }
+
+  const activeMoon = moonOn ? moonPct : 0;
+  const activePuppy = puppyOn ? 20 : 0;
+  const totalBonusPct = activeMoon + activePuppy + extraPct;
+
+  let rawBondPerBee = 0n;
+  const steps = [];
+  for (const s of BEE_BOND_STEPS) {
+    if (s.level > fromLvl && s.level <= toLvl) {
+      rawBondPerBee += s.bond;
+      steps.push(s);
+    }
+  }
+
+  const haveBond = BigInt(haveBondRaw);
+  const netBondPerBee = rawBondPerBee > haveBond ? rawBondPerBee - haveBond : 0n;
+  const totalBond = netBondPerBee * BigInt(bees);
+
+  const cur = calcCost(totalBond, totalBonusPct);
+  const base = calcCost(totalBond, 0);
+  const savedHoney = base.honey > cur.honey ? base.honey - cur.honey : 0n;
+
+  const multStr = `×${((100 + totalBonusPct) / 100).toFixed(2)}`;
+
+  const comparisons = [
+    { label: "Без бонусов (0%)", pct: 0 },
+    { label: `Только Moon Amulet (+${moonPct}%)`, pct: moonPct },
+    { label: "Только Gifted Puppy Bee (+20%)", pct: 20 },
+    { label: `Moon + Puppy (+${moonPct + 20}%)`, pct: moonPct + 20 }
+  ];
+  if (extraPct > 0) {
+    comparisons.push({ label: `Ваш кастомный расчёт (+${totalBonusPct}%)`, pct: totalBonusPct });
+  }
+
+  const compRows = comparisons
+    .map((c) => {
+      const res = calcCost(totalBond, c.pct);
+      const isActive = c.pct === totalBonusPct;
+      return `
+        <tr class="${isActive ? "active-row" : ""}">
+          <td>${isActive ? "★ " : ""}${c.label}</td>
+          <td>${formatTreats(res.treats)}</td>
+          <td>${formatBigNum(res.honey)}</td>
+        </tr>
+      `;
+    })
+    .join("");
+
+  resultsEl.innerHTML = `
+    <h3>✨ Результат: ${fromLvl} → ${toLvl} ур. (${bees} пчёл, ${multStr})</h3>
+
+    <div class="kpi-grid">
+      <div class="kpi-card primary">
+        <div class="kpi-label">Нужно мёда</div>
+        <div class="kpi-value">${formatBigNum(cur.honey)}</div>
+        <div class="kpi-sub">с бонусом +${totalBonusPct}%</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Нужно Treats</div>
+        <div class="kpi-value">${formatTreats(cur.treats)}</div>
+        <div class="kpi-sub">угощений по 10 000</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Итого Bond</div>
+        <div class="kpi-value">${formatBigNum(totalBond)}</div>
+        <div class="kpi-sub">${formatBigNum(netBondPerBee)} на 1 пчелу</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Экономия мёда</div>
+        <div class="kpi-value">${formatBigNum(savedHoney)}</div>
+        <div class="kpi-sub">относительно 0% бонуса</div>
+      </div>
+    </div>
+
+    <h4>Сравнение бонусов Bond From Treats</h4>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Вариант</th>
+            <th>Treats</th>
+            <th>Мёд (Honey)</th>
+          </tr>
+        </thead>
+        <tbody>${compRows}</tbody>
+      </table>
+    </div>
+  `;
+
+  let remainHave = haveBond;
+  const stepRows = steps
+    .map((s) => {
+      let stepNet = s.bond;
+      if (remainHave > 0n) {
+        if (remainHave >= stepNet) {
+          remainHave -= stepNet;
+          stepNet = 0n;
+        } else {
+          stepNet -= remainHave;
+          remainHave = 0n;
+        }
+      }
+      const stepTotalBond = stepNet * BigInt(bees);
+      const stepRes = calcCost(stepTotalBond, totalBonusPct);
+      return `
+        <tr>
+          <td>Уровень ${s.level}</td>
+          <td>${formatBigNum(s.bond)}</td>
+          <td>${formatBigNum(stepTotalBond)}</td>
+          <td>${formatTreats(stepRes.treats)}</td>
+          <td>${formatBigNum(stepRes.honey)}</td>
+        </tr>
+      `;
+    })
+    .join("");
+
+  breakdownEl.innerHTML = `
+    <h3>📋 Разбивка по уровням (на ${bees} пчёл, бонус +${totalBonusPct}%)</h3>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Уровень</th>
+            <th>Bond / 1 пчела</th>
+            <th>Всего Bond</th>
+            <th>Treats</th>
+            <th>Мёд (Honey)</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${stepRows}
+          <tr class="total-row">
+            <td>Итого (${fromLvl} → ${toLvl})</td>
+            <td>${formatBigNum(rawBondPerBee)}</td>
+            <td>${formatBigNum(totalBond)}</td>
+            <td>${formatTreats(cur.treats)}</td>
+            <td>${formatBigNum(cur.honey)}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+
+// 8.5. Подвкладки калькулятора + Трекер цели на крафт (эндгейм-гир + ввод обычных ресурсов)
+const CRAFT_STATE_KEY = "bss_hub_craft_tracker_v1";
+const HONEY_UNITS = {
+  M: 1e6,
+  B: 1e9,
+  T: 1e12
+};
+
+const CRAFT_ITEM_ORDER = [
+  "super_smoothie", "caustic_wax", "swirled_wax", "purple_potion", "hard_wax", "soft_wax",
+  "tropical_drink", "red_extract", "blue_extract", "glue", "enzymes", "oil", "glitter",
+  "star_jelly", "neonberry", "magic_bean", "honeysuckle", "bitterberry", "moon_charm",
+  "coconut", "gumdrops", "strawberry", "blueberry", "pineapple", "sunflower_seed", "royal_jelly",
+  "stinger", "turpentine"
+];
+
+let craftState = {
+  subTab: "bond",
+  goalId: "tide_popper",
+  blenderMode: "raw", // "raw" | "full" | "direct"
+  useSurplus: true,
+  honeyUnit: "T",
+  inv: {},
+  milestones: {}
+};
+
+try {
+  const saved = JSON.parse(localStorage.getItem(CRAFT_STATE_KEY) || "null");
+  if (saved && typeof saved === "object") {
+    craftState = {
+      ...craftState,
+      ...saved,
+      inv: saved.inv && typeof saved.inv === "object" ? saved.inv : {},
+      milestones: saved.milestones && typeof saved.milestones === "object" ? saved.milestones : {}
+    };
+    if (!["raw", "full", "direct"].includes(craftState.blenderMode)) {
+      craftState.blenderMode = "raw";
+    }
+  }
+} catch (_) {}
+
+function saveCraftState() {
+  try {
+    localStorage.setItem(CRAFT_STATE_KEY, JSON.stringify(craftState));
+  } catch (_) {}
+}
+
+function formatHoneyShort(n) {
+  const val = Math.max(0, Number(n) || 0);
+  if (val >= 1e15) return `${+(val / 1e15).toFixed(2)} Qd`;
+  if (val >= 1e12) return `${+(val / 1e12).toFixed(2)} T`;
+  if (val >= 1e9) return `${+(val / 1e9).toFixed(2)} B`;
+  if (val >= 1e6) return `${+(val / 1e6).toFixed(2)} M`;
+  if (val >= 1e3) return `${+(val / 1e3).toFixed(1)} K`;
+  return Math.round(val).toString();
+}
+
+function formatIntRu(n) {
+  return Math.max(0, Math.ceil(Number(n) || 0))
+    .toString()
+    .replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+}
+
+function sortCraftRows(rows) {
+  return rows.sort((a, b) => {
+    const ia = CRAFT_ITEM_ORDER.indexOf(a.id);
+    const ib = CRAFT_ITEM_ORDER.indexOf(b.id);
+    if (ia !== -1 && ib !== -1) return ia - ib;
+    if (ia !== -1) return -1;
+    if (ib !== -1) return 1;
+    return (b.need || 0) - (a.need || 0);
+  });
+}
+
+function getGoalProgress(goal) {
+  let sumRatio = 0;
+  let doneCount = 0;
+  let totalCount = goal.materials.length;
+
+  for (const m of goal.materials) {
+    const have = Math.max(0, Number(craftState.inv[m.id]) || 0);
+    const ratio = m.qty > 0 ? Math.min(1, have / m.qty) : 1;
+    sumRatio += ratio;
+    if (have >= m.qty) doneCount++;
+  }
+
+  if (goal.milestone) {
+    totalCount++;
+    const haveMs = Math.max(0, Number(craftState.milestones[goal.milestone.key]) || 0);
+    const ratioMs = goal.milestone.target > 0 ? Math.min(1, haveMs / goal.milestone.target) : 1;
+    sumRatio += ratioMs;
+    if (haveMs >= goal.milestone.target) doneCount++;
+  }
+
+  const pct = totalCount > 0 ? (sumRatio / totalCount) * 100 : 0;
+  return {
+    pct,
+    doneCount,
+    totalCount,
+    complete: doneCount === totalCount
+  };
+}
+
+function renderCalcSwitcher() {
+  const pills = [
+    { id: "bond", label: "🧮 Прокачка пчёл (Bee Bond)" },
+    { id: "craft", label: "🛠️ Трекер крафта (Эндгейм-гир)" }
+  ];
+
+  calcSwitcherEl.innerHTML = pills
+    .map(
+      (p) => `
+      <button class="hive-pill ${p.id === craftState.subTab ? "active" : ""}" data-id="${p.id}">
+        ${p.label}
+      </button>
+    `
+    )
+    .join("");
+
+  document.getElementById("calcSub-bond").classList.toggle("active", craftState.subTab === "bond");
+  document.getElementById("calcSub-craft").classList.toggle("active", craftState.subTab === "craft");
+
+  calcSwitcherEl.querySelectorAll(".hive-pill").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      craftState.subTab = btn.dataset.id;
+      saveCraftState();
+      renderCalcSwitcher();
+    });
+  });
+}
+
+// Топологический расчёт всех промежуточных и обычных (базовых) ресурсов для цели
+function computeBlenderPlan(goal) {
+  const goalReqMap = {};
+  const missingTop = {};
+
+  for (const m of goal.materials) {
+    goalReqMap[m.id] = (goalReqMap[m.id] || 0) + m.qty;
+  }
+
+  let hasMissingCraftable = false;
+  let totalMissingItems = 0;
+
+  for (const m of goal.materials) {
+    const have = Math.max(0, Number(craftState.inv[m.id]) || 0);
+    const rem = Math.max(0, m.qty - have);
+    if (rem > 0) {
+      totalMissingItems++;
+      missingTop[m.id] = rem;
+      if (BLENDER_RECIPES[m.id]) {
+        hasMissingCraftable = true;
+      }
+    }
+  }
+
+  // Свободный остаток каждого ресурса сверх того, что занято напрямую в цели
+  const freeSurplus = {};
+  for (const itemId of Object.keys(CRAFT_ITEMS)) {
+    const invVal = Math.max(0, Number(craftState.inv[itemId]) || 0);
+    const reserved = goalReqMap[itemId] || 0;
+    freeSurplus[itemId] = Math.max(0, invVal - reserved);
+  }
+
+  // 1) Прямой 1 шаг Блендера (без дальнейшей разборки)
+  const directNeed = {};
+  for (const [itemId, remQty] of Object.entries(missingTop)) {
+    const recipe = BLENDER_RECIPES[itemId];
+    if (!recipe) continue;
+    for (const [subId, perUnit] of Object.entries(recipe)) {
+      directNeed[subId] = (directNeed[subId] || 0) + remQty * perUnit;
+    }
+  }
+
+  const directRows = sortCraftRows(
+    Object.entries(directNeed).map(([id, need]) => {
+      const invVal = Math.max(0, Number(craftState.inv[id]) || 0);
+      const reserved = goalReqMap[id] || 0;
+      const avail = freeSurplus[id] || 0;
+      const remain = Math.max(0, need - avail);
+      return {
+        id,
+        kind: BLENDER_RECIPES[id] ? "intermediate" : "raw",
+        grossNeed: need,
+        need,
+        invVal,
+        reserved,
+        avail,
+        remain
+      };
+    })
+  );
+
+  // 2) Полный проход по дереву крафтов (gross без учёта промежуточных на складе)
+  const grossDemand = {};
+  for (const [subId, qty] of Object.entries(directNeed)) {
+    grossDemand[subId] = (grossDemand[subId] || 0) + qty;
+  }
+  for (const itemId of BLENDER_TOPO_ORDER) {
+    const q = grossDemand[itemId] || 0;
+    if (q <= 0) continue;
+    const recipe = BLENDER_RECIPES[itemId];
+    if (!recipe) continue;
+    for (const [subId, perUnit] of Object.entries(recipe)) {
+      grossDemand[subId] = (grossDemand[subId] || 0) + q * perUnit;
+    }
+  }
+
+  // 3) Топологический проход с учётом промежуточных крафтов на складе (если useSurplus включён)
+  const netDemand = {};
+  for (const [subId, qty] of Object.entries(directNeed)) {
+    netDemand[subId] = (netDemand[subId] || 0) + qty;
+  }
+
+  const intermediateRows = [];
+  for (const itemId of BLENDER_TOPO_ORDER) {
+    const gross = grossDemand[itemId] || 0;
+    const need = netDemand[itemId] || 0;
+    if (gross <= 0 && need <= 0) continue;
+
+    const invVal = Math.max(0, Number(craftState.inv[itemId]) || 0);
+    const reserved = goalReqMap[itemId] || 0;
+    const avail = freeSurplus[itemId] || 0;
+    const used = craftState.useSurplus ? Math.min(need, avail) : 0;
+    const remain = Math.max(0, need - used);
+
+    intermediateRows.push({
+      id: itemId,
+      kind: "intermediate",
+      grossNeed: gross,
+      need,
+      invVal,
+      reserved,
+      avail,
+      remain
+    });
+
+    if (remain > 0) {
+      const recipe = BLENDER_RECIPES[itemId];
+      for (const [subId, perUnit] of Object.entries(recipe)) {
+        netDemand[subId] = (netDemand[subId] || 0) + remain * perUnit;
+      }
+    }
+  }
+
+  // 4) Обычные (базовые) ресурсы — листья дерева крафта (всегда вычитаем введённые игроком остатки!)
+  const rawRows = [];
+  for (const itemId of Object.keys(CRAFT_ITEMS)) {
+    if (itemId === "honey" || BLENDER_RECIPES[itemId]) continue;
+    const gross = grossDemand[itemId] || 0;
+    const need = netDemand[itemId] || 0;
+    if (gross <= 0 && need <= 0) continue;
+
+    const invVal = Math.max(0, Number(craftState.inv[itemId]) || 0);
+    const reserved = goalReqMap[itemId] || 0;
+    const avail = freeSurplus[itemId] || 0;
+    const remain = Math.max(0, need - avail);
+
+    rawRows.push({
+      id: itemId,
+      kind: "raw",
+      grossNeed: gross,
+      need,
+      invVal,
+      reserved,
+      avail,
+      remain
+    });
+  }
+
+  sortCraftRows(intermediateRows);
+  sortCraftRows(rawRows);
+
+  return {
+    goalReqMap,
+    hasMissingCraftable,
+    totalMissingItems,
+    directRows,
+    intermediateRows,
+    rawRows
+  };
+}
+
+function getBlenderCardMetaText(r) {
+  const parts = [];
+  if (r.need === 0 && r.grossNeed > 0) {
+    parts.push(`Закрыто промежуточными крафтами (было ${formatIntRu(r.grossNeed)})`);
+  } else {
+    parts.push(`Нужно: ${formatIntRu(r.need)}`);
+    if (craftState.useSurplus && r.grossNeed > r.need) {
+      parts.push(`сэкономлено: −${formatIntRu(r.grossNeed - r.need)}`);
+    }
+  }
+  if (r.reserved > 0) {
+    parts.push(`в самой цели занято ${formatIntRu(r.reserved)}, свободно ${formatIntRu(r.avail)}`);
+  }
+  if (r.id === "royal_jelly" && r.remain > 0) {
+    parts.push(`≈ ${formatHoneyShort(r.remain * 1e6)} мёда`);
+  }
+  return parts.join(" • ");
+}
+
+function buildBlenderCardHtml(r) {
+  const meta = CRAFT_ITEMS[r.id] || { name: r.id, icon: "•" };
+  const isDone = r.remain === 0;
+  const pct = r.need > 0 ? Math.min(100, (r.avail / r.need) * 100) : 100;
+  const maxTarget = r.reserved + r.need;
+  const statusLabel =
+    r.need === 0 && r.grossNeed > 0
+      ? "✓ Не нужно"
+      : isDone
+      ? "✓ Хватает"
+      : `−${formatIntRu(r.remain)}`;
+
+  return `
+    <div class="blender-card ${isDone ? "done" : ""}" data-blender-id="${r.id}">
+      <div class="blender-card-top">
+        <span class="craft-name-row">
+          <span class="blender-card-name">${meta.icon} ${meta.name}</span>
+          ${hasFarmGuide(r.id) ? `<button type="button" class="farm-help-btn" data-farm-id="${r.id}" title="Где фармить ${meta.name}?">🗺️</button>` : ""}
+        </span>
+        <span class="blender-card-qty" data-b-qty>${statusLabel}</span>
+      </div>
+      <span class="blender-card-meta" data-b-meta>${getBlenderCardMetaText(r)}</span>
+      <div class="blender-input-row">
+        <span class="blender-input-label">Есть:</span>
+        <input type="number" min="0" step="1" class="blender-num-input" data-blender-input="${r.id}" value="${r.invVal > 0 ? r.invVal : ""}" placeholder="0">
+        <button class="craft-quick-btn" data-blender-max="${r.id}" data-max-val="${maxTarget}" title="Заполнить нужное количество">Макс</button>
+      </div>
+      <div class="item-bar">
+        <div class="item-bar-fill ${isDone ? "complete" : ""}" data-b-bar style="width:${pct.toFixed(1)}%"></div>
+      </div>
+    </div>
+  `;
+}
+
+function computeSummaryForRows(rows) {
+  if (!rows.length) return { pct: 100, done: 0, total: 0, complete: true };
+  let sum = 0;
+  let done = 0;
+  for (const r of rows) {
+    const ratio = r.need > 0 ? Math.min(1, r.avail / r.need) : 1;
+    sum += ratio;
+    if (r.remain === 0) done++;
+  }
+  const pct = (sum / rows.length) * 100;
+  return { pct, done, total: rows.length, complete: done === rows.length };
+}
+
+function renderCraftBlenderSection(goal) {
+  const container = document.getElementById("craftBlenderBody");
+  if (!container) return;
+
+  const plan = computeBlenderPlan(goal);
+
+  if (plan.totalMissingItems === 0) {
+    container.innerHTML = `<div class="blender-done-banner">🎉 Все ресурсы для <strong>${goal.name}</strong> уже собраны — можно идти крафтить/покупать!</div>`;
+    return;
+  }
+
+  if (!plan.hasMissingCraftable) {
+    container.innerHTML = `<div class="hive-note" style="margin-top:0;">Оставшиеся ресурсы для этой цели не крафтятся в Блендере (например, только мёд, Stingers или Magic Beans).</div>`;
+    return;
+  }
+
+  let bodyHtml = "";
+  let summaryRows = [];
+  let summaryLabel = "";
+  let noteText = "";
+
+  if (craftState.blenderMode === "raw") {
+    summaryRows = plan.rawRows;
+    summaryLabel = "Обычные (базовые) ресурсы для оставшихся крафтов";
+    bodyHtml = `<div class="blender-grid">${plan.rawRows.map(buildBlenderCardHtml).join("")}</div>`;
+    noteText =
+      "Вводи прямо в карточки, сколько <strong>фруктов, ягод, кокосов, Honeysuckles и Royal Jellies</strong> у тебя уже есть — трекер сразу вычтет их и покажет, сколько осталось дофармить. <strong>Star Jelly</strong> не разворачиваются в Glitter.";
+  } else if (craftState.blenderMode === "full") {
+    summaryRows = plan.rawRows;
+    summaryLabel = "Обычные ресурсы (с учётом введённых промежуточных крафтов)";
+    const interHtml = plan.intermediateRows.length
+      ? `
+        <div class="blender-subgroup-title">
+          <span>⚗️ Промежуточные крафты Блендера</span>
+          <span class="blender-subgroup-hint">Ввод сюда сразу уменьшает обычные ресурсы ниже</span>
+        </div>
+        <div class="blender-grid">${plan.intermediateRows.map(buildBlenderCardHtml).join("")}</div>
+      `
+      : "";
+    const rawHtml = plan.rawRows.length
+      ? `
+        <div class="blender-subgroup-title">
+          <span>🍓 Обычные (базовые) ресурсы</span>
+          <span class="blender-subgroup-hint">Сколько осталось дофармить с учётом склада</span>
+        </div>
+        <div class="blender-grid">${plan.rawRows.map(buildBlenderCardHtml).join("")}</div>
+      `
+      : "";
+    bodyHtml = interHtml + rawHtml;
+    noteText =
+      "Если у тебя уже лежат <strong>Enzymes, Oil, Hard/Soft Wax, Purple Potions или Extracts</strong> — введи их в верхний блок, и нижний список обычных ресурсов пересчитается автоматически.";
+  } else {
+    summaryRows = plan.directRows;
+    summaryLabel = "Прямые ингредиенты (1 шаг Блендера)";
+    bodyHtml = `<div class="blender-grid">${plan.directRows.map(buildBlenderCardHtml).join("")}</div>`;
+    noteText =
+      "Показаны только <strong>прямые ингредиенты (1 шаг Блендера)</strong> для недостающих крафтовых предметов цели. Можно сразу вводить свои запасы прямо в карточки.";
+  }
+
+  const sum = computeSummaryForRows(summaryRows);
+  const summaryHtml = `
+    <div class="blender-summary" id="blenderSummaryBox">
+      <div class="blender-summary-top">
+        <span class="blender-summary-title">${summaryLabel}</span>
+        <span class="blender-summary-pct ${sum.complete ? "complete" : ""}" id="blenderSummaryPct">
+          ${sum.pct.toFixed(1)}% (${sum.done} из ${sum.total})
+        </span>
+      </div>
+      <div class="item-bar" style="height:8px;">
+        <div class="item-bar-fill ${sum.complete ? "complete" : ""}" id="blenderSummaryBar" style="width:${sum.pct.toFixed(1)}%"></div>
+      </div>
+    </div>
+  `;
+
+  container.innerHTML = `
+    ${summaryHtml}
+    ${bodyHtml}
+    <div class="hive-note">${noteText}</div>
+  `;
+
+  // Подключаем обработчики ввода прямо на карточках Блендера (без потери фокуса!)
+  container.querySelectorAll("input[data-blender-input]").forEach((inp) => {
+    inp.addEventListener("input", () => {
+      const id = inp.dataset.blenderInput;
+      craftState.inv[id] = Math.max(0, Math.floor(Number(inp.value) || 0));
+      saveCraftState();
+      syncAfterInventoryChange(goal, id, "blender");
+    });
+  });
+
+  container.querySelectorAll("button[data-blender-max]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const id = btn.dataset.blenderMax;
+      const targetVal = Math.max(0, Math.floor(Number(btn.dataset.maxVal) || 0));
+      craftState.inv[id] = targetVal;
+      const inp = container.querySelector(`input[data-blender-input="${id}"]`);
+      if (inp) inp.value = targetVal > 0 ? targetVal : "";
+      saveCraftState();
+      syncAfterInventoryChange(goal, id, "blender");
+    });
+  });
+}
+
+// Обновление карточек Блендера НА МЕСТЕ (не пересоздавая input, чтобы не слетал фокус!)
+function updateBlenderCardsInPlace(goal, skipInputId = null) {
+  const container = document.getElementById("craftBlenderBody");
+  if (!container) return;
+
+  const plan = computeBlenderPlan(goal);
+
+  // Если цель полностью собрана — показываем баннер
+  if (plan.totalMissingItems === 0 || !plan.hasMissingCraftable) {
+    renderCraftBlenderSection(goal);
+    return;
+  }
+
+  const allRows =
+    craftState.blenderMode === "raw"
+      ? plan.rawRows
+      : craftState.blenderMode === "full"
+      ? [...plan.intermediateRows, ...plan.rawRows]
+      : plan.directRows;
+
+  // Проверяем, совпадает ли набор карточек в DOM с расчётом
+  const existingCards = container.querySelectorAll(".blender-card[data-blender-id]");
+  const existingIds = new Set([...existingCards].map((c) => c.dataset.blenderId));
+  const neededIds = new Set(allRows.map((r) => r.id));
+
+  if (
+    existingIds.size !== neededIds.size ||
+    [...neededIds].some((id) => !existingIds.has(id))
+  ) {
+    // Набор карточек изменился — перерисуем и вернём фокус, если он был в поле
+    const activeEl = document.activeElement;
+    const focusedId = activeEl?.dataset?.blenderInput || null;
+    const selStart = activeEl?.selectionStart;
+    renderCraftBlenderSection(goal);
+    if (focusedId) {
+      const restored = container.querySelector(`input[data-blender-input="${focusedId}"]`);
+      if (restored) {
+        restored.focus();
+        if (typeof selStart === "number") {
+          try {
+            restored.setSelectionRange(selStart, selStart);
+          } catch (_) {}
+        }
+      }
+    }
+    return;
+  }
+
+  for (const r of allRows) {
+    const card = container.querySelector(`.blender-card[data-blender-id="${r.id}"]`);
+    if (!card) continue;
+    const isDone = r.remain === 0;
+    const pct = r.need > 0 ? Math.min(100, (r.avail / r.need) * 100) : 100;
+    const maxTarget = r.reserved + r.need;
+    const statusLabel =
+      r.need === 0 && r.grossNeed > 0
+        ? "✓ Не нужно"
+        : isDone
+        ? "✓ Хватает"
+        : `−${formatIntRu(r.remain)}`;
+
+    card.classList.toggle("done", isDone);
+    const qtyEl = card.querySelector("[data-b-qty]");
+    const metaEl = card.querySelector("[data-b-meta]");
+    const barEl = card.querySelector("[data-b-bar]");
+    const maxBtn = card.querySelector("[data-blender-max]");
+    const inpEl = card.querySelector(`input[data-blender-input="${r.id}"]`);
+
+    if (qtyEl) qtyEl.textContent = statusLabel;
+    if (metaEl) metaEl.textContent = getBlenderCardMetaText(r);
+    if (barEl) {
+      barEl.style.width = `${pct.toFixed(1)}%`;
+      barEl.classList.toggle("complete", isDone);
+    }
+    if (maxBtn) maxBtn.dataset.maxVal = maxTarget;
+    if (inpEl && r.id !== skipInputId) {
+      inpEl.value = r.invVal > 0 ? r.invVal : "";
+    }
+  }
+
+  const summaryRows =
+    craftState.blenderMode === "direct" ? plan.directRows : plan.rawRows;
+  const sum = computeSummaryForRows(summaryRows);
+  const pctEl = document.getElementById("blenderSummaryPct");
+  const barEl = document.getElementById("blenderSummaryBar");
+  if (pctEl) {
+    pctEl.textContent = `${sum.pct.toFixed(1)}% (${sum.done} из ${sum.total})`;
+    pctEl.classList.toggle("complete", sum.complete);
+  }
+  if (barEl) {
+    barEl.style.width = `${sum.pct.toFixed(1)}%`;
+    barEl.classList.toggle("complete", sum.complete);
+  }
+}
+
+function syncFullInvInput(id) {
+  const fullInp = craftViewEl.querySelector(`input[data-full-inv="${id}"]`);
+  if (fullInp && document.activeElement !== fullInp) {
+    const val = Math.max(0, Number(craftState.inv[id]) || 0);
+    fullInp.value = val > 0 ? val : "";
+  }
+}
+
+function syncAfterInventoryChange(goal, changedId, source) {
+  const val = Math.max(0, Number(craftState.inv[changedId]) || 0);
+
+  // Синхронизируем поле в списке цели (если это материал цели и редактировали не его)
+  if (source !== "goal") {
+    const goalInp = craftViewEl.querySelector(`input[data-inv-input="${changedId}"]`);
+    if (goalInp && document.activeElement !== goalInp) {
+      goalInp.value = val > 0 ? val : "";
+    }
+  }
+
+  // Синхронизируем поле в полном складе
+  if (source !== "fullInv") {
+    syncFullInvInput(changedId);
+  }
+
+  // Обновляем прогресс цели + карточки целей
+  updateCraftProgressUI(goal, source === "blender" ? changedId : null, source === "blender");
+}
+
+function updateCraftGoalCards() {
+  for (const g of CRAFT_GOALS) {
+    const card = craftViewEl.querySelector(`.craft-goal-card[data-goal-id="${g.id}"]`);
+    if (!card) continue;
+    const prog = getGoalProgress(g);
+    card.classList.toggle("complete", prog.complete);
+    const pctEl = card.querySelector(".craft-goal-pct");
+    const fillEl = card.querySelector(".mini-progress-fill");
+    if (pctEl) pctEl.textContent = `${Math.round(prog.pct)}%`;
+    if (fillEl) fillEl.style.width = `${prog.pct.toFixed(1)}%`;
+  }
+}
+
+function updateCraftProgressUI(goal, skipBlenderInputId = null, keepBlenderDom = false) {
+  const prog = getGoalProgress(goal);
+
+  const overallPctEl = document.getElementById("craftOverallPct");
+  const overallSubEl = document.getElementById("craftOverallSub");
+  const overallFillEl = document.getElementById("craftOverallFill");
+
+  if (overallPctEl) {
+    overallPctEl.textContent = `${prog.pct.toFixed(1)}%`;
+    overallPctEl.classList.toggle("complete", prog.complete);
+  }
+  if (overallSubEl) {
+    overallSubEl.textContent = prog.complete
+      ? `Готово всё (${prog.doneCount} из ${prog.totalCount})`
+      : `Закрыто позиций: ${prog.doneCount} из ${prog.totalCount}`;
+  }
+  if (overallFillEl) {
+    overallFillEl.style.width = `${prog.pct.toFixed(1)}%`;
+    overallFillEl.classList.toggle("complete", prog.complete);
+  }
+
+  for (const m of goal.materials) {
+    const row = craftViewEl.querySelector(`.craft-row[data-mat-id="${m.id}"]`);
+    if (!row) continue;
+    const have = Math.max(0, Number(craftState.inv[m.id]) || 0);
+    const rem = Math.max(0, m.qty - have);
+    const pct = m.qty > 0 ? Math.min(100, (have / m.qty) * 100) : 100;
+    const done = have >= m.qty;
+
+    row.classList.toggle("done", done);
+    const remEl = row.querySelector(".craft-remain-text");
+    const barEl = row.querySelector(".item-bar-fill");
+    if (remEl) {
+      if (done) {
+        remEl.textContent = "✓ Готово";
+      } else {
+        remEl.textContent = `Осталось: ${m.id === "honey" ? formatHoneyShort(rem) : formatIntRu(rem)}`;
+      }
+    }
+    if (barEl) {
+      barEl.style.width = `${pct.toFixed(1)}%`;
+      barEl.classList.toggle("complete", done);
+    }
+  }
+
+  if (goal.milestone) {
+    const msRow = craftViewEl.querySelector(`.craft-row[data-ms-key="${goal.milestone.key}"]`);
+    if (msRow) {
+      const haveMs = Math.max(0, Number(craftState.milestones[goal.milestone.key]) || 0);
+      const remMs = Math.max(0, goal.milestone.target - haveMs);
+      const pctMs = Math.min(100, (haveMs / goal.milestone.target) * 100);
+      const doneMs = haveMs >= goal.milestone.target;
+
+      msRow.classList.toggle("done", doneMs);
+      const remEl = msRow.querySelector(".craft-remain-text");
+      const barEl = msRow.querySelector(".item-bar-fill");
+      if (remEl) remEl.textContent = doneMs ? "✓ Готово" : `Осталось: ${formatIntRu(remMs)}`;
+      if (barEl) {
+        barEl.style.width = `${pctMs.toFixed(1)}%`;
+        barEl.classList.toggle("complete", doneMs);
+      }
+    }
+  }
+
+  updateCraftGoalCards();
+  if (keepBlenderDom) {
+    updateBlenderCardsInPlace(goal, skipBlenderInputId);
+  } else {
+    renderCraftBlenderSection(goal);
+  }
+}
+
+function buildFullInventoryDrawerHtml() {
+  const rawIds = [
+    "strawberry", "blueberry", "pineapple", "sunflower_seed",
+    "gumdrops", "coconut", "honeysuckle", "bitterberry",
+    "neonberry", "moon_charm", "magic_bean", "star_jelly",
+    "royal_jelly", "stinger"
+  ];
+  const craftIds = [
+    "red_extract", "blue_extract", "enzymes", "oil", "glue",
+    "tropical_drink", "glitter", "soft_wax", "hard_wax",
+    "purple_potion", "swirled_wax", "caustic_wax", "super_smoothie", "turpentine"
+  ];
+
+  const renderGroup = (ids) =>
+    ids
+      .map((id) => {
+        const meta = CRAFT_ITEMS[id];
+        if (!meta) return "";
+        const val = Math.max(0, Number(craftState.inv[id]) || 0);
+        return `
+          <div class="full-inv-item">
+            <label for="fullInv_${id}">${meta.icon} ${meta.name}</label>
+            <input type="number" min="0" step="1" id="fullInv_${id}" data-full-inv="${id}" value="${val > 0 ? val : ""}" placeholder="0">
+          </div>
+        `;
+      })
+      .join("");
+
+  return `
+    <details class="full-inv-drawer" id="fullInvDrawer">
+      <summary>📦 Полный склад всех ресурсов (обычные + крафты Блендера)</summary>
+      <div class="full-inv-content">
+        <div>
+          <div class="full-inv-group-title">🍓 Обычные ресурсы</div>
+          <div class="full-inv-grid">${renderGroup(rawIds)}</div>
+        </div>
+        <div>
+          <div class="full-inv-group-title">⚗️ Крафты Блендера</div>
+          <div class="full-inv-grid">${renderGroup(craftIds)}</div>
+        </div>
+      </div>
+    </details>
+  `;
+}
+
+function renderCraftTrackerUI() {
+  const goal = CRAFT_GOALS.find((g) => g.id === craftState.goalId) || CRAFT_GOALS[0];
+  craftState.goalId = goal.id;
+
+  const cardsHtml = CRAFT_GOALS.map((g) => {
+    const prog = getGoalProgress(g);
+    const isActive = g.id === goal.id;
+    return `
+      <button class="craft-goal-card theme-${g.theme} ${isActive ? "active" : ""} ${prog.complete ? "complete" : ""}" data-goal-id="${g.id}">
+        <div class="craft-goal-top">
+          <span class="craft-goal-name">${g.icon} ${g.name}</span>
+          <span class="craft-goal-pct">${Math.round(prog.pct)}%</span>
+        </div>
+        <span class="craft-goal-cat">${g.category}</span>
+        <div class="mini-progress">
+          <div class="mini-progress-fill" style="width:${prog.pct.toFixed(1)}%"></div>
+        </div>
+      </button>
+    `;
+  }).join("");
+
+  const rowsHtml = goal.materials
+    .map((m) => {
+      const meta = CRAFT_ITEMS[m.id] || { name: m.id, icon: "•" };
+      const have = Math.max(0, Number(craftState.inv[m.id]) || 0);
+
+      if (m.id === "honey") {
+        const unitDiv = HONEY_UNITS[craftState.honeyUnit] || 1e12;
+        const displayVal = have > 0 ? +(have / unitDiv).toFixed(3) : "";
+        return `
+          <div class="craft-row" data-mat-id="honey">
+            <div class="craft-item-info">
+              <span class="craft-item-name">${meta.icon} ${meta.name}</span>
+              <span class="craft-item-need">Нужно: ${formatHoneyShort(m.qty)}</span>
+            </div>
+            <div class="craft-item-controls">
+              <input type="number" step="any" min="0" class="craft-num-input" id="craftHoneyInput" value="${displayVal}" placeholder="0">
+              <select class="craft-unit-select" id="craftHoneyUnit" title="Единица измерения мёда">
+                <option value="M" ${craftState.honeyUnit === "M" ? "selected" : ""}>M (млн)</option>
+                <option value="B" ${craftState.honeyUnit === "B" ? "selected" : ""}>B (млрд)</option>
+                <option value="T" ${craftState.honeyUnit === "T" ? "selected" : ""}>T (трлн)</option>
+              </select>
+              <button class="craft-quick-btn" data-honey-max="${m.qty}">Макс</button>
+            </div>
+            <div class="craft-item-status">
+              <span class="craft-remain-text"></span>
+              <div class="item-bar"><div class="item-bar-fill"></div></div>
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="craft-row" data-mat-id="${m.id}">
+          <div class="craft-item-info">
+            <div class="craft-name-row">
+              <span class="craft-item-name">${meta.icon} ${meta.name}</span>
+              ${hasFarmGuide(m.id) ? `<button type="button" class="farm-help-btn" data-farm-id="${m.id}" title="Где фармить ${meta.name}?">🗺️ Фарм</button>` : ""}
+            </div>
+            <span class="craft-item-need">Нужно: ${formatIntRu(m.qty)}</span>
+          </div>
+          <div class="craft-item-controls">
+            <input type="number" min="0" step="1" class="craft-num-input" data-inv-input="${m.id}" value="${have > 0 ? have : ""}" placeholder="0">
+            <button class="craft-quick-btn" data-inv-add="${m.id}" data-delta="1">+1</button>
+            <button class="craft-quick-btn" data-inv-add="${m.id}" data-delta="10">+10</button>
+            <button class="craft-quick-btn" data-inv-max="${m.id}" data-target="${m.qty}">Макс</button>
+          </div>
+          <div class="craft-item-status">
+            <span class="craft-remain-text"></span>
+            <div class="item-bar"><div class="item-bar-fill"></div></div>
+          </div>
+        </div>
+      `;
+    })
+    .join("");
+
+  let milestoneHtml = "";
+  if (goal.milestone) {
+    const ms = goal.milestone;
+    const haveMs = Math.max(0, Number(craftState.milestones[ms.key]) || 0);
+    milestoneHtml = `
+      <div class="craft-row" data-ms-key="${ms.key}">
+        <div class="craft-item-info">
+          <span class="craft-item-name">${ms.icon} ${ms.label}</span>
+          <span class="craft-item-need">Нужно: ${formatIntRu(ms.target)}</span>
+        </div>
+        <div class="craft-item-controls">
+          <input type="number" min="0" step="1" class="craft-num-input" data-ms-input="${ms.key}" value="${haveMs > 0 ? haveMs : ""}" placeholder="0">
+          <button class="craft-quick-btn" data-ms-add="${ms.key}" data-delta="1">+1</button>
+          <button class="craft-quick-btn" data-ms-add="${ms.key}" data-delta="10">+10</button>
+          <button class="craft-quick-btn" data-ms-max="${ms.key}" data-target="${ms.target}">Макс</button>
+        </div>
+        <div class="craft-item-status">
+          <span class="craft-remain-text"></span>
+          <div class="item-bar"><div class="item-bar-fill"></div></div>
+        </div>
+      </div>
+    `;
+  }
+
+  craftViewEl.innerHTML = `
+    <section class="hive-section">
+      <h3>🎯 Выбери цель на крафт</h3>
+      <div class="craft-goals-grid">${cardsHtml}</div>
+    </section>
+
+    <section class="hive-section theme-${goal.theme}">
+      <div class="craft-header-bar">
+        <div class="craft-header-title">
+          <h3>${goal.icon} ${goal.name}</h3>
+          <p class="craft-req-note">${goal.category}${goal.requirementNote ? " • " + goal.requirementNote : ""}</p>
+        </div>
+        <div class="calc-actions" style="margin-top:0;">
+          <button class="small-btn" id="resetGoalInvBtn">Сбросить ресурсы цели</button>
+          <button class="small-btn" id="resetAllInvBtn">Очистить весь склад</button>
+        </div>
+      </div>
+
+      <div class="craft-overall-box">
+        <div class="craft-overall-top">
+          <span class="craft-overall-pct" id="craftOverallPct">0%</span>
+          <span class="craft-overall-sub" id="craftOverallSub"></span>
+        </div>
+        <div class="big-progress">
+          <div class="big-progress-fill" id="craftOverallFill" style="width:0%"></div>
+        </div>
+      </div>
+
+      <div class="craft-rows">
+        ${rowsHtml}
+        ${milestoneHtml}
+      </div>
+
+      <div class="hive-note">
+        Склад ресурсов <strong>общий для всех целей</strong> и сохраняется в браузере: введённые предметы, фрукты, ягоды и мёд автоматически подставляются во все расчёты.
+      </div>
+    </section>
+
+    <section class="hive-section">
+      <h3>🧪 Что нужно докрафтить в Блендере (ввод обычных ресурсов)</h3>
+      <div class="blender-controls">
+        <div class="mode-pills">
+          <button class="mode-pill ${craftState.blenderMode === "raw" ? "active" : ""}" data-bmode="raw">🍓 Обычные ресурсы</button>
+          <button class="mode-pill ${craftState.blenderMode === "full" ? "active" : ""}" data-bmode="full">⚗️ Промежуточные + обычные</button>
+          <button class="mode-pill ${craftState.blenderMode === "direct" ? "active" : ""}" data-bmode="direct">1 шаг Блендера</button>
+        </div>
+        <label class="surplus-toggle">
+          <input type="checkbox" id="craftSurplusToggle" ${craftState.useSurplus ? "checked" : ""}>
+          Учитывать промежуточные крафты со склада
+        </label>
+      </div>
+      <div id="craftBlenderBody"></div>
+    </section>
+
+    ${buildFullInventoryDrawerHtml()}
+  `;
+
+  // Переключение цели
+  craftViewEl.querySelectorAll(".craft-goal-card").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      craftState.goalId = btn.dataset.goalId;
+      saveCraftState();
+      renderCraftTrackerUI();
+    });
+  });
+
+  // Ввод мёда
+  const honeyInput = document.getElementById("craftHoneyInput");
+  const honeyUnitSelect = document.getElementById("craftHoneyUnit");
+  if (honeyInput && honeyUnitSelect) {
+    const syncHoneyFromInput = () => {
+      const rawNum = Math.max(0, parseFloat(honeyInput.value) || 0);
+      const mult = HONEY_UNITS[craftState.honeyUnit] || 1e12;
+      craftState.inv.honey = Math.round(rawNum * mult);
+      saveCraftState();
+      updateCraftProgressUI(goal);
+    };
+
+    honeyInput.addEventListener("input", syncHoneyFromInput);
+    honeyUnitSelect.addEventListener("change", () => {
+      craftState.honeyUnit = honeyUnitSelect.value;
+      const curHoney = Math.max(0, Number(craftState.inv.honey) || 0);
+      const mult = HONEY_UNITS[craftState.honeyUnit] || 1e12;
+      honeyInput.value = curHoney > 0 ? +(curHoney / mult).toFixed(3) : "";
+      saveCraftState();
+      updateCraftProgressUI(goal);
+    });
+
+    const honeyMaxBtn = craftViewEl.querySelector("[data-honey-max]");
+    if (honeyMaxBtn) {
+      honeyMaxBtn.addEventListener("click", () => {
+        const target = Number(honeyMaxBtn.dataset.honeyMax) || 0;
+        craftState.inv.honey = target;
+        const mult = HONEY_UNITS[craftState.honeyUnit] || 1e12;
+        honeyInput.value = +(target / mult).toFixed(3);
+        saveCraftState();
+        updateCraftProgressUI(goal);
+      });
+    }
+  }
+
+  // Ввод ресурсов цели
+  craftViewEl.querySelectorAll("input[data-inv-input]").forEach((inp) => {
+    inp.addEventListener("input", () => {
+      const id = inp.dataset.invInput;
+      craftState.inv[id] = Math.max(0, Math.floor(Number(inp.value) || 0));
+      saveCraftState();
+      syncAfterInventoryChange(goal, id, "goal");
+    });
+  });
+
+  craftViewEl.querySelectorAll("button[data-inv-add]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const id = btn.dataset.invAdd;
+      const delta = Number(btn.dataset.delta) || 1;
+      const next = Math.max(0, (Number(craftState.inv[id]) || 0) + delta);
+      craftState.inv[id] = next;
+      const inp = craftViewEl.querySelector(`input[data-inv-input="${id}"]`);
+      if (inp) inp.value = next;
+      saveCraftState();
+      syncAfterInventoryChange(goal, id, "goal");
+    });
+  });
+
+  craftViewEl.querySelectorAll("button[data-inv-max]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const id = btn.dataset.invMax;
+      const target = Number(btn.dataset.target) || 0;
+      craftState.inv[id] = target;
+      const inp = craftViewEl.querySelector(`input[data-inv-input="${id}"]`);
+      if (inp) inp.value = target;
+      saveCraftState();
+      syncAfterInventoryChange(goal, id, "goal");
+    });
+  });
+
+  // Квесты (milestone)
+  craftViewEl.querySelectorAll("input[data-ms-input]").forEach((inp) => {
+    inp.addEventListener("input", () => {
+      const key = inp.dataset.msInput;
+      craftState.milestones[key] = Math.max(0, Math.floor(Number(inp.value) || 0));
+      saveCraftState();
+      updateCraftProgressUI(goal);
+    });
+  });
+
+  craftViewEl.querySelectorAll("button[data-ms-add]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const key = btn.dataset.msAdd;
+      const delta = Number(btn.dataset.delta) || 1;
+      const next = Math.max(0, (Number(craftState.milestones[key]) || 0) + delta);
+      craftState.milestones[key] = next;
+      const inp = craftViewEl.querySelector(`input[data-ms-input="${key}"]`);
+      if (inp) inp.value = next;
+      saveCraftState();
+      updateCraftProgressUI(goal);
+    });
+  });
+
+  craftViewEl.querySelectorAll("button[data-ms-max]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const key = btn.dataset.msMax;
+      const target = Number(btn.dataset.target) || 0;
+      craftState.milestones[key] = target;
+      const inp = craftViewEl.querySelector(`input[data-ms-input="${key}"]`);
+      if (inp) inp.value = target;
+      saveCraftState();
+      updateCraftProgressUI(goal);
+    });
+  });
+
+  // Полный склад (все 28 ресурсов)
+  craftViewEl.querySelectorAll("input[data-full-inv]").forEach((inp) => {
+    inp.addEventListener("input", () => {
+      const id = inp.dataset.fullInv;
+      craftState.inv[id] = Math.max(0, Math.floor(Number(inp.value) || 0));
+      saveCraftState();
+      syncAfterInventoryChange(goal, id, "fullInv");
+    });
+  });
+
+  // Переключатели Блендера
+  craftViewEl.querySelectorAll("button[data-bmode]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      craftState.blenderMode = btn.dataset.bmode;
+      saveCraftState();
+      craftViewEl.querySelectorAll("button[data-bmode]").forEach((b) => {
+        b.classList.toggle("active", b.dataset.bmode === craftState.blenderMode);
+      });
+      renderCraftBlenderSection(goal);
+    });
+  });
+
+  const surplusCb = document.getElementById("craftSurplusToggle");
+  if (surplusCb) {
+    surplusCb.addEventListener("change", () => {
+      craftState.useSurplus = surplusCb.checked;
+      saveCraftState();
+      renderCraftBlenderSection(goal);
+    });
+  }
+
+  // Сбросы
+  document.getElementById("resetGoalInvBtn").addEventListener("click", () => {
+    for (const m of goal.materials) {
+      craftState.inv[m.id] = 0;
+    }
+    if (goal.milestone) {
+      craftState.milestones[goal.milestone.key] = 0;
+    }
+    saveCraftState();
+    renderCraftTrackerUI();
+  });
+
+  document.getElementById("resetAllInvBtn").addEventListener("click", () => {
+    if (!confirm("Очистить все введённые ресурсы со склада для всех целей?")) return;
+    craftState.inv = {};
+    craftState.milestones = {};
+    saveCraftState();
+    renderCraftTrackerUI();
+  });
+
+  updateCraftProgressUI(goal);
+}
+
+// 9. Памятки
+memosEl.innerHTML = MEMOS.map(
+  (m) => `
+  <article class="memo-card">
+    <h3>${m.title}</h3>
+    <ul>${m.items.map((item) => `<li>${item}</li>`).join("")}</ul>
+  </article>
+`
+).join("");
+
+// 10. Лайтбокс: зум и перетаскивание
+function clamp(val, min, max) {
+  return Math.min(max, Math.max(min, val));
+}
+
+function updateTransform() {
+  lightboxImg.style.transform = `translate3d(${tx}px, ${ty}px, 0) scale(${scale})`;
+  zoomLevelEl.textContent = `${Math.round(scale * 100)}%`;
+  viewport.classList.toggle("can-pan", scale > 1);
+}
+
+function zoomTo(newScale, clientX = null, clientY = null) {
+  const clamped = clamp(newScale, MIN_ZOOM, MAX_ZOOM);
+  if (clamped === scale) return;
+
+  if (clientX !== null && clientY !== null) {
+    const rect = viewport.getBoundingClientRect();
+    const cx = clientX - (rect.left + rect.width / 2);
+    const cy = clientY - (rect.top + rect.height / 2);
+    const ratio = clamped / scale;
+    tx = cx - (cx - tx) * ratio;
+    ty = cy - (cy - ty) * ratio;
+  }
+
+  scale = clamped;
+  if (scale <= 1) {
+    tx = 0;
+    ty = 0;
+  }
+  updateTransform();
+}
+
+function resetZoom() {
+  scale = 1;
+  tx = 0;
+  ty = 0;
+  updateTransform();
+}
+
+function openLightbox(src, title) {
+  lightboxImg.src = src;
+  lightboxTitle.textContent = title;
+  lightbox.classList.add("open");
+  document.body.style.overflow = "hidden";
+  resetZoom();
+}
+
+function closeLightbox() {
+  lightbox.classList.remove("open");
+  if (!farmModal.classList.contains("open")) {
+    document.body.style.overflow = "";
+  }
+  isDragging = false;
+  viewport.classList.remove("dragging");
+}
+
+document.getElementById("zoomIn").addEventListener("click", () => zoomTo(scale * 1.25));
+document.getElementById("zoomOut").addEventListener("click", () => zoomTo(scale / 1.25));
+document.getElementById("zoomReset").addEventListener("click", resetZoom);
+document.getElementById("lightboxClose").addEventListener("click", closeLightbox);
+
+viewport.addEventListener(
+  "wheel",
+  (e) => {
+    e.preventDefault();
+    const factor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
+    zoomTo(scale * factor, e.clientX, e.clientY);
+  },
+  { passive: false }
+);
+
+viewport.addEventListener("dblclick", (e) => {
+  if (scale > 1.1) {
+    resetZoom();
+  } else {
+    zoomTo(2.2, e.clientX, e.clientY);
+  }
+});
+
+viewport.addEventListener("mousedown", (e) => {
+  if (e.button !== 0) return;
+  isDragging = true;
+  didDrag = false;
+  startX = e.clientX - tx;
+  startY = e.clientY - ty;
+  if (scale > 1) viewport.classList.add("dragging");
+});
+
+window.addEventListener("mousemove", (e) => {
+  if (!isDragging) return;
+  const nextX = e.clientX - startX;
+  const nextY = e.clientY - startY;
+  if (Math.hypot(nextX - tx, nextY - ty) > 3) {
+    didDrag = true;
+  }
+  if (scale > 1) {
+    tx = nextX;
+    ty = nextY;
+    updateTransform();
+  }
+});
+
+window.addEventListener("mouseup", () => {
+  if (!isDragging) return;
+  isDragging = false;
+  viewport.classList.remove("dragging");
+});
+
+viewport.addEventListener("click", (e) => {
+  if (didDrag) {
+    didDrag = false;
+    return;
+  }
+  if (e.target === viewport) {
+    closeLightbox();
+  }
+});
+
+viewport.addEventListener(
+  "touchstart",
+  (e) => {
+    if (e.touches.length === 1) {
+      isDragging = true;
+      startX = e.touches[0].clientX - tx;
+      startY = e.touches[0].clientY - ty;
+      lastPinchDist = null;
+    } else if (e.touches.length === 2) {
+      isDragging = false;
+      lastPinchDist = Math.hypot(
+        e.touches[0].clientX - e.touches[1].clientX,
+        e.touches[0].clientY - e.touches[1].clientY
+      );
+    }
+  },
+  { passive: false }
+);
+
+viewport.addEventListener(
+  "touchmove",
+  (e) => {
+    e.preventDefault();
+    if (e.touches.length === 1 && isDragging && scale > 1) {
+      tx = e.touches[0].clientX - startX;
+      ty = e.touches[0].clientY - startY;
+      updateTransform();
+    } else if (e.touches.length === 2 && lastPinchDist) {
+      const dist = Math.hypot(
+        e.touches[0].clientX - e.touches[1].clientX,
+        e.touches[0].clientY - e.touches[1].clientY
+      );
+      const midX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+      const midY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+      zoomTo(scale * (dist / lastPinchDist), midX, midY);
+      lastPinchDist = dist;
+    }
+  },
+  { passive: false }
+);
+
+viewport.addEventListener("touchend", () => {
+  isDragging = false;
+  lastPinchDist = null;
+});
+
+document.addEventListener("keydown", (e) => {
+  if (lightbox.classList.contains("open")) {
+    if (e.key === "Escape") closeLightbox();
+    if (e.key === "+" || e.key === "=") zoomTo(scale * 1.25);
+    if (e.key === "-") zoomTo(scale / 1.25);
+    if (e.key === "0") resetZoom();
+    return;
+  }
+  if (e.key === "Escape" && farmModal.classList.contains("open")) {
+    closeFarmModal();
+  }
+});
+
+searchInput.addEventListener("input", renderGallery);
+
+// Запуск
+renderFilters();
+renderGallery();
+renderHiveSwitcher();
+renderHiveView();
+renderBoostSwitcher();
+renderBoostView();
+renderChallengeSwitcher();
+renderChallengeView();
+renderFarmFilters();
+renderFarmGrid();
+renderCalcSwitcher();
+renderCalculatorUI();
+renderCraftTrackerUI();
