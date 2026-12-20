@@ -1,6 +1,5 @@
 // Быстрые ссылки в шапке
 const QUICK_LINKS = [
-  { title: "⭐ Наш VIP-сервер", url: "https://www.roblox.com/share?code=9db3a93037ed614788655d6b6c9458b0&type=Server" },
   { title: "📖 BSS Wiki", url: "https://bee-swarm-simulator.fandom.com/wiki/Bee_Swarm_Simulator_Wiki" },
   { title: "🤖 Revolution Macro", url: "https://github.com/nosyliam/revolution-macro/releases" }
 ];
@@ -11,43 +10,43 @@ const GUIDES = [
     title: "Таблица плантаторов",
     category: "Плантаторы",
     description: "Время роста, вместимость, бонусы нектаров, лучшие поля, дроп и шанс пафшрумов.",
-    image: "img/planters.jpg"
+    image: "img/planters.webp"
   },
   {
     title: "Воск с плантаторов (Caustic & Swirled)",
     category: "Воск",
     description: "Связки «плантатор + поле» для гарантированного и частого дропа воска (КД ~36 дней).",
-    image: "img/wax.jpg"
+    image: "img/wax.webp"
   },
   {
     title: "Типы нектаров и поля",
     category: "Нектары",
     description: "Баффы всех 5 нектаров (Refreshing, Comforting, Satisfying, Motivating, Invigorating) и поля.",
-    image: "img/nectars.jpg"
+    image: "img/nectars.webp"
   },
   {
     title: "Любимые угощения пчёл (Favorite Treats)",
     category: "Пчёлы",
     description: "Каким пчёлам какие фрукты/семечки давать для шанса на одарённость (семечки, клубника, ананас, черника).",
-    image: "img/favorite-treats.jpg"
+    image: "img/favorite-treats.webp"
   },
   {
     title: "Маршруты пафшрумов (Puffshroom Path Guide)",
     category: "Пафшрумы",
     description: "Карта переходов пафшрумов между полями (By JillyFesh).",
-    image: "img/puffshroom-path.png"
+    image: "img/puffshroom-path.webp"
   },
   {
     title: "Настроение пчёл и поля (Bee Moods)",
     category: "Пчёлы",
     description: "Любимые и нелюбимые поля всех пчёл (Common, Rare, Epic, Legendary, Mythic, Event).",
-    image: "img/bee-moods.jpg"
+    image: "img/bee-moods.webp"
   },
   {
     title: "Калькулятор прокачки пчёл (Bee Bond)",
     category: "Пчёлы",
     description: "Сколько бонда и мёда нужно на прокачку до 2–25 уровня (обычно, с Moon Amulet, Puppy Bee и с обоими).",
-    image: "img/bee-bond.png"
+    image: "img/bee-bond.webp"
   }
 ];
 
@@ -57,7 +56,7 @@ const HIVES = [
     id: "blue",
     label: "🔵 Синий улей",
     title: "Синий улей (Blue Hive)",
-    image: "img/hive-blue.png",
+    image: "img/hive-blue.webp",
     bees: [
       "<strong>16 Buoyant Bee (Баянтов)</strong> — шары",
       "<strong>12 Diamond Bee (Даймондов)</strong> — дюп мёда с шаров",
@@ -67,12 +66,12 @@ const HIVES = [
       "<strong>1 Bucko Bee (Бако)</strong> — капасити на синих полях",
       "<strong>1 Bubble Bee (Бабл)</strong> — бафф пузырей",
       "<strong>1 Stubborn Bee (Стаборн)</strong> — больше жизнь токенов (можно убрать, если сервер совсем не лагает)",
-      "<strong>1 Cool Bee (Кул)</strong> — бафф к блю поллену",
+      "<strong>1 Cool Bee (Кул)</strong> — бафф к Blue Pollen",
       "<strong>1 Bumble Bee (Бамбл)</strong> — капасити",
       "<strong>1 Gummy Bee (Гамми)</strong> — +5% дюп мёда (Honey Per Pollen) (можете заменить на даймонда и проверить изменения)",
       "<strong>1 Festive Bee (Фестив)</strong> — быстрее конверт в улей",
       "<strong>1 Puppy Bee (Собака пчела)</strong> — рога (фокус токен, 0–1.1x капасити)",
-      "<strong>1 Bear Bee (Беар би)</strong> — беар морф (2x поллен)",
+      "<strong>1 Bear Bee (Беар би)</strong> — Bear Morph (2x поллен)",
       "<strong>1 Windy Bee (Винди би)</strong> — (добавьте вместо даймонда, если вы на Natro Macro) лут токенов, лопание пузырей"
     ],
     beeNotes: [
@@ -173,7 +172,7 @@ const HIVES = [
     id: "red",
     label: "🔴 Красный улей",
     title: "Красный улей (Red Hive)",
-    image: "img/hive-red.png",
+    image: "img/hive-red.webp",
     bees: [
       "<strong>10 Precise Bee</strong> — марки, супер криты, мейн фарм от них",
       "<strong>10–11 Spicy Bee</strong> — огонь",
@@ -190,9 +189,9 @@ const HIVES = [
       "<strong>1 Shocked Bee</strong> — хаста, токен линк, Kazoo",
       "<strong>0–1 Buoyant Bee</strong> — капасити, Kazoo",
       "<strong>1 Stubborn Bee</strong> — хайв бонус, марка, бальзам",
-      "<strong>1 Crimson Bee</strong> — ред инстант хб, ред бомб синк, мелодия",
+      "<strong>1 Crimson Bee</strong> — Red Instant Conversion (HB), Red Bomb Sync, Melody",
       "<strong>1 Photon Bee</strong> — скорость, инстант, Paper Angel",
-      "<strong>1 Tabby Bee</strong> — крит павер, полезная абилка",
+      "<strong>1 Tabby Bee</strong> — Crit Power, полезная абилка",
       "<strong>1 Bear Bee</strong> — морф (можно поставить антенны вместо варежки, но если у них плохие статы — лучше не надо)",
       "<strong>1 Digital Bee</strong> — смайлик, дюп абилок",
       "<strong>1 Basic Bee</strong> — хайв бонус, + очки"
@@ -233,7 +232,7 @@ const HIVES = [
           "+20% Pollen",
           "+7% Critical Chance",
           "+12% Instant Conversion",
-          "+70% Bee Gather Amount (желательно Digital с 500 white drives)",
+          "+70% Bee Gather Amount (желательно Digital с 500 White Drives)",
           "★ Scorching Star + Star Saw"
         ]
       },
@@ -299,30 +298,30 @@ const HIVES = [
     id: "white",
     label: "⚪ Белый улей",
     title: "Белый улей (White Hive)",
-    image: "img/hive-white.jpg",
+    image: "img/hive-white.webp",
     bees: [
       "<strong>19 Vector Bee</strong> — марки, трианглы, сбор хоней токенов с Gummy Star",
       "<strong>8 Precise Bee</strong> — супер крит, марки",
       "<strong>3 Tadpole Bee</strong> — бейби лав",
       "<strong>1 Baby Bee</strong> — бейби лав, больше токенов с Gummy Star",
-      "<strong>1 Lion Bee</strong> — гифтед би поллен",
+      "<strong>1 Lion Bee</strong> — Gifted Bee Pollen",
       "<strong>1 Carpenter Bee</strong> — марки, больше токенов с Gummy Star",
       "<strong>1 Music Bee</strong> — токен линк, фокус, музыка",
-      "<strong>1 Honey Bee</strong> — хфт (Honey From Tokens)",
-      "<strong>1 Shocked Bee</strong> — скорость, токен линк, вайт поллен",
-      "<strong>1 Commander Bee</strong> — крит шанс, скорость (биквип)",
-      "<strong>1 Demo Bee</strong> — мувспид, больше токенов с Gummy Star",
+      "<strong>1 Honey Bee</strong> — HFT (Honey From Tokens)",
+      "<strong>1 Shocked Bee</strong> — скорость, токен линк, White Pollen",
+      "<strong>1 Commander Bee</strong> — Crit Chance, скорость (биквип)",
+      "<strong>1 Demo Bee</strong> — Movespeed, больше токенов с Gummy Star",
       "<strong>1 Hasty Bee</strong> — скорость",
-      "<strong>1 Stubborn Bee</strong> — токен абилити лайфспавн",
-      "<strong>1 Looker Bee</strong> — крит павер, фокус",
+      "<strong>1 Stubborn Bee</strong> — Token Ability Lifespan",
+      "<strong>1 Looker Bee</strong> — Crit Power, фокус",
       "<strong>1 Brave Bee</strong> — скорость (биквип)",
       "<strong>1 Digital Bee</strong> — смайлик, дюп токены",
       "<strong>1 Photon Bee</strong> — токен линк, хасти, инстант",
-      "<strong>1 Tabby Bee</strong> — крит павер, табби+",
-      "<strong>1 Bear Bee</strong> — бир морф",
-      "<strong>1 Gummy Bee</strong> — хпп (Honey Per Pollen), быстрее набивается Gummy Star",
+      "<strong>1 Tabby Bee</strong> — Crit Power, табби+",
+      "<strong>1 Bear Bee</strong> — Bear Morph",
+      "<strong>1 Gummy Bee</strong> — HPP (Honey Per Pollen), быстрее набивается Gummy Star",
       "<strong>1 Windy Bee</strong> — торнадо, вайт буст",
-      "<strong>1 Puppy Bee</strong> — паппи лав, больше токенов с Gummy Star",
+      "<strong>1 Puppy Bee</strong> — Puppy Love, больше токенов с Gummy Star",
       "<strong>1 Basic Bee</strong> — 1.2x поллен"
     ],
     beequips: [
@@ -332,7 +331,7 @@ const HIVES = [
       "<strong>1x Pink Shades</strong> — Super Crit Power, Super Crit Chance (1 Super Crit Chance = 4.5 Super Crit Power)",
       "<strong>1x Whistle</strong> — Super Crit Power (желательно 4+), Melody",
       "<strong>1x Kazoo</strong> — Crit Power, Super Crit Power",
-      "<strong>1x Sweatband</strong> — White Gather Amount (желательно 25+), 1–2% White Pollen (вайт поллен не важен)",
+      "<strong>1x Sweatband</strong> — White Gather Amount (желательно 25+), 1–2% White Pollen (White Pollen не важен)",
       "<strong>1x Paperclip</strong> — Bee Ability Pollen (желательно 2+), Token Link, Token Lifespan",
       "<strong>1x Paper Angel</strong> — Bee Ability Pollen 2+, Token Link",
       "<strong>1x Charm Bracelet</strong> — Melody обязательно"
@@ -443,19 +442,19 @@ const HIVE_COMBOS = {
   // Шаблон для заполнения после релиза — просто дописывай объекты сюда
   savedCombos: [
     {
-      name: "Синий улей — сюда добавлять связки после релиза",
+      name: "Синий улей — связки появятся после релиза",
       hive: "Blue",
       pattern: "Фигура / слоты (TBD)",
       effect: "Бонус комбо появится после финального патча и ребаланса."
     },
     {
-      name: "Красный улей — сюда добавлять связки после релиза",
+      name: "Красный улей — связки появятся после релиза",
       hive: "Red",
       pattern: "Фигура / слоты (TBD)",
       effect: "Бонус комбо появится после финального патча и ребаланса."
     },
     {
-      name: "Белый улей — сюда добавлять связки после релиза",
+      name: "Белый улей — связки появятся после релиза",
       hive: "White",
       pattern: "Фигура / слоты (TBD)",
       effect: "Бонус комбо появится после финального патча и ребаланса."
@@ -501,12 +500,12 @@ const BOOST_ROTATIONS = [
     ],
     shrineTip: "<strong>Правило Wind Shrine:</strong> сначала донать в храм и лови ветер на <strong>Pine Tree</strong>, и только потом жги Dice, Glitter и Smoothie. Уровень ветров (x) напрямую зависит от твоего <strong>Favor</strong> — быстрее всего его поднимают <strong>Cloud Vials</strong> и лишние яйца.",
     prepChecklist: [
-      "Проверить нектары (минимум Comforting + Motivating)",
-      "Поймать Winds из Wind Shrine на Pine Tree (ДО траты Dice и Smoothie)",
-      "Набить Bubble Bloat (желательно близко к 6x)",
-      "Подготовить Balloon Blessing (от самого большого шара)",
-      "Проверить, что в слотах стоят нужные биквипы (Pinecone, Elf Cap и др.)",
-      "Поставить Supreme Saturator на поле (если без альта)"
+      { id: "nectars", text: "Проверить нектары (минимум Comforting + Motivating)" },
+      { id: "winds", text: "Поймать Winds из Wind Shrine на Pine Tree (ДО траты Dice и Smoothie)" },
+      { id: "bloat", text: "Набить Bubble Bloat (желательно близко к 6x)" },
+      { id: "blessing", text: "Подготовить Balloon Blessing (от самого большого шара)" },
+      { id: "beequips", text: "Проверить, что в слотах стоят нужные биквипы (Pinecone, Elf Cap и др.)" },
+      { id: "saturator", text: "Поставить Supreme Saturator на поле (если без альта)" }
     ],
     consumables: [
       "<strong>Field Dice / Smooth Dice / Loaded Dice</strong> — набить бафф Pine Tree x2–x4",
@@ -585,12 +584,12 @@ const BOOST_ROTATIONS = [
     ],
     shrineTip: "<strong>Правило Wind Shrine:</strong> донать строго <strong>до</strong> активации кубиков, Glitter и Smoothie. Если ветер упал не на Pepper, а на Rose или Strawberry — можно либо переждать 1 час, либо отбустить альтернативное красное поле, если оно подходит под квест.",
     prepChecklist: [
-      "Проверить нектары (особенно Invigorating + Refreshing)",
-      "Поймать Winds из Wind Shrine на нужное красное поле (ДО старта буста)",
-      "Зарядить Stingers (под Star Saw на весь буст)",
-      "Подготовить Micro-Converters и Jelly Beans (при игре с группой)",
-      "Проверить, что стоят Crimson, Precise, Spicy, Vector и Digital (если есть)",
-      "Настроить тайминг Red Field Booster / Dice"
+      { id: "nectars", text: "Проверить нектары (особенно Invigorating + Refreshing)" },
+      { id: "winds", text: "Поймать Winds из Wind Shrine на нужное красное поле (ДО старта буста)" },
+      { id: "stingers", text: "Зарядить Stingers (под Star Saw на весь буст)" },
+      { id: "converters", text: "Подготовить Micro-Converters и Jelly Beans (при игре с группой)" },
+      { id: "bees", text: "Проверить, что стоят Crimson, Precise, Spicy, Vector и Digital (если есть)" },
+      { id: "booster", text: "Настроить тайминг Red Field Booster / Dice" }
     ],
     consumables: [
       "<strong>Field Dice / Smooth Dice / Loaded Dice</strong> — бафф на Pepper Patch / Strawberry / Rose",
@@ -671,12 +670,12 @@ const BOOST_ROTATIONS = [
     ],
     shrineTip: "<strong>Совет для белого улья:</strong> у белых полей отличная привязка к конкретным предметам (<strong>Glue → Spider</strong>, <strong>Tropical Drink → Coconut</strong>, <strong>Enzymes → Pineapple</strong>). Для больших бустов всё равно лучше кидать <strong>Purple Potion / Egg / Atomic Treat / Super Smoothie</strong> — они дают гораздо более высокий множитель ветров при высоком Favor.",
     prepChecklist: [
-      "Проверить нектары (особенно Satisfying + Motivating + Comforting)",
-      "Поймать Winds из Wind Shrine на Spider / Coconut / Pineapple",
-      "Подготовить запас Gumdrops (для Gummy Star и Goo)",
-      "Подготовить запас Stingers (для Star Saw)",
-      "По возможности позвать друга/альт с Jelly Beans и Fuzzy Bee (для опыления)",
-      "Заранее выставить Smiley Stickers и остальные марки-биквипы"
+      { id: "nectars", text: "Проверить нектары (особенно Satisfying + Motivating + Comforting)" },
+      { id: "winds", text: "Поймать Winds из Wind Shrine на Spider / Coconut / Pineapple" },
+      { id: "gumdrops", text: "Подготовить запас Gumdrops (для Gummy Star и Goo)" },
+      { id: "stingers", text: "Подготовить запас Stingers (для Star Saw)" },
+      { id: "party", text: "По возможности позвать друзей/альт с Jelly Beans и Fuzzy Bee (для опыления)" },
+      { id: "beequips", text: "Заранее выставить Smiley Stickers и остальные марки-биквипы" }
     ],
     consumables: [
       "<strong>Field Dice / Smooth Dice / Loaded Dice</strong> — бафф на Spider / Coconut",
@@ -1100,7 +1099,7 @@ const FARM_GUIDES = [
       { tag: "🧪 Блендер", text: "<strong>5 Hard Wax + 5 Enzymes + 25 Neonberries + 5 252 Royal Jelly</strong>." }
     ],
     tip: "Сверяй точные связки «плантатор + поле» в шпаргалке по воску — их нужно крутить по КД раз в ~36 дней.",
-    guideImage: "img/wax.jpg",
+    guideImage: "img/wax.webp",
     guideLabel: "🖼️ Открыть схему воска"
   },
   {
@@ -1116,7 +1115,7 @@ const FARM_GUIDES = [
       { tag: "🧪 Блендер", text: "<strong>3 Hard Wax + 9 Soft Wax + 6 Purple Potions + 3 333 Royal Jelly</strong>." }
     ],
     tip: "Для Tide Popper (75 Swirled Wax) старайся закрывать максимум бесплатных дропов с плантаторов и паф-ранов, чтобы не сжечь все Purple Potions.",
-    guideImage: "img/wax.jpg",
+    guideImage: "img/wax.webp",
     guideLabel: "🖼️ Открыть схему воска"
   },
   {
@@ -1132,7 +1131,7 @@ const FARM_GUIDES = [
       { tag: "🃏 Memory Match", text: "<strong>Extreme и Night Memory Match</strong> периодически дают Hard Wax." },
       { tag: "🧪 Блендер", text: "<strong>3 Soft Wax + 3 Enzymes + 33 Bitterberries + 33 Royal Jelly</strong>." }
     ],
-    guideImage: "img/planters.jpg",
+    guideImage: "img/planters.webp",
     guideLabel: "🖼️ Таблица плантаторов"
   },
   {
@@ -1147,7 +1146,7 @@ const FARM_GUIDES = [
       { tag: "🍄 Puffshrooms", text: "Очень частый дроп даже с обычных низкоуровневых пафшрумов." },
       { tag: "🧪 Блендер", text: "<strong>5 Honeysuckles + 1 Oil + 1 Enzymes + 10 Royal Jelly</strong> (лучше крафтить только при срочной нехватке)." }
     ],
-    guideImage: "img/planters.jpg",
+    guideImage: "img/planters.webp",
     guideLabel: "🖼️ Таблица плантаторов"
   },
   {
@@ -1163,7 +1162,7 @@ const FARM_GUIDES = [
       { tag: "🎄 Ивенты", text: "Во время Beesmas часто продаётся выгодным паком в каталоге Bee Bear." }
     ],
     tip: "Не забывай ставить Plastic Planter раз в месяц, чтобы не терять бесплатный Super Smoothie.",
-    guideImage: "img/wax.jpg",
+    guideImage: "img/wax.webp",
     guideLabel: "🖼️ Схема бонусов плантаторов"
   },
   {
@@ -1192,7 +1191,7 @@ const FARM_GUIDES = [
       { tag: "🪴 Ивенты и плантаторы", text: "<strong>Dapper Bear's Samovar</strong> (25-е использование на Beesmas) и <strong>Planter of Plenty</strong> (раз в 36 дней)." },
       { tag: "🧪 Блендер", text: "<strong>10 Super Smoothies + 10 Caustic Wax + 100 Star Jellies + 1 000 Honeysuckles</strong> (очень дорого — используй, только если не хватает последних 1–2 шт.)." }
     ],
-    guideImage: "img/puffshroom-path.png",
+    guideImage: "img/puffshroom-path.webp",
     guideLabel: "🖼️ Маршруты пафшрумов"
   },
   {
@@ -1207,7 +1206,7 @@ const FARM_GUIDES = [
       { tag: "🪴 Плантаторы", text: "<strong>Pesticide Planter</strong> — лучший плантатор на горькие ягоды (плюс попутно даёт Neonberries и воск)." },
       { tag: "🍄 Puffshrooms и боссы", text: "Массово падает с <strong>Puffshrooms</strong> любых уровней, а также с <strong>King Beetle, Tunnel Bear, Coconut Crab и Stump Snail</strong>." }
     ],
-    guideImage: "img/planters.jpg",
+    guideImage: "img/planters.webp",
     guideLabel: "🖼️ Таблица плантаторов"
   },
   {
@@ -1222,7 +1221,7 @@ const FARM_GUIDES = [
       { tag: "🍄 Puffshrooms", text: "Регулярно падают с <strong>Rare, Epic, Legendary и Mythic</strong> пафшрумов." },
       { tag: "👾 Боссы и RBC", text: "<strong>Mondo Chick</strong>, <strong>Robo Bear Challenge</strong>, редкий дроп с Coconut Crab / Tunnel Bear / King Beetle." }
     ],
-    guideImage: "img/planters.jpg",
+    guideImage: "img/planters.webp",
     guideLabel: "🖼️ Таблица плантаторов"
   },
   {
@@ -1252,7 +1251,7 @@ const FARM_GUIDES = [
       { tag: "🃏 Memory Match и квесты", text: "Все <strong>Memory Match</strong> (особенно Extreme/Mega), квесты Brown / Polar / Riley / Bucko и Festive Gift." }
     ],
     tip: "Стандартный лимит в рюкзаке — <strong>15 шт.</strong> (сверх лимита можно получить только за квесты или подарки). Если копишь на буст — не трать их на обычный фарм.",
-    guideImage: "img/wax.jpg",
+    guideImage: "img/wax.webp",
     guideLabel: "🖼️ Схема бонусов плантаторов"
   },
   {
@@ -1267,7 +1266,7 @@ const FARM_GUIDES = [
       { tag: "🪴 Плантатор", text: "<strong>Heat-Treated Planter на Cactus Field</strong> даёт <strong>10+ Stingers</strong> (по таблице бонусов плантаторов)." },
       { tag: "🃏 Прочее", text: "<strong>Night Memory Match</strong> и квесты. Stinger Dispenser (10 билетов за 1 шт.) — только в крайнем случае." }
     ],
-    guideImage: "img/wax.jpg",
+    guideImage: "img/wax.webp",
     guideLabel: "🖼️ Схема бонусов плантаторов"
   },
   {
@@ -1295,7 +1294,7 @@ const FARM_GUIDES = [
       { tag: "📜 Квесты и боссы", text: "Квесты <strong>Bucko Bee</strong>, <strong>King Beetle</strong>, <strong>Tunnel Bear</strong>, <strong>Coconut Crab</strong> и синие ростки." },
       { tag: "🧪 Блендер", text: "<strong>50 Blueberries + 10 Royal Jelly</strong> — при макросе на Pine Tree черники всегда хватает на массовый крафт." }
     ],
-    guideImage: "img/wax.jpg",
+    guideImage: "img/wax.webp",
     guideLabel: "🖼️ Схема бонусов плантаторов"
   },
   {
@@ -1310,7 +1309,7 @@ const FARM_GUIDES = [
       { tag: "📜 Квесты и боссы", text: "Квесты <strong>Riley Bee</strong>, <strong>King Beetle</strong>, <strong>Tunnel Bear</strong>, <strong>Coconut Crab</strong> и красные ростки." },
       { tag: "🧪 Блендер", text: "<strong>50 Strawberries + 10 Royal Jelly</strong> — быстрый массовый крафт после фарм-сессий и ростков на Strawberry/Rose/Pepper." }
     ],
-    guideImage: "img/planters.jpg",
+    guideImage: "img/planters.webp",
     guideLabel: "🖼️ Таблица плантаторов"
   },
   {

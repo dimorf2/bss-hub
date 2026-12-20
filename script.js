@@ -32,17 +32,135 @@ const lightboxTitle = document.getElementById("lightboxTitle");
 const viewport = document.getElementById("lightboxViewport");
 const zoomLevelEl = document.getElementById("zoomLevel");
 
+function isPlainObject(v) {
+  return typeof v === "object" && v !== null && !Array.isArray(v);
+}
+
+function escapeAttr(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+const MAX_INV_QTY = 1e12;
+const MAX_HONEY_QTY = 1e18;
+const MAX_BOND_BIGINT = 10n ** 24n;
+
+function sanitizeInt(val, max = MAX_INV_QTY) {
+  const num = Number(val);
+  if (!Number.isFinite(num) || num <= 0) return 0;
+  return Math.min(max, Math.floor(num));
+}
+
+function sanitizeHoney(val, max = MAX_HONEY_QTY) {
+  const num = Number(val);
+  if (!Number.isFinite(num) || num <= 0) return 0;
+  return Math.min(max, Math.round(num));
+}
+
+function parseNonNegativeBigInt(raw) {
+  const cleaned = String(raw ?? "").trim().replace(/[\s,_]/g, "");
+  if (!cleaned) return 0n;
+  if (/^\d+$/.test(cleaned)) {
+    try {
+      const val = BigInt(cleaned);
+      return val > MAX_BOND_BIGINT ? MAX_BOND_BIGINT : val;
+    } catch (_) {
+      return MAX_BOND_BIGINT;
+    }
+  }
+  const num = Number(cleaned);
+  if (!Number.isFinite(num) || num <= 0) return 0n;
+  const floored = Math.floor(num);
+  if (floored >= 1e24) return MAX_BOND_BIGINT;
+  try {
+    const val = BigInt(floored);
+    return val > MAX_BOND_BIGINT ? MAX_BOND_BIGINT : val;
+  } catch (_) {
+    return 0n;
+  }
+}
+
+// Состояние интерфейса (вкладка, выбранный улей, буст, челлендж и параметры Bee Bond)
+const UI_STATE_KEY = "bss_hub_ui_v1";
+const VALID_TABS = new Set(["gallery", "hives", "boost", "challenges", "farm", "calc", "memos"]);
+const VALID_HIVES = new Set([...HIVES.map((h) => h.id), "combos"]);
+const VALID_BOOSTS = new Set(BOOST_ROTATIONS.map((b) => b.id));
+const VALID_CHALLENGES = new Set(CHALLENGES.map((c) => c.id));
+
+let uiState = {
+  tab: "gallery",
+  hiveId: "blue",
+  boostId: "blue",
+  challengeId: "rbc",
+  bond: {
+    from: 19,
+    to: 20,
+    bees: 50,
+    haveBond: "",
+    moonOn: true,
+    moonPct: 10,
+    puppyOn: true,
+    extraPct: 0
+  }
+};
+
+try {
+  const savedUi = JSON.parse(localStorage.getItem(UI_STATE_KEY) || "null");
+  if (isPlainObject(savedUi)) {
+    if (VALID_TABS.has(savedUi.tab)) uiState.tab = savedUi.tab;
+    if (VALID_HIVES.has(savedUi.hiveId)) uiState.hiveId = savedUi.hiveId;
+    if (VALID_BOOSTS.has(savedUi.boostId)) uiState.boostId = savedUi.boostId;
+    if (VALID_CHALLENGES.has(savedUi.challengeId)) uiState.challengeId = savedUi.challengeId;
+    if (isPlainObject(savedUi.bond)) {
+      const b = savedUi.bond;
+      uiState.bond = {
+        from: Math.max(1, Math.min(24, parseInt(b.from, 10) || 19)),
+        to: Math.max(2, Math.min(25, parseInt(b.to, 10) || 20)),
+        bees: Math.max(1, Math.min(50, parseInt(b.bees, 10) || 50)),
+        haveBond: typeof b.haveBond === "string" ? b.haveBond.slice(0, 30) : "",
+        moonOn: typeof b.moonOn === "boolean" ? b.moonOn : true,
+        moonPct: Math.max(0, Math.min(10, parseInt(b.moonPct, 10) || 0)),
+        puppyOn: typeof b.puppyOn === "boolean" ? b.puppyOn : true,
+        extraPct: Math.max(0, Math.min(200, parseInt(b.extraPct, 10) || 0))
+      };
+    }
+  }
+} catch (_) {}
+
+function saveUiState() {
+  try {
+    localStorage.setItem(UI_STATE_KEY, JSON.stringify(uiState));
+  } catch (_) {}
+}
+
 let activeCategory = "Все";
-let activeHiveId = "blue";
-let activeBoostId = "blue";
-let activeChallengeId = "rbc";
+let activeHiveId = uiState.hiveId;
+let activeBoostId = uiState.boostId;
+let activeChallengeId = uiState.challengeId;
 let activeFarmCategory = "Все";
 
-// Состояние чек-листа подготовки к бусту (сохраняется локально)
+// Состояние чек-листа подготовки к бусту (по стабильным ID + миграция старых индексов)
 const BOOST_CHECK_KEY = "bss_hub_boost_checks_v1";
 let boostChecks = {};
 try {
-  boostChecks = JSON.parse(localStorage.getItem(BOOST_CHECK_KEY) || "{}");
+  const parsedChecks = JSON.parse(localStorage.getItem(BOOST_CHECK_KEY) || "{}");
+  if (isPlainObject(parsedChecks)) {
+    for (const rot of BOOST_ROTATIONS) {
+      const rawMap = parsedChecks[rot.id];
+      if (!isPlainObject(rawMap)) continue;
+      const cleanMap = {};
+      rot.prepChecklist.forEach((item, idx) => {
+        if (rawMap[item.id] === true || rawMap[String(idx)] === true) {
+          cleanMap[item.id] = true;
+        }
+      });
+      boostChecks[rot.id] = cleanMap;
+    }
+  }
 } catch (_) {
   boostChecks = {};
 }
@@ -67,17 +185,52 @@ let lastPinchDist = null;
 
 // 1. Быстрые ссылки
 quickLinksEl.innerHTML = QUICK_LINKS.map(
-  (link) => `<a class="quick-link" href="${link.url}" target="_blank" rel="noopener">${link.title}</a>`
+  (link) => `<a class="quick-link" href="${escapeAttr(link.url)}" target="_blank" rel="noopener noreferrer">${escapeAttr(link.title)}</a>`
 ).join("");
 
-// 2. Вкладки
-function switchMainTab(tabId) {
+// 2. Вкладки (с отложенным рендером при первом открытии и сохранением активной вкладки)
+const renderedTabs = new Set();
+
+function ensureTabRendered(tabId) {
+  if (renderedTabs.has(tabId)) return;
+  renderedTabs.add(tabId);
+  if (tabId === "gallery") {
+    renderFilters();
+    renderGallery();
+  } else if (tabId === "hives") {
+    renderHiveSwitcher();
+    renderHiveView();
+  } else if (tabId === "boost") {
+    renderBoostSwitcher();
+    renderBoostView();
+  } else if (tabId === "challenges") {
+    renderChallengeSwitcher();
+    renderChallengeView();
+  } else if (tabId === "farm") {
+    renderFarmFilters();
+    renderFarmGrid();
+  } else if (tabId === "calc") {
+    renderCalcSwitcher();
+    renderCalculatorUI();
+    renderCraftTrackerUI();
+  } else if (tabId === "memos") {
+    renderMemos();
+  }
+}
+
+function switchMainTab(tabId, persist = true) {
+  const safeTab = VALID_TABS.has(tabId) ? tabId : "gallery";
+  ensureTabRendered(safeTab);
   document.querySelectorAll(".tab-btn").forEach((b) => {
-    b.classList.toggle("active", b.dataset.tab === tabId);
+    b.classList.toggle("active", b.dataset.tab === safeTab);
   });
   document.querySelectorAll(".tab-content").forEach((c) => {
-    c.classList.toggle("active", c.id === `tab-${tabId}`);
+    c.classList.toggle("active", c.id === `tab-${safeTab}`);
   });
+  if (persist) {
+    uiState.tab = safeTab;
+    saveUiState();
+  }
 }
 
 document.querySelectorAll(".tab-btn").forEach((btn) => {
@@ -90,7 +243,7 @@ function renderFilters() {
   filtersEl.innerHTML = categories
     .map(
       (cat) =>
-        `<button class="filter-btn ${cat === activeCategory ? "active" : ""}" data-cat="${cat}">${cat}</button>`
+        `<button type="button" class="filter-btn ${cat === activeCategory ? "active" : ""}" data-cat="${escapeAttr(cat)}">${escapeAttr(cat)}</button>`
     )
     .join("");
 
@@ -123,14 +276,14 @@ function renderGallery() {
   galleryEl.innerHTML = filtered
     .map(
       (g) => `
-      <article class="card" data-img="${g.image}" data-title="${g.title}">
+      <article class="card" data-img="${escapeAttr(g.image)}" data-title="${escapeAttr(g.title)}">
         <div class="card-img-wrap">
-          <img src="${g.image}" alt="${g.title}" loading="lazy">
+          <img src="${escapeAttr(g.image)}" alt="${escapeAttr(g.title)}" loading="lazy">
         </div>
         <div class="card-body">
-          <span class="card-tag">${g.category}</span>
-          <h3 class="card-title">${g.title}</h3>
-          <p class="card-desc">${g.description}</p>
+          <span class="card-tag">${escapeAttr(g.category)}</span>
+          <h3 class="card-title">${escapeAttr(g.title)}</h3>
+          <p class="card-desc">${escapeAttr(g.description)}</p>
         </div>
       </article>
     `
@@ -162,6 +315,8 @@ function renderHiveSwitcher() {
   hiveSwitcherEl.querySelectorAll(".hive-pill").forEach((btn) => {
     btn.addEventListener("click", () => {
       activeHiveId = btn.dataset.id;
+      uiState.hiveId = activeHiveId;
+      saveUiState();
       renderHiveSwitcher();
       renderHiveView();
     });
@@ -206,8 +361,8 @@ function renderHiveView() {
         </div>
 
         <section class="hive-section">
-          <h3>📌 Слот для проверенных комбо (после релиза)</h3>
-          <p class="card-desc" style="margin-bottom:12px;">Когда обнова выйдет и баланс устаканится, сюда можно быстро дописывать рабочие связки через массив <code>HIVE_COMBOS.savedCombos</code> в <code>data.js</code>.</p>
+          <h3>📌 Проверенные комбо (после релиза)</h3>
+          <p class="card-desc" style="margin-bottom:12px;">После выхода обновления и финального ребаланса здесь появятся проверенные связки для синего, красного и белого ульев.</p>
           <div class="combo-grid">${combosCards}</div>
         </section>
       </div>
@@ -258,7 +413,7 @@ function renderHiveView() {
       <aside class="hive-visual-card">
         <h2>${hive.title}</h2>
         <div class="hive-img-box" id="hiveImgTrigger">
-          <img src="${hive.image}" alt="${hive.title}">
+          <img src="${escapeAttr(hive.image)}" alt="${escapeAttr(hive.title)}" loading="lazy">
         </div>
         <p class="hive-img-hint">Нажми на улей, чтобы открыть с зумом</p>
       </aside>
@@ -304,6 +459,8 @@ function renderBoostSwitcher() {
   boostSwitcherEl.querySelectorAll(".hive-pill").forEach((btn) => {
     btn.addEventListener("click", () => {
       activeBoostId = btn.dataset.id;
+      uiState.boostId = activeBoostId;
+      saveUiState();
       renderBoostSwitcher();
       renderBoostView();
     });
@@ -315,13 +472,13 @@ function renderBoostView() {
   const checkedSet = boostChecks[boost.id] || {};
 
   const checklistHtml = boost.prepChecklist
-    .map((item, idx) => {
-      const done = Boolean(checkedSet[idx]);
+    .map((item) => {
+      const done = Boolean(checkedSet[item.id]);
       return `
         <li class="prep-item ${done ? "done" : ""}">
           <label>
-            <input type="checkbox" data-boost-idx="${idx}" ${done ? "checked" : ""}>
-            <span>${item}</span>
+            <input type="checkbox" data-boost-key="${escapeAttr(item.id)}" ${done ? "checked" : ""}>
+            <span>${escapeAttr(item.text)}</span>
           </label>
         </li>
       `;
@@ -401,11 +558,11 @@ function renderBoostView() {
     </div>
   `;
 
-  boostViewEl.querySelectorAll("input[data-boost-idx]").forEach((cb) => {
+  boostViewEl.querySelectorAll("input[data-boost-key]").forEach((cb) => {
     cb.addEventListener("change", () => {
-      const idx = cb.dataset.boostIdx;
+      const key = cb.dataset.boostKey;
       if (!boostChecks[boost.id]) boostChecks[boost.id] = {};
-      boostChecks[boost.id][idx] = cb.checked;
+      boostChecks[boost.id][key] = cb.checked;
       saveBoostChecks();
       cb.closest(".prep-item").classList.toggle("done", cb.checked);
     });
@@ -431,6 +588,8 @@ function renderChallengeSwitcher() {
   challengeSwitcherEl.querySelectorAll(".hive-pill").forEach((btn) => {
     btn.addEventListener("click", () => {
       activeChallengeId = btn.dataset.id;
+      uiState.challengeId = activeChallengeId;
+      saveUiState();
       renderChallengeSwitcher();
       renderChallengeView();
     });
@@ -552,7 +711,7 @@ function renderFarmGrid(highlightId = null) {
           f.guideImage
             ? `
           <div class="farm-card-footer">
-            <button type="button" class="small-btn" data-open-img="${f.guideImage}" data-open-title="${f.name} — схема">${f.guideLabel || "🖼️ Открыть шпаргалку"}</button>
+            <button type="button" class="small-btn" data-open-img="${escapeAttr(f.guideImage)}" data-open-title="${escapeAttr(f.name)} — схема">${escapeAttr(f.guideLabel || "🖼️ Открыть шпаргалку")}</button>
           </div>
         `
             : ""
@@ -569,17 +728,20 @@ function renderFarmGrid(highlightId = null) {
   });
 }
 
+let lastFarmModalFocus = null;
+
 function openFarmModal(itemId) {
   const guide = FARM_GUIDE_MAP[itemId];
   if (!guide) return;
 
+  lastFarmModalFocus = document.activeElement;
   farmModalTitle.textContent = `${guide.icon} Где фармить: ${guide.name}`;
   farmModalBody.innerHTML = `
     ${buildFarmSourcesHtml(guide)}
     <div class="farm-modal-actions">
       ${
         guide.guideImage
-          ? `<button type="button" class="small-btn" id="farmModalOpenImg">${guide.guideLabel || "🖼️ Открыть шпаргалку"}</button>`
+          ? `<button type="button" class="small-btn" id="farmModalOpenImg">${escapeAttr(guide.guideLabel || "🖼️ Открыть шпаргалку")}</button>`
           : ""
       }
       <button type="button" class="small-btn" id="farmModalGoTab">🗺️ Открыть во вкладке «Фарм»</button>
@@ -594,27 +756,35 @@ function openFarmModal(itemId) {
   }
 
   document.getElementById("farmModalGoTab").addEventListener("click", () => {
-    closeFarmModal();
+    closeFarmModal(false);
     activeFarmCategory = "Все";
     farmSearchInput.value = guide.name;
+    switchMainTab("farm");
     renderFarmFilters();
     renderFarmGrid(guide.id);
-    switchMainTab("farm");
     window.scrollTo({ top: 0, behavior: "smooth" });
   });
 
   farmModal.classList.add("open");
   farmModal.setAttribute("aria-hidden", "false");
   document.body.style.overflow = "hidden";
+  const closeBtn = document.getElementById("farmModalClose");
+  if (closeBtn) closeBtn.focus();
 }
 
-function closeFarmModal() {
+function closeFarmModal(restoreFocus = true) {
   if (!farmModal.classList.contains("open")) return;
   farmModal.classList.remove("open");
   farmModal.setAttribute("aria-hidden", "true");
   if (!lightbox.classList.contains("open")) {
     document.body.style.overflow = "";
   }
+  if (restoreFocus && lastFarmModalFocus && typeof lastFarmModalFocus.focus === "function") {
+    try {
+      lastFarmModalFocus.focus();
+    } catch (_) {}
+  }
+  lastFarmModalFocus = null;
 }
 
 document.getElementById("farmModalClose").addEventListener("click", closeFarmModal);
@@ -644,21 +814,18 @@ function ceilDivBigInt(a, b) {
   return (a + b - 1n) / b;
 }
 
-// Компактный формат чисел (K / M / B / T / Qd / Qi / Sx) с точностью до 1 знака (как в таблице)
+// Компактный формат чисел (K / M / B / T / Qd) с точностью до 1 знака (как в таблице)
 function formatBigNum(n) {
   const val = typeof n === "bigint" ? n : BigInt(n);
   const abs = val < 0n ? -val : val;
   const units = [
-    { suffix: "Sx", power: 21n },
-    { suffix: "Qi", power: 18n },
-    { suffix: "Qd", power: 15n },
     { suffix: "T", power: 12n },
     { suffix: "B", power: 9n },
     { suffix: "M", power: 6n },
     { suffix: "K", power: 3n }
   ];
 
-  // Как в исходной таблице Bee Bond (bee-bond.png): начиная с Qd показываем значения в Qd (напр. 4 750 Qd)
+  // Как в исходной таблице Bee Bond: начиная с Qd показываем значения в Qd (напр. 4 750 Qd)
   if (abs >= 10n ** 15n) {
     const qdDiv = 10n ** 15n;
     const tenths = ceilDivBigInt(abs * 10n, qdDiv);
@@ -682,31 +849,7 @@ function formatBigNum(n) {
 }
 
 function formatTreats(n) {
-  const units = [
-    { suffix: "Qd", power: 15n },
-    { suffix: "T", power: 12n },
-    { suffix: "B", power: 9n },
-    { suffix: "M", power: 6n },
-    { suffix: "K", power: 3n }
-  ];
-  if (n >= 10n ** 15n) {
-    const qdDiv = 10n ** 15n;
-    const tenths = ceilDivBigInt(n * 10n, qdDiv);
-    const whole = tenths / 10n;
-    const dec = tenths % 10n;
-    const wholeStr = whole.toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ");
-    return dec === 0n ? `${wholeStr} Qd` : `${wholeStr}.${dec} Qd`;
-  }
-  for (const u of units) {
-    const div = 10n ** u.power;
-    if (n >= div) {
-      const tenths = ceilDivBigInt(n * 10n, div);
-      const whole = tenths / 10n;
-      const dec = tenths % 10n;
-      return dec === 0n ? `${whole} ${u.suffix}` : `${whole}.${dec} ${u.suffix}`;
-    }
-  }
-  return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+  return formatBigNum(n);
 }
 
 function calcCost(totalBond, bonusPct) {
@@ -719,6 +862,7 @@ function calcCost(totalBond, bonusPct) {
 }
 
 function renderCalculatorUI() {
+  const b = uiState.bond;
   calcViewEl.innerHTML = `
     <div class="calc-grid-top">
       <section class="hive-section">
@@ -727,46 +871,46 @@ function renderCalculatorUI() {
         <div class="calc-form-row">
           <div class="field">
             <label for="calcFrom">Текущий уровень</label>
-            <input type="number" id="calcFrom" min="1" max="24" value="19">
+            <input type="number" id="calcFrom" min="1" max="24" value="${b.from}">
           </div>
           <div class="field">
             <label for="calcTo">Целевой уровень</label>
-            <input type="number" id="calcTo" min="2" max="25" value="20">
+            <input type="number" id="calcTo" min="2" max="25" value="${b.to}">
           </div>
         </div>
 
         <div class="calc-form-row">
           <div class="field">
             <label for="calcBees">Кол-во пчёл</label>
-            <input type="number" id="calcBees" min="1" max="50" value="50">
+            <input type="number" id="calcBees" min="1" max="50" value="${b.bees}">
           </div>
           <div class="field">
             <label for="calcHaveBond">Уже есть Bond (на 1 пчелу)</label>
-            <input type="number" id="calcHaveBond" min="0" value="0" placeholder="0">
+            <input type="text" inputmode="numeric" id="calcHaveBond" value="${escapeAttr(b.haveBond)}" placeholder="0">
           </div>
         </div>
 
         <div class="preset-row">
-          <button class="preset-btn" data-from="1" data-to="15">1 → 15</button>
-          <button class="preset-btn" data-from="15" data-to="18">15 → 18</button>
-          <button class="preset-btn" data-from="18" data-to="20">18 → 20</button>
-          <button class="preset-btn" data-from="19" data-to="20">19 → 20</button>
-          <button class="preset-btn" data-from="20" data-to="21">20 → 21</button>
-          <button class="preset-btn" data-from="20" data-to="22">20 → 22</button>
+          <button type="button" class="preset-btn" data-from="1" data-to="15">1 → 15</button>
+          <button type="button" class="preset-btn" data-from="15" data-to="18">15 → 18</button>
+          <button type="button" class="preset-btn" data-from="18" data-to="20">18 → 20</button>
+          <button type="button" class="preset-btn" data-from="19" data-to="20">19 → 20</button>
+          <button type="button" class="preset-btn" data-from="20" data-to="21">20 → 21</button>
+          <button type="button" class="preset-btn" data-from="20" data-to="22">20 → 22</button>
         </div>
 
         <div class="bonus-box">
           <div class="bonus-row">
-            <label><input type="checkbox" id="calcMoon" checked> 🌙 Moon Amulet (%)</label>
-            <input type="number" id="calcMoonPct" min="0" max="10" value="10">
+            <label><input type="checkbox" id="calcMoon" ${b.moonOn ? "checked" : ""}> 🌙 Moon Amulet (%)</label>
+            <input type="number" id="calcMoonPct" min="0" max="10" value="${b.moonPct}">
           </div>
           <div class="bonus-row">
-            <label><input type="checkbox" id="calcPuppy" checked> 🐶 Gifted Puppy Bee (+20%)</label>
+            <label><input type="checkbox" id="calcPuppy" ${b.puppyOn ? "checked" : ""}> 🐶 Gifted Puppy Bee (+20%)</label>
             <span class="zoom-level" style="min-width:auto;">+20%</span>
           </div>
           <div class="bonus-row">
             <label for="calcExtraPct">➕ Доп. бонус Bond (%)</label>
-            <input type="number" id="calcExtraPct" min="0" max="200" value="0">
+            <input type="number" id="calcExtraPct" min="0" max="200" value="${b.extraPct}">
           </div>
         </div>
 
@@ -775,7 +919,7 @@ function renderCalculatorUI() {
         </div>
 
         <div class="calc-actions">
-          <button class="small-btn" id="openBondImageBtn">📊 Открыть таблицу-картинку</button>
+          <button type="button" class="small-btn" id="openBondImageBtn">📊 Открыть таблицу-картинку</button>
         </div>
       </section>
 
@@ -785,18 +929,10 @@ function renderCalculatorUI() {
     <section class="hive-section" id="calcBreakdownPanel"></section>
   `;
 
-  const inputs = [
-    "calcFrom",
-    "calcTo",
-    "calcBees",
-    "calcHaveBond",
-    "calcMoon",
-    "calcMoonPct",
-    "calcPuppy",
-    "calcExtraPct"
-  ];
-  inputs.forEach((id) => {
+  ["calcFrom", "calcTo", "calcBees", "calcHaveBond", "calcMoonPct", "calcExtraPct"].forEach((id) => {
     document.getElementById(id).addEventListener("input", updateCalculator);
+  });
+  ["calcMoon", "calcPuppy"].forEach((id) => {
     document.getElementById(id).addEventListener("change", updateCalculator);
   });
 
@@ -804,13 +940,13 @@ function renderCalculatorUI() {
     btn.addEventListener("click", () => {
       document.getElementById("calcFrom").value = btn.dataset.from;
       document.getElementById("calcTo").value = btn.dataset.to;
-      document.getElementById("calcHaveBond").value = 0;
+      document.getElementById("calcHaveBond").value = "";
       updateCalculator();
     });
   });
 
   document.getElementById("openBondImageBtn").addEventListener("click", () => {
-    openLightbox("img/bee-bond.png", "Калькулятор прокачки пчёл (Bee Bond)");
+    openLightbox("img/bee-bond.webp", "Калькулятор прокачки пчёл (Bee Bond)");
   });
 
   updateCalculator();
@@ -820,11 +956,24 @@ function updateCalculator() {
   const fromLvl = Math.max(1, Math.min(24, parseInt(document.getElementById("calcFrom").value, 10) || 1));
   const toLvl = Math.max(2, Math.min(25, parseInt(document.getElementById("calcTo").value, 10) || 2));
   const bees = Math.max(1, Math.min(50, parseInt(document.getElementById("calcBees").value, 10) || 1));
-  const haveBondRaw = Math.max(0, Math.floor(Number(document.getElementById("calcHaveBond").value) || 0));
+  const haveBondStr = document.getElementById("calcHaveBond").value;
+  const haveBond = parseNonNegativeBigInt(haveBondStr);
   const moonOn = document.getElementById("calcMoon").checked;
   const moonPct = Math.max(0, Math.min(10, parseInt(document.getElementById("calcMoonPct").value, 10) || 0));
   const puppyOn = document.getElementById("calcPuppy").checked;
   const extraPct = Math.max(0, Math.min(200, parseInt(document.getElementById("calcExtraPct").value, 10) || 0));
+
+  uiState.bond = {
+    from: fromLvl,
+    to: toLvl,
+    bees,
+    haveBond: haveBondStr.slice(0, 30),
+    moonOn,
+    moonPct,
+    puppyOn,
+    extraPct
+  };
+  saveUiState();
 
   const resultsEl = document.getElementById("calcResultsPanel");
   const breakdownEl = document.getElementById("calcBreakdownPanel");
@@ -848,7 +997,6 @@ function updateCalculator() {
     }
   }
 
-  const haveBond = BigInt(haveBondRaw);
   const netBondPerBee = rawBondPerBee > haveBond ? rawBondPerBee - haveBond : 0n;
   const totalBond = netBondPerBee * BigInt(bees);
 
@@ -859,19 +1007,25 @@ function updateCalculator() {
   const multStr = `×${((100 + totalBonusPct) / 100).toFixed(2)}`;
 
   const comparisons = [
-    { label: "Без бонусов (0%)", pct: 0 },
-    { label: `Только Moon Amulet (+${moonPct}%)`, pct: moonPct },
-    { label: "Только Gifted Puppy Bee (+20%)", pct: 20 },
-    { label: `Moon + Puppy (+${moonPct + 20}%)`, pct: moonPct + 20 }
+    { id: "none", label: "Без бонусов (0%)", pct: 0 },
+    { id: "moon", label: `Только Moon Amulet (+${moonPct}%)`, pct: moonPct },
+    { id: "puppy", label: "Только Gifted Puppy Bee (+20%)", pct: 20 },
+    { id: "both", label: `Moon + Puppy (+${moonPct + 20}%)`, pct: moonPct + 20 }
   ];
   if (extraPct > 0) {
-    comparisons.push({ label: `Ваш кастомный расчёт (+${totalBonusPct}%)`, pct: totalBonusPct });
+    comparisons.push({ id: "custom", label: `Ваш кастомный расчёт (+${totalBonusPct}%)`, pct: totalBonusPct });
   }
+
+  let activeCompId = "none";
+  if (extraPct > 0) activeCompId = "custom";
+  else if (moonOn && puppyOn) activeCompId = "both";
+  else if (moonOn) activeCompId = "moon";
+  else if (puppyOn) activeCompId = "puppy";
 
   const compRows = comparisons
     .map((c) => {
       const res = calcCost(totalBond, c.pct);
-      const isActive = c.pct === totalBonusPct;
+      const isActive = c.id === activeCompId;
       return `
         <tr class="${isActive ? "active-row" : ""}">
           <td>${isActive ? "★ " : ""}${c.label}</td>
@@ -1007,16 +1161,29 @@ let craftState = {
 
 try {
   const saved = JSON.parse(localStorage.getItem(CRAFT_STATE_KEY) || "null");
-  if (saved && typeof saved === "object") {
-    craftState = {
-      ...craftState,
-      ...saved,
-      inv: saved.inv && typeof saved.inv === "object" ? saved.inv : {},
-      milestones: saved.milestones && typeof saved.milestones === "object" ? saved.milestones : {}
-    };
-    if (!["raw", "full", "direct"].includes(craftState.blenderMode)) {
-      craftState.blenderMode = "raw";
+  if (isPlainObject(saved)) {
+    const cleanInv = {};
+    if (isPlainObject(saved.inv)) {
+      for (const [k, v] of Object.entries(saved.inv)) {
+        if (!Object.prototype.hasOwnProperty.call(CRAFT_ITEMS, k)) continue;
+        cleanInv[k] = k === "honey" ? sanitizeHoney(v) : sanitizeInt(v);
+      }
     }
+    const cleanMs = {};
+    if (isPlainObject(saved.milestones)) {
+      for (const [k, v] of Object.entries(saved.milestones)) {
+        cleanMs[k] = sanitizeInt(v, 100000);
+      }
+    }
+    craftState = {
+      subTab: ["bond", "craft"].includes(saved.subTab) ? saved.subTab : "bond",
+      goalId: CRAFT_GOALS.some((g) => g.id === saved.goalId) ? saved.goalId : "tide_popper",
+      blenderMode: ["raw", "full", "direct"].includes(saved.blenderMode) ? saved.blenderMode : "raw",
+      useSurplus: typeof saved.useSurplus === "boolean" ? saved.useSurplus : true,
+      honeyUnit: Object.prototype.hasOwnProperty.call(HONEY_UNITS, saved.honeyUnit) ? saved.honeyUnit : "T",
+      inv: cleanInv,
+      milestones: cleanMs
+    };
   }
 } catch (_) {}
 
@@ -1157,15 +1324,22 @@ function computeBlenderPlan(goal) {
       const invVal = Math.max(0, Number(craftState.inv[id]) || 0);
       const reserved = goalReqMap[id] || 0;
       const avail = freeSurplus[id] || 0;
-      const remain = Math.max(0, need - avail);
+      const isCraftable = Boolean(BLENDER_RECIPES[id]);
+      const used = isCraftable
+        ? craftState.useSurplus
+          ? Math.min(need, avail)
+          : 0
+        : Math.min(need, avail);
+      const remain = Math.max(0, need - used);
       return {
         id,
-        kind: BLENDER_RECIPES[id] ? "intermediate" : "raw",
+        kind: isCraftable ? "intermediate" : "raw",
         grossNeed: need,
         need,
         invVal,
         reserved,
         avail,
+        used,
         remain
       };
     })
@@ -1212,6 +1386,7 @@ function computeBlenderPlan(goal) {
       invVal,
       reserved,
       avail,
+      used,
       remain
     });
 
@@ -1234,7 +1409,8 @@ function computeBlenderPlan(goal) {
     const invVal = Math.max(0, Number(craftState.inv[itemId]) || 0);
     const reserved = goalReqMap[itemId] || 0;
     const avail = freeSurplus[itemId] || 0;
-    const remain = Math.max(0, need - avail);
+    const used = Math.min(need, avail);
+    const remain = Math.max(0, need - used);
 
     rawRows.push({
       id: itemId,
@@ -1244,6 +1420,7 @@ function computeBlenderPlan(goal) {
       invVal,
       reserved,
       avail,
+      used,
       remain
     });
   }
@@ -1270,6 +1447,9 @@ function getBlenderCardMetaText(r) {
     if (craftState.useSurplus && r.grossNeed > r.need) {
       parts.push(`сэкономлено: −${formatIntRu(r.grossNeed - r.need)}`);
     }
+    if (r.kind === "intermediate" && !craftState.useSurplus && r.avail > 0) {
+      parts.push(`на складе ${formatIntRu(r.avail)}, но учёт отключён`);
+    }
   }
   if (r.reserved > 0) {
     parts.push(`в самой цели занято ${formatIntRu(r.reserved)}, свободно ${formatIntRu(r.avail)}`);
@@ -1283,7 +1463,7 @@ function getBlenderCardMetaText(r) {
 function buildBlenderCardHtml(r) {
   const meta = CRAFT_ITEMS[r.id] || { name: r.id, icon: "•" };
   const isDone = r.remain === 0;
-  const pct = r.need > 0 ? Math.min(100, (r.avail / r.need) * 100) : 100;
+  const pct = r.need > 0 ? Math.min(100, (r.used / r.need) * 100) : 100;
   const maxTarget = r.reserved + r.need;
   const statusLabel =
     r.need === 0 && r.grossNeed > 0
@@ -1319,7 +1499,7 @@ function computeSummaryForRows(rows) {
   let sum = 0;
   let done = 0;
   for (const r of rows) {
-    const ratio = r.need > 0 ? Math.min(1, r.avail / r.need) : 1;
+    const ratio = r.need > 0 ? Math.min(1, r.used / r.need) : 1;
     sum += ratio;
     if (r.remain === 0) done++;
   }
@@ -1411,7 +1591,7 @@ function renderCraftBlenderSection(goal) {
   container.querySelectorAll("input[data-blender-input]").forEach((inp) => {
     inp.addEventListener("input", () => {
       const id = inp.dataset.blenderInput;
-      craftState.inv[id] = Math.max(0, Math.floor(Number(inp.value) || 0));
+      craftState.inv[id] = sanitizeInt(inp.value);
       saveCraftState();
       syncAfterInventoryChange(goal, id, "blender");
     });
@@ -1420,7 +1600,7 @@ function renderCraftBlenderSection(goal) {
   container.querySelectorAll("button[data-blender-max]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const id = btn.dataset.blenderMax;
-      const targetVal = Math.max(0, Math.floor(Number(btn.dataset.maxVal) || 0));
+      const targetVal = sanitizeInt(btn.dataset.maxVal);
       craftState.inv[id] = targetVal;
       const inp = container.querySelector(`input[data-blender-input="${id}"]`);
       if (inp) inp.value = targetVal > 0 ? targetVal : "";
@@ -1482,7 +1662,7 @@ function updateBlenderCardsInPlace(goal, skipInputId = null) {
     const card = container.querySelector(`.blender-card[data-blender-id="${r.id}"]`);
     if (!card) continue;
     const isDone = r.remain === 0;
-    const pct = r.need > 0 ? Math.min(100, (r.avail / r.need) * 100) : 100;
+    const pct = r.need > 0 ? Math.min(100, (r.used / r.need) * 100) : 100;
     const maxTarget = r.reserved + r.need;
     const statusLabel =
       r.need === 0 && r.grossNeed > 0
@@ -1549,8 +1729,12 @@ function syncAfterInventoryChange(goal, changedId, source) {
     syncFullInvInput(changedId);
   }
 
-  // Обновляем прогресс цели + карточки целей
-  updateCraftProgressUI(goal, source === "blender" ? changedId : null, source === "blender");
+  // Обновляем прогресс цели + карточки целей (Блендер обновляем точечно без пересоздания DOM)
+  updateCraftProgressUI(goal, {
+    updateBlender: true,
+    keepBlenderDom: source === "blender" || source === "fullInv",
+    skipBlenderInputId: source === "blender" ? changedId : null
+  });
 }
 
 function updateCraftGoalCards() {
@@ -1566,7 +1750,8 @@ function updateCraftGoalCards() {
   }
 }
 
-function updateCraftProgressUI(goal, skipBlenderInputId = null, keepBlenderDom = false) {
+function updateCraftProgressUI(goal, opts = {}) {
+  const { updateBlender = true, keepBlenderDom = false, skipBlenderInputId = null } = opts;
   const prog = getGoalProgress(goal);
 
   const overallPctEl = document.getElementById("craftOverallPct");
@@ -1631,10 +1816,12 @@ function updateCraftProgressUI(goal, skipBlenderInputId = null, keepBlenderDom =
   }
 
   updateCraftGoalCards();
-  if (keepBlenderDom) {
-    updateBlenderCardsInPlace(goal, skipBlenderInputId);
-  } else {
-    renderCraftBlenderSection(goal);
+  if (updateBlender) {
+    if (keepBlenderDom) {
+      updateBlenderCardsInPlace(goal, skipBlenderInputId);
+    } else {
+      renderCraftBlenderSection(goal);
+    }
   }
 }
 
@@ -1854,11 +2041,12 @@ function renderCraftTrackerUI() {
   const honeyUnitSelect = document.getElementById("craftHoneyUnit");
   if (honeyInput && honeyUnitSelect) {
     const syncHoneyFromInput = () => {
-      const rawNum = Math.max(0, parseFloat(honeyInput.value) || 0);
+      const parsedHoney = parseFloat(honeyInput.value);
+      const rawNum = Number.isFinite(parsedHoney) && parsedHoney > 0 ? parsedHoney : 0;
       const mult = HONEY_UNITS[craftState.honeyUnit] || 1e12;
-      craftState.inv.honey = Math.round(rawNum * mult);
+      craftState.inv.honey = sanitizeHoney(rawNum * mult);
       saveCraftState();
-      updateCraftProgressUI(goal);
+      updateCraftProgressUI(goal, { updateBlender: false });
     };
 
     honeyInput.addEventListener("input", syncHoneyFromInput);
@@ -1868,18 +2056,18 @@ function renderCraftTrackerUI() {
       const mult = HONEY_UNITS[craftState.honeyUnit] || 1e12;
       honeyInput.value = curHoney > 0 ? +(curHoney / mult).toFixed(3) : "";
       saveCraftState();
-      updateCraftProgressUI(goal);
+      updateCraftProgressUI(goal, { updateBlender: false });
     });
 
     const honeyMaxBtn = craftViewEl.querySelector("[data-honey-max]");
     if (honeyMaxBtn) {
       honeyMaxBtn.addEventListener("click", () => {
-        const target = Number(honeyMaxBtn.dataset.honeyMax) || 0;
+        const target = sanitizeHoney(honeyMaxBtn.dataset.honeyMax);
         craftState.inv.honey = target;
         const mult = HONEY_UNITS[craftState.honeyUnit] || 1e12;
         honeyInput.value = +(target / mult).toFixed(3);
         saveCraftState();
-        updateCraftProgressUI(goal);
+        updateCraftProgressUI(goal, { updateBlender: false });
       });
     }
   }
@@ -1888,7 +2076,7 @@ function renderCraftTrackerUI() {
   craftViewEl.querySelectorAll("input[data-inv-input]").forEach((inp) => {
     inp.addEventListener("input", () => {
       const id = inp.dataset.invInput;
-      craftState.inv[id] = Math.max(0, Math.floor(Number(inp.value) || 0));
+      craftState.inv[id] = sanitizeInt(inp.value);
       saveCraftState();
       syncAfterInventoryChange(goal, id, "goal");
     });
@@ -1923,9 +2111,9 @@ function renderCraftTrackerUI() {
   craftViewEl.querySelectorAll("input[data-ms-input]").forEach((inp) => {
     inp.addEventListener("input", () => {
       const key = inp.dataset.msInput;
-      craftState.milestones[key] = Math.max(0, Math.floor(Number(inp.value) || 0));
+      craftState.milestones[key] = sanitizeInt(inp.value, 100000);
       saveCraftState();
-      updateCraftProgressUI(goal);
+      updateCraftProgressUI(goal, { updateBlender: false });
     });
   });
 
@@ -1933,24 +2121,24 @@ function renderCraftTrackerUI() {
     btn.addEventListener("click", () => {
       const key = btn.dataset.msAdd;
       const delta = Number(btn.dataset.delta) || 1;
-      const next = Math.max(0, (Number(craftState.milestones[key]) || 0) + delta);
+      const next = sanitizeInt((Number(craftState.milestones[key]) || 0) + delta, 100000);
       craftState.milestones[key] = next;
       const inp = craftViewEl.querySelector(`input[data-ms-input="${key}"]`);
       if (inp) inp.value = next;
       saveCraftState();
-      updateCraftProgressUI(goal);
+      updateCraftProgressUI(goal, { updateBlender: false });
     });
   });
 
   craftViewEl.querySelectorAll("button[data-ms-max]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const key = btn.dataset.msMax;
-      const target = Number(btn.dataset.target) || 0;
+      const target = sanitizeInt(btn.dataset.target, 100000);
       craftState.milestones[key] = target;
       const inp = craftViewEl.querySelector(`input[data-ms-input="${key}"]`);
       if (inp) inp.value = target;
       saveCraftState();
-      updateCraftProgressUI(goal);
+      updateCraftProgressUI(goal, { updateBlender: false });
     });
   });
 
@@ -1958,7 +2146,7 @@ function renderCraftTrackerUI() {
   craftViewEl.querySelectorAll("input[data-full-inv]").forEach((inp) => {
     inp.addEventListener("input", () => {
       const id = inp.dataset.fullInv;
-      craftState.inv[id] = Math.max(0, Math.floor(Number(inp.value) || 0));
+      craftState.inv[id] = sanitizeInt(inp.value);
       saveCraftState();
       syncAfterInventoryChange(goal, id, "fullInv");
     });
@@ -2009,14 +2197,16 @@ function renderCraftTrackerUI() {
 }
 
 // 9. Памятки
-memosEl.innerHTML = MEMOS.map(
-  (m) => `
-  <article class="memo-card">
-    <h3>${m.title}</h3>
-    <ul>${m.items.map((item) => `<li>${item}</li>`).join("")}</ul>
-  </article>
-`
-).join("");
+function renderMemos() {
+  memosEl.innerHTML = MEMOS.map(
+    (m) => `
+    <article class="memo-card">
+      <h3>${m.title}</h3>
+      <ul>${m.items.map((item) => `<li>${item}</li>`).join("")}</ul>
+    </article>
+  `
+  ).join("");
+}
 
 // 10. Лайтбокс: зум и перетаскивание
 function clamp(val, min, max) {
@@ -2057,21 +2247,35 @@ function resetZoom() {
   updateTransform();
 }
 
+let lastLightboxFocus = null;
+
 function openLightbox(src, title) {
+  lastLightboxFocus = document.activeElement;
   lightboxImg.src = src;
+  lightboxImg.alt = title;
   lightboxTitle.textContent = title;
   lightbox.classList.add("open");
+  lightbox.setAttribute("aria-hidden", "false");
   document.body.style.overflow = "hidden";
   resetZoom();
+  const closeBtn = document.getElementById("lightboxClose");
+  if (closeBtn) closeBtn.focus();
 }
 
 function closeLightbox() {
   lightbox.classList.remove("open");
+  lightbox.setAttribute("aria-hidden", "true");
   if (!farmModal.classList.contains("open")) {
     document.body.style.overflow = "";
   }
   isDragging = false;
   viewport.classList.remove("dragging");
+  if (lastLightboxFocus && typeof lastLightboxFocus.focus === "function") {
+    try {
+      lastLightboxFocus.focus();
+    } catch (_) {}
+  }
+  lastLightboxFocus = null;
 }
 
 document.getElementById("zoomIn").addEventListener("click", () => zoomTo(scale * 1.25));
@@ -2136,9 +2340,15 @@ viewport.addEventListener("click", (e) => {
   }
 });
 
+let touchMoved = false;
+let lastTapTime = 0;
+let lastTapX = 0;
+let lastTapY = 0;
+
 viewport.addEventListener(
   "touchstart",
   (e) => {
+    touchMoved = false;
     if (e.touches.length === 1) {
       isDragging = true;
       startX = e.touches[0].clientX - tx;
@@ -2146,6 +2356,7 @@ viewport.addEventListener(
       lastPinchDist = null;
     } else if (e.touches.length === 2) {
       isDragging = false;
+      touchMoved = true;
       lastPinchDist = Math.hypot(
         e.touches[0].clientX - e.touches[1].clientX,
         e.touches[0].clientY - e.touches[1].clientY
@@ -2159,6 +2370,7 @@ viewport.addEventListener(
   "touchmove",
   (e) => {
     e.preventDefault();
+    touchMoved = true;
     if (e.touches.length === 1 && isDragging && scale > 1) {
       tx = e.touches[0].clientX - startX;
       ty = e.touches[0].clientY - startY;
@@ -2177,7 +2389,23 @@ viewport.addEventListener(
   { passive: false }
 );
 
-viewport.addEventListener("touchend", () => {
+viewport.addEventListener("touchend", (e) => {
+  if (!touchMoved && e.changedTouches.length === 1 && e.touches.length === 0) {
+    const now = Date.now();
+    const touch = e.changedTouches[0];
+    if (now - lastTapTime < 300 && Math.hypot(touch.clientX - lastTapX, touch.clientY - lastTapY) < 32) {
+      if (scale > 1.1) {
+        resetZoom();
+      } else {
+        zoomTo(2.2, touch.clientX, touch.clientY);
+      }
+      lastTapTime = 0;
+    } else {
+      lastTapTime = now;
+      lastTapX = touch.clientX;
+      lastTapY = touch.clientY;
+    }
+  }
   isDragging = false;
   lastPinchDist = null;
 });
@@ -2197,17 +2425,5 @@ document.addEventListener("keydown", (e) => {
 
 searchInput.addEventListener("input", renderGallery);
 
-// Запуск
-renderFilters();
-renderGallery();
-renderHiveSwitcher();
-renderHiveView();
-renderBoostSwitcher();
-renderBoostView();
-renderChallengeSwitcher();
-renderChallengeView();
-renderFarmFilters();
-renderFarmGrid();
-renderCalcSwitcher();
-renderCalculatorUI();
-renderCraftTrackerUI();
+// Запуск (рендерим только активную вкладку, остальные — при первом открытии)
+switchMainTab(uiState.tab, false);
