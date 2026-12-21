@@ -37,6 +37,12 @@ const GUIDES = [
     image: "img/puffshroom-path.webp"
   },
   {
+    title: "Таблица пыльцы пафшрумов (1–30 ур.)",
+    category: "Пафшрумы",
+    description: "Сколько пыльцы (HP) нужно собрать, чтобы сломать гриб 1–30 уровня каждой редкости (Common → Mythic).",
+    image: "img/puffshroom-hp.webp"
+  },
+  {
     title: "Настроение пчёл и поля (Bee Moods)",
     category: "Пчёлы",
     description: "Любимые и нелюбимые поля всех пчёл (Common, Rare, Epic, Legendary, Mythic, Event).",
@@ -166,6 +172,11 @@ const HIVES = [
           "+100% Bamboo Field Pollen"
         ]
       }
+    ],
+    mutations: [
+      "<strong>Bear Bee</strong> — обязательно выбиваем <strong>Bee Ability Rate (BAR)</strong>",
+      "<strong>Diamond Bee</strong> — <strong>ВСЕГДА % Convert Amount</strong> (обязательно процентный!)",
+      "<strong>Остальные пчёлы</strong> — <strong>Ability Rate / Movespeed → Convert Amount → любая другая</strong>"
     ]
   },
   {
@@ -411,6 +422,590 @@ const HIVES = [
           "+100% Convert Rate",
           "+1 Bee Attack",
           "Другое не имеет значения"
+        ]
+      }
+    ]
+  }
+];
+
+
+
+// === Объединённый гайд прогрессии: от новичка (0 пчёл) до синего мид/лейт-гейма ===
+const PROGRESSION_GUIDE = {
+  whyBlue: [
+    "<strong>Разноплан больше не нужен:</strong> раньше в нём сидели до SSA и 30 квестов Spirit Bear, но сейчас квесты не в приоритете — для Diamond Egg хватает Black Bear, а первые 10–20 квестов Spirit Bear спокойно закрываются и в синем.",
+    "<strong>Универсальный старт:</strong> <strong>Frosty</strong> и <strong>Ninja Bee</strong> дают сразу Blue Bomb+, Blue Boost и Haste — в красной и белой таких универсальных стартовых пчёл нет.",
+    "<strong>Макрос и ресурсы в плюс:</strong> синий улей идеально фармит с макроса без постоянной траты дорогих расходников, позволяя быстро копить мёд и ресурсы (в красной/белой без активных бустов фарма почти нет).",
+    "<strong>Простой фарм от конверта:</strong> синяя пыльца наименее требовательна к статам на ранних этапах."
+  ],
+  gearOrder: "Bubble Mask → Honey Belt → Diamond Mask → Cobalt Guard → Petal Belt → Crimson Guard → Coconut Canister → Coconut Clogs → Tide Popper → Hydroponic Planter",
+  gearNotes: [
+    "<strong>До 25-й зоны:</strong> покупай полный сет с Mountain Top и лучшие наплечники из синего/красного магазинов, затем иди строго по цепочке выше.",
+    "<strong>Плантаторы Tacky и Pesticide:</strong> покупай при первой возможности — они обязательны для поддержания нектаров.",
+    "<strong>Нюанс по маскам:</strong> если ресурсов хватает сразу на <strong>Diamond Mask</strong> — бери её первой, а потом докупай Bubble Mask. Если уже купил Honey или Fire Mask — копи на Bubble Mask и всё равно переходи в синюю."
+  ],
+  petalsAndTranslators: [
+    "<strong>1-й лепесток (Spirit Petal):</strong> обязательно тратим на <strong>Petal Belt</strong> (после Diamond Mask).",
+    "<strong>2-й лепесток:</strong> донатим в Wind Shrine для выбивания <strong>Windy Bee</strong>.",
+    "<strong>Совет по Favor:</strong> периодически убивай Wild Windy Bee и донать <strong>Cloud Vials</strong> в храм заранее — благосклонность (Favor) копится даже <strong>до</strong> доната лепестка, так Windy выпадет намного быстрее.",
+    "<strong>Переводчики (Translators):</strong> 1-й отдаём <strong>Bucko Bee</strong>, 2-й — <strong>Stick Bug</strong>."
+  ],
+  quests: [
+    "<strong>Panda Bear и Mother Bear</strong> — делаем <strong>обязательно</strong> (дают 2 Star Eggs).",
+    "<strong>Black Bear</strong> — делаем до получения <strong>Diamond Egg</strong>.",
+    "<strong>Science Bear</strong> — активно делаем; если попались тяжёлые квесты на красные бусты, можно временно поставить пару красных пчёл и потом вернуть обратно.",
+    "<strong>Polar Bear</strong> — чем больше вилок (Polar Power), тем лучше. <strong>Лимита нет</strong>, фарми постоянно.",
+    "<strong>Dapper Bear</strong> — обязателен ради слотов под биквипы (на более позднем этапе без них не обойтись).",
+    "<strong>Spirit Bear</strong> — делаем минимум до <strong>двух лепестков</strong>.",
+    "<strong>Onett</strong> — можно пропустить, его квесты занимают слишком много времени."
+  ],
+  nectars: [
+    "<strong>Набор плантаторов:</strong> минимум 3 плантатора — <strong>Pesticide, Tacky, Blue Clay</strong> (плюс <strong>Red Clay</strong> для всех 5 нектаров).",
+    "<strong>Минимум:</strong> держи хотя бы <strong>3 полных нектара</strong> (если не стоишь на макросе 24/7 — можно 3–4, в идеале 5). Бафф от нектаров колоссальный на любом этапе.",
+    "<strong>Приоритет нектаров:</strong> <strong>Comforting → Motivating / Satisfying → Refreshing → Invigorating</strong>."
+  ],
+  giftedBasic: [
+    "<strong>Главная ошибка новичков:</strong> никогда не трать семечки (Sunflower Seeds) и тем более Star Treat на одарение Basic Bee!",
+    "<strong>Правильный способ:</strong> выбиваем через <strong>Basic Eggs</strong> (шанс <strong>1 к 287</strong>, в среднем нужно около <strong>5B мёда</strong>).",
+    "<strong>Как крутить:</strong> кидаешь Basic Egg в слот → если выпал обычный Basic, заменяешь его Royal Jelly → снова кидаешь Basic Egg (в макросе есть функция авто-выбивания Basic Bee)."
+  ],
+  starEggs: [
+    "<strong>Золотое правило:</strong> вообще <strong>не трать Star Eggs</strong> (с Mother и Panda Bear) и <strong>Diamond Eggs</strong> на раннем этапе!",
+    "<strong>Подготовка:</strong> когда 5–10B мёда перестанут быть проблемой, скупай Royal Jelly и крути с настройкой <strong>Until Gifted</strong> — выбивай нужные одарённые типы, а <strong>каждую выпавшую одарённую легендарку</strong> (даже ненужную) сохраняй по 1 виду.",
+    "<strong>Как вытащить 2 одарённых мифика под SSA:</strong> когда соберёшь все одарённые легендарки, накопи мёда и временно выбей в улей <strong>ВСЕ виды одарённых пчёл от Basic до Legendary включительно</strong>. Они обязаны <strong>одновременно стоять в улье</strong> в момент использования яиц.",
+    "<strong>Использование:</strong> кидай оба Star Eggs в лишние слоты (<strong>НЕ поверх единственного одарённого вида</strong>, иначе выпадет она же!) → получишь 2 новых одарённых мифика для SSA, после чего сразу возвращаешь обычный улей."
+  ],
+  eventBees: [
+    "<strong>Покупка (если сразу идёшь в синюю):</strong> <strong>Tabby → Cobalt → Festive</strong> (Gummy, Vicious и Bear Bee — при первой возможности; Crimson можно не покупать, если уже в синей на 35–40+ слотах).",
+    "<strong>Покупка (если хочешь ускорить ранние квесты):</strong> <strong>Cobalt → Crimson → Tabby → Festive → Gummy → Puppy</strong> (Cobalt + Crimson ускоряют квесты, а Tabby всё равно купится раньше первой Star Treat; Crimson убираем после 10 квестов Spirit Bear).",
+    "<strong>Порядок одарения:</strong> <strong>Tabby → Bear → Cobalt* → Festive → Gummy → Vicious → Puppy → Windy</strong>.",
+    "<strong>*Про Cobalt Bee:</strong> его +15% Blue Instant Conversion сильнее 1.2x Convert Rate до SSA и спасает от забития рюкзака; если забития нет, можно одарить Festive раньше. После получения SSA Кобальта обычно убирают.",
+    "<strong>ВАЖНО про Photon Bee:</strong> если уже купил, но не одарил — <strong>убирай</strong>. Если уже одарил — оставь до получения SSA."
+  ],
+
+  // Вкладка 2: Ульи 0–45 пчёл (до SSA)
+  stage0to35: [
+    "<strong>Не сливай все Royal Jelly в улей:</strong> на 0–35 пчёлах RJ критически нужны для крафтов — погоня за «идеальным» ульем сильно затормозит прогресс.",
+    "<strong>Основа фарма — бомбы и баланс токенов:</strong> держи баланс Red/Blue Boost, любых бомб, Focus (если стакаются до 6–7x+ — уже хорошо), Baby Love, Haste и Token Link.",
+    "<strong>Лучшие пчёлы этапа:</strong> <strong>Frosty, Shy, Music, Ninja, Baby</strong> (дают по несколько полезных токенов или x2 пыльцы от Baby Love). Обычные пчёлы вроде Bumble, Riley, Looker тоже полезны на старте.",
+    "<strong>Одарённые пчёлы:</strong> оставляй по <strong>1 виду любой одарённой пчелы</strong> ради хайв-бонуса, а дубли без полезных токенов убирай."
+  ],
+  stage35to45: [
+    "<strong>После Bubble Mask — обязательный переход в синюю:</strong> строй улей вокруг <strong>4 Music Bee</strong>, <strong>4 Baby Bee</strong>, минимум <strong>6+ Frosty</strong> (под Blue Boost) и <strong>3+ Ninja</strong> (под Haste) + нужные одарённые.",
+    "<strong>Нет нужной одарённой?</strong> Пока не выбил нужную редкую/эпик/легу (например, Gifted Commander) — просто ставь на её место любую полезную синюю пчелу.",
+    "<strong>Только в одарённом виде:</strong> пчёлы со звёздочкой на схемах нужны именно одарёнными (исключение — ивентовые, а также Looker и Commander, которые нужны ради Focus на любом этапе).",
+    "<strong>Про «Ниндзя-мету» и 40+ слотов:</strong> гнаться за чистой Ниндзя-метой не обязательно — микс Frosty + Ninja отлично держит баланс бустов/бомб/хаста. На <strong>40+ слотах</strong> можно перейти на вариант с <strong>5 Diamond Bee + Ninja</strong> (правая схема).",
+    "<strong>Hasty и Exhausted:</strong> Hasty полезна на макросе ради скорости (можно убрать, если нужно больше забива); Exhausted даёт немного капасити и Token Link — заменить её на синюю пчелу не будет ошибкой."
+  ],
+  earlyMythics: [
+    "<strong>Buoyant и Tadpole:</strong> всегда в приоритете — ставь их вместо Frosty / Ninja (условно <em>Buoyant ≈ Ninja</em>, <em>Tadpole ≈ Frosty / Gifted Diamond</em>).",
+    "<strong>Fuzzy Bee:</strong> оставляй <strong>1 штуку</strong> (одарённую или обычную) в любом случае и постарайся одарить.",
+    "<strong>Vector / Spicy / Precise:</strong> на 35–40 пчёлах их лучше убирать (понадобятся позже только для SSA; 1–2 неодарённых Precise можно временно подержать под квесты, но на макросе лучше убрать).",
+    "<strong>Исключение для Star Eggs:</strong> если выпал ненужный <em>одарённый</em> мифик, держи его до использования 2 Star Eggs, чтобы не словить дубль."
+  ],
+  earlyAmulets: [
+    {
+      name: "Moon Amulet",
+      stats: [
+        "Скипай до 250,000 Capacity",
+        "1. Honey Per Pollen",
+        "2. White Pollen / Bond From Treats"
+      ]
+    },
+    {
+      name: "Ant Amulet",
+      stats: [
+        "1. Convert Rate",
+        "2. Crit Chance",
+        "3. Crit Power",
+        "4. Pollen / Bee Attack",
+        "5. Blue Pollen + White/Red"
+      ]
+    },
+    {
+      name: "King Beetle",
+      stats: [
+        "Чем больше Convert Rate — тем лучше",
+        "Бонусы на синие поля — всегда плюс"
+      ]
+    },
+    {
+      name: "Star Amulet (до SSA)",
+      stats: [
+        "Blue Pollen или обычный Pollen",
+        "Много не крути: 1–2 ролла для нормальных статов",
+        "Не сливай мёд до Supreme Star Amulet"
+      ]
+    },
+    {
+      name: "Stick Bug",
+      stats: [
+        "Blue Pollen",
+        "Bomb Pollen / синие бомбы"
+      ]
+    }
+  ],
+  earlyBeequips: [
+    "<strong>Pinecones (2 шт.)</strong> — Pine Tree Capacity и Pollen (лучший ранний биквип).",
+    "<strong>Candy Ring</strong> — Honey At Hive (нужен 14-й ур. пчелы, ставь на Diamond Bee).",
+    "<strong>Elf Caps (2 шт.)</strong> — Honey At Hive.",
+    "<strong>Snow Tiara</strong> — Blue Field Capacity, White Field Capacity.",
+    "<strong>Kazoo / Toy Horn</strong> — мелодия.",
+    "<strong>Icicles</strong> — Blue Bomb Pollen.",
+    "<strong>Beesmas Top</strong> — Crit Power.",
+    "<strong>Reindeer Antlers (на Puppy Bee):</strong> если держишь Псину — антенны <strong>обязательны</strong>, без них она бесполезна. Не зацикливайся на идеальных биквипах в самом начале, но постепенно открывай слоты квестами Dapper Bear."
+  ],
+  earlySchemas: [
+    {
+      img: "img/prog-good-vs-bad.webp",
+      title: "0–35 пчёл: хороший vs плохой улей",
+      sub: "Баланс бомб, бустов, Focus, Music и Baby против случайного набора"
+    },
+    {
+      img: "img/prog-35-45.webp",
+      title: "35–45 пчёл (после Bubble Mask)",
+      sub: "Переходный синий улей: 4 Music, 4 Baby, Frosty + Ninja"
+    },
+    {
+      img: "img/prog-starter-frosty-40.webp",
+      title: "Стартовый Frosty vs 40+ слотов (5 Diamond + Ninja)",
+      sub: "Слева база на Frosty, справа вариант от 40 слотов"
+    },
+    {
+      img: "img/prog-45-ssa.webp",
+      title: "45 пчёл (перед получением SSA)",
+      sub: "Финальная сборка перед открытием Supreme Star Amulet"
+    }
+  ],
+
+  // Вкладка 3: Мид-гейм и Лейт-гейм (SSA → Diamond-мета)
+  midGameIntro: "Как только получил SSA и появилась возможность роллить синих мификов — перестраивайся в мид-гейм синий улей (~15 ур.). К этому моменту найди любые <strong>Reindeer Antlers</strong> на Puppy Bee (500 тикетов) и по возможности выбей <strong>Windy Bee</strong> (пока её нет — ставь дополнительного Buoyant; можно оставить Gifted Vicious).",
+  midGameBees: [
+    "<strong>18 Buoyant Bee</strong> — шарики, синие бомбы",
+    "<strong>10 Tadpole Bee</strong> — Baby Love, пузыри, Blue Boost",
+    "<strong>4 Music Bee</strong> — Focus, Melody, Token Link",
+    "<strong>1 Basic Bee</strong> — 1.2x Pollen",
+    "<strong>1 Stubborn Bee</strong> — Token Lifespan",
+    "<strong>1 Looker Bee</strong> — Focus, Crit Power",
+    "<strong>1 Cool Bee</strong> — больше Blue Pollen",
+    "<strong>1 Bumble Bee</strong> — Capacity, Blue Bomb",
+    "<strong>1 Commander Bee</strong> — Focus, Crit Chance",
+    "<strong>1 Frosty Bee</strong> — больше забива с синих бомб",
+    "<strong>1 Bucko Bee</strong> — Capacity",
+    "<strong>1 Bubble Bee</strong> — Blue Bomb, пузыри",
+    "<strong>1 Ninja Bee</strong> — скорость пчёл, Haste, Blue Bomb+",
+    "<strong>1 Diamond Bee</strong> — быстрый конверт",
+    "<strong>1 Fuzzy Bee</strong> — опыление поля, больше забива с бомб и сильнее Pop Star",
+    "<strong>1 Bear Bee</strong> — Bear Morph, +10% Pollen хайв-бонус",
+    "<strong>1 Tabby Bee</strong> — Crit Power хайв-бонус, высокий конверт",
+    "<strong>1 Festive Bee</strong> — конверт, подарки",
+    "<strong>1 Gummy Bee</strong> — HPP хайв-бонус (больше мёда с конверта)",
+    "<strong>1 Puppy Bee</strong> — Focus, Capacity, благословение рогов и Bond From Treats",
+    "<strong>1 Windy Bee</strong> — торнадо, White Boost, сбор ресурсов"
+  ],
+  midGameGifting: [
+    "<strong>Первые мифики:</strong> сначала одаряй <strong>1 Buoyant Bee</strong>, затем минимум <strong>4 Tadpole Bee</strong> — каждый одарённый Tadpole заменяет 1 Baby Bee.",
+    "<strong>Дальше после 6 Gifted Tadpole:</strong> одаряй Buoyant и Tadpole в пропорции <strong>4 Buoyant к 1 Tadpole</strong>, пока не дойдёшь до <strong>8/10 Gifted Tadpole</strong> и <strong>9/20 Gifted Buoyant</strong>.",
+    "<strong>Если не хватает забива</strong> (полоска на часовом отчёте почти всегда зелёная) — добавь <strong>Bomber Bee</strong> и поставь на него <strong>Paper Angel</strong> (в идеале с Bee Ability Pollen).",
+    "<strong>Хелпер-альт:</strong> на этом этапе уже пора заводить и качать <strong>Тапко-альт (Tadpole Alt)</strong> по этому же гайду — он даст огромный буст фарма (готовый билд смотри в разделе «Хелпер-ульи»)."
+  ],
+  midGameBeequips: [
+    "<strong>2x Pinecones</strong> — Pine Tree Capacity, Pollen",
+    "<strong>2x Elf Caps</strong> — Honey At Hive, конверт на улье",
+    "<strong>1x Candy Ring</strong> — Honey At Hive",
+    "<strong>1x Reindeer Antlers</strong> — Focus, Capacity, блесс на Capacity",
+    "<strong>1x Snow Tiara</strong> — Blue Field Capacity, White Field Capacity",
+    "<strong>1x Camphor Lip Balm</strong> — Bubble Pollen, Gold Bubble Pollen",
+    "<strong>1x Toy Drum</strong> — Haste, Bee Ability Pollen",
+    "<strong>1x Kazoo</strong> — Melody, Crit Power",
+    "<strong>1x Autumn Sunhat</strong> — Capacity, White Field Capacity (можно заменить на <strong>Festive Wreath</strong> с 2+ HAH)",
+    "<strong>1x Bead Lizard</strong> — Token Link, Bubble Pollen"
+  ],
+  midGameMutations: [
+    "<strong>Bear Bee:</strong> обязательно выбивай <strong>Bee Ability Rate (BAR)</strong>.",
+    "<strong>Diamond Bee:</strong> <strong>ВСЕГДА % Convert Amount</strong> (обязательно процентный!).",
+    "<strong>Остальные пчёлы:</strong> <strong>Ability Rate / Movespeed → Convert Amount → любая</strong>."
+  ],
+  lateGameIntro: "Когда в улье уже есть <strong>6+ Gifted Tadpole Bee</strong> и <strong>8+ Gifted Buoyant Bee</strong>, можно плавно переходить в <strong>Diamond-мету</strong> (~17 ур.), параллельно доодаряя оставшихся Buoyant Bee.",
+  lateGameBees: [
+    "<strong>17 Buoyant Bee</strong> — шарики",
+    "<strong>8 Tadpole Bee</strong> — Baby Love, пузыри, Blue Boost",
+    "<strong>6 Diamond Bee</strong> — быстрый конверт и огромный доп. мёд с шаров за счёт пассивки",
+    "<strong>4 Music Bee</strong> — Focus, Melody, Token Link",
+    "<strong>1 Basic, 1 Stubborn, 1 Looker, 1 Cool, 1 Bumble, 1 Commander, 1 Bucko, 1 Bubble, 1 Ninja</strong>",
+    "<strong>1 Bear, 1 Tabby, 1 Festive, 1 Gummy, 1 Puppy, 1 Windy</strong>"
+  ],
+  lateGameNotes: [
+    "<strong>Подстройка под забив:</strong> если забива не хватает — вместо одного Buoyant добавь <strong>Gifted Frosty / Fuzzy</strong>; если забива хватает с запасом — можно добавить <strong>ещё 2 Diamond Bee</strong>.",
+    "<strong>Критично по биквипам:</strong> набор биквипов остаётся тем же, но <strong>все биквипы, увеличивающие конверт, ставим на Diamond Bee</strong>."
+  ]
+};
+
+// === Хелпер-ульи (Альты и саппорт-аккаунты) ===
+const HELPER_HIVES = [
+  {
+    id: "fuzzy_white",
+    label: "⚪ Фуззи-хайв для Белой",
+    title: "Фуззи-хайв для Белой (Fuzzy Alt)",
+    theme: "helper",
+    image: "img/helper-fuzzy-white.webp",
+    note: "Основная задача — постоянное опыление поля (Fuzzy Bee), генерация буст-токенов, лягушек, марк/подарков и Map Corruption для белого мейна.",
+    bees: [
+      "<strong>23 Fuzzy Bee</strong> — улучшение поля (опыление)",
+      "<strong>10 Riley Bee</strong> — буст-токены",
+      "<strong>6 Tadpole Bee</strong> — буст-токены, лягушки",
+      "<strong>4 Rage Bee</strong> — токен линк",
+      "<strong>2 Shy Bee</strong> — буст-токены, токен линк",
+      "<strong>1 Stubborn Bee</strong> — Token Lifespan",
+      "<strong>1 Buoyant Bee</strong> — Surprise Party",
+      "<strong>1 Gummy Bee</strong> — Gumdrops",
+      "<strong>1 Digital Bee</strong> — Map Corruption",
+      "<strong>1 Festive Bee</strong> — подарок, Festive Mark"
+    ],
+    beequips: [
+      "<strong>3x Peppermint Antennas</strong> — Bee Ability Rate",
+      "<strong>2x Paperclip</strong> — Ability Token Lifespan",
+      "<strong>2x Paper Angel</strong> — Token Link",
+      "<strong>1x Festive Wreath</strong> — Festive Mark",
+      "<strong>1x Bead Lizard</strong> — Token Link"
+    ],
+    amulets: [
+      {
+        name: "SSA (Supreme Star)",
+        stats: [
+          "x2.5 Capacity",
+          "+15% Red Pollen",
+          "x1.25 Convert Rate",
+          "+15% Blue Pollen",
+          "+7% Bee Ability Rate",
+          "+12% Instant Conversion",
+          "★ Guiding Star + Scorching Star"
+        ]
+      },
+      {
+        name: "Ant Amulet",
+        stats: [
+          "+110% Convert Rate",
+          "+1% Pollen",
+          "+3 Player Movespeed",
+          "+1 Bee Attack",
+          "+20% Red Pollen",
+          "+20% Blue Pollen"
+        ]
+      },
+      {
+        name: "Stick Bug",
+        stats: [
+          "+300,000 Capacity",
+          "x1.25 Convert Rate",
+          "+1 Bee Attack",
+          "+2 Red Bee Attack",
+          "+25% Blue Pollen",
+          "+10% Bee Attack"
+        ]
+      },
+      {
+        name: "King Beetle",
+        stats: [
+          "+100% Convert Rate",
+          "+1 Bee Attack",
+          "+20% Blue Flower Field Pollen",
+          "+20% Bamboo Field Pollen"
+        ]
+      },
+      {
+        name: "Moon Amulet",
+        stats: [
+          "+250,000 Capacity",
+          "+10% Bond From Treats",
+          "+8% Honey Per Pollen"
+        ]
+      },
+      {
+        name: "Shell Amulet",
+        stats: [
+          "+15% Goo",
+          "+5% Defense",
+          "Остальное не имеет значения"
+        ]
+      },
+      {
+        name: "Cog Amulet",
+        stats: [
+          "+250,000 Capacity",
+          "+15% Bee Attack",
+          "+25% Blue Pollen",
+          "+15% Flame Pollen",
+          "+10% Ability Token Lifespan",
+          "+5% Instant White Conversion"
+        ]
+      }
+    ]
+  },
+  {
+    id: "fuzzy_red",
+    label: "🔴 Фуззи-хайв для Красных (3 альта)",
+    title: "Фуззи-хайв для Красных (3 альта)",
+    theme: "red",
+    image: "img/helper-fuzzy-red.webp",
+    note: "Рассчитан на связку с 3 альтами: даёт опыление поля (Fuzzy), шарики (Buoyant), буст-токены, Snowglobe, Mark Duration и Map Corruption для красного мейна.",
+    bees: [
+      "<strong>15 Riley Bee</strong> — буст-токены",
+      "<strong>11 Buoyant Bee</strong> — шарики",
+      "<strong>11 Fuzzy Bee</strong> — улучшение поля (опыление)",
+      "<strong>4 Rage Bee</strong> — токен линк",
+      "<strong>2 Bucko Bee</strong> — буст-токены, Snowglobe",
+      "<strong>2 Shy Bee</strong> — буст-токены, токен линк",
+      "<strong>1 Stubborn Bee</strong> — Token Lifespan",
+      "<strong>1 Vector Bee</strong> — Mark Duration",
+      "<strong>1 Gummy Bee</strong> — Gumdrops",
+      "<strong>1 Digital Bee</strong> — Map Corruption",
+      "<strong>1 Festive Bee</strong> — подарок, Festive Mark"
+    ],
+    beequips: [
+      "<strong>2x Peppermint Antennas</strong> — Bee Ability Rate",
+      "<strong>2x Smiley Sticker</strong> — Mark Duration",
+      "<strong>2x Snowglobe</strong> — снежинка",
+      "<strong>2x Paperclip</strong> — Ability Token Lifespan",
+      "<strong>2x Paper Angel</strong> — Token Link",
+      "<strong>1x Festive Wreath</strong> — Festive Mark",
+      "<strong>1x Bead Lizard</strong> — Token Link"
+    ],
+    amulets: [
+      {
+        name: "SSA (Supreme Star)",
+        stats: [
+          "x2.5 Capacity",
+          "+15% White Pollen",
+          "x1.25 Convert Rate",
+          "+15% Blue Pollen",
+          "+7% Bee Ability Rate",
+          "+12% Instant Conversion",
+          "★ Guiding Star + Scorching Star"
+        ]
+      },
+      {
+        name: "Ant Amulet",
+        stats: [
+          "+110% Convert Rate",
+          "+1% Pollen",
+          "+3 Player Movespeed",
+          "+1 Bee Attack",
+          "+20% White Pollen",
+          "+20% Blue Pollen"
+        ]
+      },
+      {
+        name: "Stick Bug",
+        stats: [
+          "+300,000 Capacity",
+          "x1.25 Convert Rate",
+          "+1 Bee Attack",
+          "+2 Red Bee Attack",
+          "+25% Blue Pollen",
+          "+10% Bee Attack"
+        ]
+      },
+      {
+        name: "King Beetle",
+        stats: [
+          "+100% Convert Rate",
+          "+1 Bee Attack",
+          "+20% Blue Flower Field Pollen",
+          "+20% Bamboo Field Pollen"
+        ]
+      },
+      {
+        name: "Moon Amulet",
+        stats: [
+          "+250,000 Capacity",
+          "+10% Bond From Treats",
+          "+8% Honey Per Pollen"
+        ]
+      },
+      {
+        name: "Shell Amulet",
+        stats: [
+          "+15% Goo",
+          "+5% Defense",
+          "Остальное не имеет значения"
+        ]
+      },
+      {
+        name: "Cog Amulet",
+        stats: [
+          "+250,000 Capacity",
+          "+15% Bee Attack",
+          "+25% Blue Pollen",
+          "+15% Flame Pollen",
+          "+10% Ability Token Lifespan",
+          "+5% Instant Red Conversion"
+        ]
+      }
+    ]
+  },
+  {
+    id: "guiding_blue",
+    label: "🔵 Гвид-альт для Синих",
+    title: "Гвид-альт для Синих (Guiding Alt)",
+    theme: "blue",
+    image: "img/helper-guiding-blue.webp",
+    note: "Бюджетный 45-пчёльный альт (15 ур., хватает DSA с Guiding Star): спамит буст-токены через 33 Riley Bee для быстрого заряда Guiding Star, а также даёт Snowglobe, скорость, облачка и подарки для синего мейна.",
+    bees: [
+      "<strong>33 Riley Bee</strong> — буст-токены",
+      "<strong>5 Shocked Bee</strong> — скорость, токен линк",
+      "<strong>1 Hasty Bee</strong> — скорость",
+      "<strong>1 Buoyant Bee</strong> — Surprise Party, капасити",
+      "<strong>1 Stubborn Bee</strong> — Token Lifespan",
+      "<strong>1 Bucko Bee</strong> — Snowglobe, буст-токены",
+      "<strong>1 Bumble Bee</strong> — капасити, Snowglobe",
+      "<strong>1 Festive Bee</strong> — подарок, буст-токены",
+      "<strong>1 Windy Bee</strong> — торнадо, облачко"
+    ],
+    beequips: [
+      "<strong>2x Peppermint Antennas</strong> — Bee Ability Rate",
+      "<strong>2x Snowglobe</strong> — снежинка",
+      "<strong>2x Paperclip</strong> — Ability Token Lifespan",
+      "<strong>1x Festive Wreath</strong> — буст-токены",
+      "<strong>1x Bead Lizard</strong> — Token Link",
+      "<strong>1x Toy Drum</strong> — скорость"
+    ],
+    amulets: [
+      {
+        name: "DSA (Diamond Star)",
+        stats: [
+          "x2 Capacity",
+          "+15% White Pollen",
+          "x1.15 Convert Rate",
+          "+15% Blue Pollen",
+          "+5% Bee Ability Rate",
+          "+10% Instant Conversion",
+          "★ Guiding Star"
+        ]
+      },
+      {
+        name: "Ant Amulet",
+        stats: [
+          "+110% Convert Rate",
+          "+1% Pollen",
+          "+3 Player Movespeed",
+          "+1 Bee Attack",
+          "+20% White Pollen",
+          "+20% Blue Pollen"
+        ]
+      },
+      {
+        name: "King Beetle",
+        stats: [
+          "+100% Convert Rate",
+          "+1 Bee Attack",
+          "+100% Blue Flower Field Pollen",
+          "+100% Bamboo Field Pollen"
+        ]
+      },
+      {
+        name: "Moon Amulet",
+        stats: [
+          "+250,000 Capacity",
+          "+10% Bond From Treats",
+          "+8% Honey Per Pollen"
+        ]
+      }
+    ]
+  },
+  {
+    id: "tadpole_alt",
+    label: "🐸 Тапко-хайв (Tadpole Alt)",
+    title: "Тапко-хайв (Tadpole Alt)",
+    theme: "blue",
+    image: "img/helper-tadpole.webp",
+    note: "Основной саппорт-альт для синего мейна: 33 Tadpole Bee непрерывно спавнят лягушек и пузыри для быстрого разгона Bubble Bloat и наполнения Pop Star, плюс Fuzzy Bee для опыления поля и Snowglobe/Surprise Party.",
+    bees: [
+      "<strong>33 Tadpole Bee</strong> — лягушки (пузыри и Bubble Bloat)",
+      "<strong>5 Fuzzy Bee</strong> — улучшение поля (опыление)",
+      "<strong>4 Shocked Bee</strong> — скорость, токен линк",
+      "<strong>2 Bucko Bee</strong> — Snowglobe",
+      "<strong>2 Buoyant Bee</strong> — Surprise Party",
+      "<strong>1 Ninja Bee</strong> — скорость, скорость пчёл",
+      "<strong>1 Hasty Bee</strong> — скорость",
+      "<strong>1 Stubborn Bee</strong> — Token Lifespan",
+      "<strong>1 Festive Bee</strong> — подарок, Festive Mark"
+    ],
+    beequips: [
+      "<strong>3x Peppermint Antennas</strong> — Bee Ability Rate",
+      "<strong>2x Snowglobe</strong> — снежинка, капасити",
+      "<strong>2x Paperclip</strong> — Ability Token Lifespan",
+      "<strong>1x Festive Wreath</strong> — Festive Mark",
+      "<strong>1x Bead Lizard</strong> — Token Link"
+    ],
+    amulets: [
+      {
+        name: "SSA (Supreme Star)",
+        stats: [
+          "x2.5 Capacity",
+          "+15% White Pollen",
+          "x1.25 Convert Rate",
+          "+15% Red Pollen",
+          "+7% Bee Ability Rate",
+          "+12% Instant Conversion",
+          "★ Pop Star + Scorching Star"
+        ]
+      },
+      {
+        name: "Ant Amulet",
+        stats: [
+          "+110% Convert Rate",
+          "+1% Pollen",
+          "+3 Player Movespeed",
+          "+1 Bee Attack",
+          "+20% White Pollen",
+          "+20% Red Pollen"
+        ]
+      },
+      {
+        name: "Stick Bug",
+        stats: [
+          "+300,000 Capacity",
+          "x1.25 Convert Rate",
+          "+1 Bee Attack",
+          "+2 Blue Bee Attack",
+          "+25% Red Pollen",
+          "+10% Bee Attack"
+        ]
+      },
+      {
+        name: "King Beetle",
+        stats: [
+          "+100% Convert Rate",
+          "+1 Bee Attack",
+          "Остальное не имеет значения"
+        ]
+      },
+      {
+        name: "Moon Amulet",
+        stats: [
+          "+250,000 Capacity",
+          "+10% Bond From Treats",
+          "+8% Honey Per Pollen"
+        ]
+      },
+      {
+        name: "Shell Amulet",
+        stats: [
+          "+15% Goo",
+          "+5% Defense",
+          "Остальное не имеет значения"
+        ]
+      },
+      {
+        name: "Cog Amulet",
+        stats: [
+          "+250,000 Capacity",
+          "+15% Bee Attack",
+          "+25% Red Pollen",
+          "+15% Flame Pollen",
+          "+10% Ability Token Lifespan",
+          "+5% Instant Blue Conversion"
         ]
       }
     ]
@@ -1488,6 +2083,73 @@ const FARM_GUIDES = [
     ]
   }
 ];
+
+
+// === Гайд: Ваксы и Грибы (Puffshrooms) ===
+const WAX_PUFF_GUIDE = {
+  waxesIntro: "Ваксы — предметы, которые напрямую меняют характеристики биквипов (как в положительную, так и в отрицательную сторону).",
+  waxTypes: [
+    "<strong>🕯️ Soft Wax</strong> — даёт <strong>1 прокрут</strong> улучшения и <strong>100%</strong> шанс на прок.",
+    "<strong>🧱 Hard Wax</strong> — даёт <strong>2 прокрута</strong> улучшения и <strong>60%</strong> шанс на прок.",
+    "<strong>🌀 Swirled Wax</strong> — меняет все статы биквипа и перекручивает все прокруты улучшений.",
+    "<strong>🧪 Caustic Wax</strong> — даёт <strong>4 прокрута</strong> улучшения, но имеет <strong>25%</strong> шанс на прок и <strong>75%</strong> шанс сломать биквип.",
+    "<strong>🟩 Debug Wax</strong> — почти как Caustic Wax, но со <strong>100%</strong> шансом на прок."
+  ],
+  waxSources: [
+    "<strong>Грибы (Puffshrooms) и Блендер</strong> — 2 самых простых и частых способа получить все ваксы (кроме Debug): Soft падает с любых грибов, Hard — с <strong>Rare+</strong>, Swirled — с <strong>Epic+</strong>, Caustic — с <strong>Legendary+</strong>.",
+    "<strong>Квесты</strong> — тоже дают ваксы, но способ долгий и невыгодный.",
+    "<strong>Ежемесячные плантаторы (~раз в 36 дней):</strong> можно забирать до <strong>12 Swirled Wax</strong> и <strong>11 Caustic Wax</strong> за выращивание плантаторов на нужных полях (<em>Candy Planter на Cactus работает только 1 раз</em>).",
+    "<strong>Debug Wax:</strong> выдаётся за <strong>2 последних квеста BBM</strong>."
+  ],
+  puffIntro: "В эрли-гейме грибы нужны, чтобы нафармить <strong>Soft / Hard Wax</strong> на начальные плантаторы — а плантаторы позволяют держать нектары, которые сильно баффают фарм.",
+  puffSpawn: [
+    "<strong>На xx:15 и xx:45 каждого часа</strong> — на случайном поле спавнится гриб 1-го уровня.",
+    "<strong>С дымящихся плантаторов</strong> — плантатор начинает дымиться на <strong>95% роста</strong> (шанс зависит от плантатора). Для продвинутого фарма грибы нужно фармить <strong>только с плантаторов</strong>."
+  ],
+  puffMechanics: [
+    "<strong>Где сажать плантаторы:</strong> обязательно ставь их <strong>как можно дальше от 15-й зоны</strong> — в 15-й зоне вы будете фармить уже разогнанные сильные грибы.",
+    "<strong>Разгон уровня:</strong> грибы лучше всего поднимают уровень на полях, где они <strong>не были последние 8 прыжков</strong> (максимум за 1 прыжок — <strong>+4 уровня</strong>). Если гриб прыгает по полям, на которых был в <strong>последние 3 прыжка</strong>, его уровень уменьшается или остаётся прежним.",
+    "<strong>Спавн на xx:15 / xx:45:</strong> такие грибы очень тяжело разогнать до высоких уровней."
+  ],
+  earlyGame: [
+    "Фармятся только с грибов, которые спавнятся на <strong>xx:15 и xx:45</strong> каждого часа (пока нет хороших плантаторов).",
+    "Старайся перегонять грибы в <strong>15-ю зону</strong>, чтобы их было легче лопать."
+  ],
+  midLateNotes: [
+    "<strong>Обязательно собери команду (тиму):</strong> в идеале <strong>1 синий + 4 красных</strong> (подойдёт также 2 синих + 2 красных и т.д.). Уровень улья у всех — <strong>15+</strong>.",
+    "<strong>Деградация наград:</strong> в течение дня качество выпадающих с грибов ресурсов постепенно снижается.",
+    "<strong>Баффы под 18+ уровень:</strong> без баффов высокие грибы ломаются тяжело. Важно держать <strong>x4 на своём поле</strong> (в идеале), <strong>Purple Potion</strong>, <strong>Sticker Stack</strong> и <strong>нектары</strong>.",
+    "<strong>Лучшая расстановка по полям:</strong> 1 синий — на <strong>Pine Tree</strong>; по одному красному — на <strong>Cactus, Pumpkin, Rose и Strawberry</strong>. Белые ульи обычно не берут: белая пыльца слишком требовательна, и 15-е белые дают мало импакта."
+  ],
+  lateSteps: [
+    {
+      phase: "Шаг 1",
+      title: "Готовность команды",
+      text: "Убедись, что все тиммейты готовы к сбору плантатора и старту забега."
+    },
+    {
+      phase: "Шаг 2",
+      title: "Разгон до 14–15 уровня",
+      text: "Когда кто-то из команды собрал дымящийся плантатор, разгоняйте грибы до 14–15 уровня (можно и выше, но сложнее). Главное — не ломать грибы в 15-й зоне, пока их уровень ещё слишком низкий."
+    },
+    {
+      phase: "Шаг 3",
+      title: "Выход на позиции (16+ ур.)",
+      text: "Как только в 15-й зоне начинают появляться грибы достаточно высокого уровня (16+), сообщи команде — все расходятся по своим полям и прожимают баффы (x4 поле, Purple Potion, Sticker Stack, нектары)."
+    },
+    {
+      phase: "Шаг 4",
+      title: "Фарм и коллы на 18+ Rare/Leg/Mythic",
+      text: "Фармите грибы на своих полях. Если на твоём поле выпал ценный гриб (18+ ур., Legendary или Mythic) — сразу зови тиммейтов помочь сломать и заранее договоритесь делать так взаимно."
+    }
+  ],
+  quickSchemes: [
+    { label: "🖼️ Схема воска с плантаторов", img: "img/wax.webp", title: "Воск с плантаторов (Caustic & Swirled)" },
+    { label: "🗺️ Карта перелётов грибов", img: "img/puffshroom-path.webp", title: "Маршруты пафшрумов (Puffshroom Path Guide)" },
+    { label: "📊 Таблица пыльцы грибов (1–30 ур.)", img: "img/puffshroom-hp.webp", title: "Таблица пыльцы пафшрумов (1–30 ур.)" },
+    { label: "🪴 Таблица плантаторов и шансов", img: "img/planters.webp", title: "Таблица плантаторов" }
+  ]
+};
 
 // Короткие текстовые памятки
 const MEMOS = [

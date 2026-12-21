@@ -59,16 +59,22 @@
       <div id="challengeView"></div>
     </section>
 
-    <!-- Вкладка: Где фармить нужный ресурс -->
+    <!-- Вкладка: Фарм (поиск ресурсов + гайд по ваксам и грибам) -->
     <section id="tab-farm" class="tab-content">
-      <div class="controls">
-        <div class="farm-search-row">
-          <input type="text" id="farmSearchInput" class="search-input" placeholder="Поиск ресурса (например: Glitter, воск, Glue, Micro-Converter)...">
-          <button type="button" class="small-btn" id="farmClearBtn" style="display:none;">Сбросить поиск</button>
+      <div class="hive-switcher" id="farmSwitcher"></div>
+      <div class="calc-subpanel active" id="farmSub-resources">
+        <div class="controls">
+          <div class="farm-search-row">
+            <input type="text" id="farmSearchInput" class="search-input" placeholder="Поиск ресурса (например: Glitter, воск, Glue, Micro-Converter)...">
+            <button type="button" class="small-btn" id="farmClearBtn" style="display:none;">Сбросить поиск</button>
+          </div>
+          <div class="filters" id="farmFilters"></div>
         </div>
-        <div class="filters" id="farmFilters"></div>
+        <div class="farm-grid" id="farmGrid"></div>
       </div>
-      <div class="farm-grid" id="farmGrid"></div>
+      <div class="calc-subpanel" id="farmSub-guide">
+        <div class="hive-details" id="farmGuideView"></div>
+      </div>
     </section>
 
     <!-- Вкладка: Калькулятор (Bee Bond + Трекер крафта эндгейм-гира) -->

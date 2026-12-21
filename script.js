@@ -13,6 +13,8 @@ const boostViewEl = document.getElementById("boostView");
 const challengeSwitcherEl = document.getElementById("challengeSwitcher");
 const challengeViewEl = document.getElementById("challengeView");
 
+const farmSwitcherEl = document.getElementById("farmSwitcher");
+const farmGuideViewEl = document.getElementById("farmGuideView");
 const farmSearchInput = document.getElementById("farmSearchInput");
 const farmClearBtn = document.getElementById("farmClearBtn");
 const farmFiltersEl = document.getElementById("farmFilters");
@@ -87,15 +89,19 @@ function parseNonNegativeBigInt(raw) {
 // Состояние интерфейса (вкладка, выбранный улей, буст, челлендж и параметры Bee Bond)
 const UI_STATE_KEY = "bss_hub_ui_v1";
 const VALID_TABS = new Set(["gallery", "hives", "boost", "challenges", "farm", "calc", "memos"]);
-const VALID_HIVES = new Set([...HIVES.map((h) => h.id), "combos"]);
+const VALID_HIVES = new Set([...HIVES.map((h) => h.id), "progression", "helpers", "combos"]);
+const VALID_HELPER_HIVES = new Set(HELPER_HIVES.map((h) => h.id));
 const VALID_BOOSTS = new Set(BOOST_ROTATIONS.map((b) => b.id));
 const VALID_CHALLENGES = new Set(CHALLENGES.map((c) => c.id));
 
 let uiState = {
   tab: "gallery",
   hiveId: "blue",
+  helperHiveId: HELPER_HIVES[0].id,
+  progSubTab: "roadmap",
   boostId: "blue",
   challengeId: "rbc",
+  farmSubTab: "resources",
   bond: {
     from: 19,
     to: 20,
@@ -113,8 +119,11 @@ try {
   if (isPlainObject(savedUi)) {
     if (VALID_TABS.has(savedUi.tab)) uiState.tab = savedUi.tab;
     if (VALID_HIVES.has(savedUi.hiveId)) uiState.hiveId = savedUi.hiveId;
+    if (VALID_HELPER_HIVES.has(savedUi.helperHiveId)) uiState.helperHiveId = savedUi.helperHiveId;
+    if (["roadmap", "early", "midlate"].includes(savedUi.progSubTab)) uiState.progSubTab = savedUi.progSubTab;
     if (VALID_BOOSTS.has(savedUi.boostId)) uiState.boostId = savedUi.boostId;
     if (VALID_CHALLENGES.has(savedUi.challengeId)) uiState.challengeId = savedUi.challengeId;
+    if (["resources", "guide"].includes(savedUi.farmSubTab)) uiState.farmSubTab = savedUi.farmSubTab;
     if (isPlainObject(savedUi.bond)) {
       const b = savedUi.bond;
       uiState.bond = {
@@ -207,8 +216,10 @@ function ensureTabRendered(tabId) {
     renderChallengeSwitcher();
     renderChallengeView();
   } else if (tabId === "farm") {
+    renderFarmSwitcher();
     renderFarmFilters();
     renderFarmGrid();
+    renderWaxPuffGuide();
   } else if (tabId === "calc") {
     renderCalcSwitcher();
     renderCalculatorUI();
@@ -299,6 +310,8 @@ function renderGallery() {
 function renderHiveSwitcher() {
   const pills = [
     ...HIVES.map((h) => ({ id: h.id, label: h.label })),
+    { id: "progression", label: "🌱 Новичкам (0 → Лейт)" },
+    { id: "helpers", label: "🤝 Хелпер-ульи (Альты)" },
     { id: "combos", label: "✨ Hive Combos (PTR)" }
   ];
 
@@ -324,6 +337,327 @@ function renderHiveSwitcher() {
 }
 
 function renderHiveView() {
+  if (activeHiveId === "progression") {
+    const p = PROGRESSION_GUIDE;
+    const subTabs = [
+      { id: "roadmap", label: "🧭 План развития (Вещи, Квесты, Яйца)" },
+      { id: "early", label: "🐝 Ульи 0–45 пчёл (до SSA)" },
+      { id: "midlate", label: "💎 Мид-гейм и Лейт (SSA → Diamond)" }
+    ];
+
+    const subPillsHtml = subTabs
+      .map(
+        (t) => `
+        <button type="button" class="prog-pill ${t.id === uiState.progSubTab ? "active" : ""}" data-prog-sub="${t.id}">
+          ${t.label}
+        </button>
+      `
+      )
+      .join("");
+
+    let bodyHtml = "";
+
+    if (uiState.progSubTab === "roadmap") {
+      bodyHtml = `
+        <section class="hive-section">
+          <h3>🔵 Почему новичку сразу идти в синюю пыльцу?</h3>
+          <ul class="hive-list">${p.whyBlue.map((x) => `<li>${x}</li>`).join("")}</ul>
+        </section>
+
+        <section class="hive-section">
+          <h3>🛒 Порядок покупки снаряжения</h3>
+          <div class="prog-order-box">${escapeAttr(p.gearOrder)}</div>
+          <ul class="hive-list">${p.gearNotes.map((x) => `<li>${x}</li>`).join("")}</ul>
+        </section>
+
+        <div class="two-col-grid">
+          <section class="hive-section">
+            <h3>🌸 Лепестки и переводчики</h3>
+            <ul class="hive-list">${p.petalsAndTranslators.map((x) => `<li>${x}</li>`).join("")}</ul>
+          </section>
+
+          <section class="hive-section">
+            <h3>🍯 Нектары и плантаторы</h3>
+            <ul class="hive-list">${p.nectars.map((x) => `<li>${x}</li>`).join("")}</ul>
+            <div class="guide-img-actions">
+              <button type="button" class="small-btn" data-prog-img="img/nectars.webp" data-prog-title="Типы нектаров и поля">🖼️ Таблица нектаров</button>
+              <button type="button" class="small-btn" data-prog-img="img/planters.webp" data-prog-title="Таблица плантаторов">🪴 Таблица плантаторов</button>
+            </div>
+          </section>
+        </div>
+
+        <section class="hive-section">
+          <h3>📜 Приоритеты квестов медведей</h3>
+          <ul class="hive-list">${p.quests.map((x) => `<li>${x}</li>`).join("")}</ul>
+        </section>
+
+        <div class="two-col-grid">
+          <section class="hive-section">
+            <h3>🥚 Gifted Basic Bee (без лишних трат)</h3>
+            <ul class="hive-list">${p.giftedBasic.map((x) => `<li>${x}</li>`).join("")}</ul>
+          </section>
+
+          <section class="hive-section">
+            <h3>⭐ Star Eggs (2 гарантированных мифика)</h3>
+            <ul class="hive-list">${p.starEggs.map((x) => `<li>${x}</li>`).join("")}</ul>
+          </section>
+        </div>
+
+        <section class="hive-section">
+          <h3>🎟️ Ивентовые пчёлы — покупка и одарение</h3>
+          <ul class="hive-list">${p.eventBees.map((x) => `<li>${x}</li>`).join("")}</ul>
+        </section>
+      `;
+    } else if (uiState.progSubTab === "early") {
+      const amuletsHtml = p.earlyAmulets
+        .map(
+          (a) => `
+          <div class="amulet-card">
+            <h4>${escapeAttr(a.name)}</h4>
+            <ul>${a.stats.map((s) => `<li>${escapeAttr(s)}</li>`).join("")}</ul>
+          </div>
+        `
+        )
+        .join("");
+
+      const schemasHtml = p.earlySchemas
+        .map(
+          (s) => `
+          <div class="prog-img-card" data-prog-img="${escapeAttr(s.img)}" data-prog-title="${escapeAttr(s.title)}">
+            <img src="${escapeAttr(s.img)}" alt="${escapeAttr(s.title)}" loading="lazy">
+            <span class="prog-img-caption">${escapeAttr(s.title)}</span>
+            <span class="prog-img-sub">${escapeAttr(s.sub)}</span>
+          </div>
+        `
+        )
+        .join("");
+
+      bodyHtml = `
+        <div class="two-col-grid">
+          <section class="hive-section">
+            <h3>🥚 0–35 пчёл (до Bubble Mask)</h3>
+            <ul class="hive-list">${p.stage0to35.map((x) => `<li>${x}</li>`).join("")}</ul>
+          </section>
+
+          <section class="hive-section">
+            <h3>🫧 35–45 пчёл (после Bubble Mask)</h3>
+            <ul class="hive-list">${p.stage35to45.map((x) => `<li>${x}</li>`).join("")}</ul>
+          </section>
+        </div>
+
+        <section class="hive-section">
+          <h3>🖼️ Примеры ульев и шкала эффективности синих пчёл</h3>
+          <div class="prog-img-grid">${schemasHtml}</div>
+          <div class="prog-scale-box" data-prog-img="img/prog-blue-efficiency.webp" data-prog-title="Шкала эффективности синих пчёл (от слабых к лучшим)">
+            <img src="img/prog-blue-efficiency.webp" alt="Эффективность синих пчёл" loading="lazy">
+            <div class="prog-img-sub" style="margin-top:6px;">Эффективность синих пчёл слева направо (нажми, чтобы увеличить)</div>
+          </div>
+        </section>
+
+        <div class="two-col-grid">
+          <section class="hive-section">
+            <h3>✨ Мифики на раннем этапе</h3>
+            <ul class="hive-list">${p.earlyMythics.map((x) => `<li>${x}</li>`).join("")}</ul>
+          </section>
+
+          <section class="hive-section">
+            <h3>🎒 Приоритет биквипов (сверху лучшие)</h3>
+            <ul class="hive-list">${p.earlyBeequips.map((x) => `<li>${x}</li>`).join("")}</ul>
+          </section>
+        </div>
+
+        <section class="hive-section">
+          <h3>🏅 Амулеты до получения SSA</h3>
+          <div class="amulets-grid">${amuletsHtml}</div>
+        </section>
+      `;
+    } else {
+      bodyHtml = `
+        <div class="hive-layout theme-blue">
+          <aside class="hive-visual-card">
+            <h2>Мид-гейм синий улей (15 ур.)</h2>
+            <div class="hive-img-box" data-prog-img="img/prog-mid-blue.webp" data-prog-title="Мид-гейм синий улей (15 ур.)">
+              <img src="img/prog-mid-blue.webp" alt="Мид-гейм синий улей" loading="lazy">
+            </div>
+            <p class="hive-img-hint">Нажми на улей, чтобы открыть с зумом</p>
+          </aside>
+
+          <div class="hive-details">
+            <section class="hive-section">
+              <h3>💎 Мид-гейм синий улей (после SSA)</h3>
+              <div class="hive-note" style="margin-top:0;margin-bottom:12px;">${p.midGameIntro}</div>
+              <ul class="hive-list">${p.midGameBees.map((x) => `<li>${x}</li>`).join("")}</ul>
+            </section>
+
+            <section class="hive-section">
+              <h3>⭐ Порядок одарения мификов и альт</h3>
+              <ul class="hive-list">${p.midGameGifting.map((x) => `<li>${x}</li>`).join("")}</ul>
+              <div class="guide-img-actions">
+                <button type="button" class="small-btn" id="jumpToTadpoleAltBtn">🐸 Открыть билд Тапко-альта</button>
+              </div>
+            </section>
+
+            <div class="two-col-grid">
+              <section class="hive-section">
+                <h3>🎒 Биквипы мид-гейма</h3>
+                <ul class="hive-list">${p.midGameBeequips.map((x) => `<li>${x}</li>`).join("")}</ul>
+              </section>
+
+              <section class="hive-section">
+                <h3>🧬 Мутации</h3>
+                <ul class="hive-list">${p.midGameMutations.map((x) => `<li>${x}</li>`).join("")}</ul>
+              </section>
+            </div>
+          </div>
+        </div>
+
+        <div class="hive-layout theme-blue" style="margin-top:22px;">
+          <aside class="hive-visual-card">
+            <h2>Лейт-гейм / Diamond-мета (17 ур.)</h2>
+            <div class="hive-img-box" data-prog-img="img/prog-late-diamond.webp" data-prog-title="Лейт-гейм синий улей / Diamond-мета (17 ур.)">
+              <img src="img/prog-late-diamond.webp" alt="Лейт-гейм синий улей" loading="lazy">
+            </div>
+            <p class="hive-img-hint">Нажми на улей, чтобы открыть с зумом</p>
+          </aside>
+
+          <div class="hive-details">
+            <section class="hive-section">
+              <h3>👑 Лейт-гейм хайв (Diamond-мета)</h3>
+              <div class="hive-note" style="margin-top:0;margin-bottom:12px;">${p.lateGameIntro}</div>
+              <ul class="hive-list">${p.lateGameBees.map((x) => `<li>${x}</li>`).join("")}</ul>
+              <h4>Важные правила перехода</h4>
+              <ul class="hive-list">${p.lateGameNotes.map((x) => `<li>${x}</li>`).join("")}</ul>
+            </section>
+          </div>
+        </div>
+      `;
+    }
+
+    hiveViewEl.innerHTML = `
+      <div class="helper-subswitcher">${subPillsHtml}</div>
+      <div class="hive-details theme-blue">${bodyHtml}</div>
+    `;
+
+    hiveViewEl.querySelectorAll("button[data-prog-sub]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        uiState.progSubTab = btn.dataset.progSub;
+        saveUiState();
+        renderHiveView();
+      });
+    });
+
+    hiveViewEl.querySelectorAll("[data-prog-img]").forEach((el) => {
+      el.addEventListener("click", () => {
+        openLightbox(el.dataset.progImg, el.dataset.progTitle);
+      });
+    });
+
+    const tadJumpBtn = document.getElementById("jumpToTadpoleAltBtn");
+    if (tadJumpBtn) {
+      tadJumpBtn.addEventListener("click", () => {
+        activeHiveId = "helpers";
+        uiState.hiveId = "helpers";
+        uiState.helperHiveId = "tadpole_alt";
+        saveUiState();
+        renderHiveSwitcher();
+        renderHiveView();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    }
+    return;
+  }
+
+  if (activeHiveId === "helpers") {
+    const helper = HELPER_HIVES.find((h) => h.id === uiState.helperHiveId) || HELPER_HIVES[0];
+
+    const subPillsHtml = HELPER_HIVES.map(
+      (h) => `
+      <button type="button" class="helper-pill ${h.id === helper.id ? "active" : ""}" data-helper-id="${escapeAttr(h.id)}">
+        ${escapeAttr(h.label)}
+      </button>
+    `
+    ).join("");
+
+    const amuletsHtml = (helper.amulets || [])
+      .map(
+        (a) => `
+        <div class="amulet-card">
+          <h4>${escapeAttr(a.name)}</h4>
+          <ul>
+            ${a.stats
+              .map((s) => `<li class="${s.startsWith("★") ? "highlight" : ""}">${escapeAttr(s)}</li>`)
+              .join("")}
+          </ul>
+        </div>
+      `
+      )
+      .join("");
+
+    const visualHtml = helper.image
+      ? `
+        <aside class="hive-visual-card">
+          <h2>${escapeAttr(helper.title)}</h2>
+          <div class="hive-img-box" id="hiveImgTrigger">
+            <img src="${escapeAttr(helper.image)}" alt="${escapeAttr(helper.title)}" loading="lazy">
+          </div>
+          <p class="hive-img-hint">Нажми на улей, чтобы открыть с зумом</p>
+        </aside>
+      `
+      : "";
+
+    hiveViewEl.innerHTML = `
+      <div class="helper-subswitcher" id="helperSubswitcher">${subPillsHtml}</div>
+      <div class="${helper.image ? "hive-layout" : "hive-details"} theme-${escapeAttr(helper.theme || "helper")}">
+        ${visualHtml}
+        <div class="hive-details">
+          <section class="hive-section">
+            <h3>🐝 Состав пчёл</h3>
+            ${helper.note ? `<div class="hive-note" style="margin-top:0;margin-bottom:12px;">${helper.note}</div>` : ""}
+            <ul class="hive-list">${helper.bees.map((b) => `<li>${b}</li>`).join("")}</ul>
+          </section>
+
+          ${
+            helper.beequips?.length
+              ? `
+            <section class="hive-section">
+              <h3>🎒 Биквипы (Beequips)</h3>
+              <ul class="hive-list">${helper.beequips.map((b) => `<li>${b}</li>`).join("")}</ul>
+            </section>
+          `
+              : ""
+          }
+
+          ${
+            amuletsHtml
+              ? `
+            <section class="hive-section">
+              <h3>🏅 Амулеты</h3>
+              <div class="amulets-grid">${amuletsHtml}</div>
+            </section>
+          `
+              : ""
+          }
+        </div>
+      </div>
+    `;
+
+    hiveViewEl.querySelectorAll("button[data-helper-id]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        uiState.helperHiveId = btn.dataset.helperId;
+        saveUiState();
+        renderHiveView();
+      });
+    });
+
+    const trigger = document.getElementById("hiveImgTrigger");
+    if (trigger && helper.image) {
+      trigger.addEventListener("click", () => {
+        openLightbox(helper.image, helper.title);
+      });
+    }
+    return;
+  }
+
   if (activeHiveId === "combos") {
     const combosCards = HIVE_COMBOS.savedCombos
       .map(
@@ -628,6 +962,115 @@ function renderChallengeView() {
 // 7.5. Блок «Где фармить нужный ресурс» + модалка быстрого просмотра
 const FARM_GUIDE_MAP = Object.fromEntries(FARM_GUIDES.map((f) => [f.id, f]));
 
+function renderFarmSwitcher() {
+  const pills = [
+    { id: "resources", label: `🗺️ Поиск ресурсов (${FARM_GUIDES.length})` },
+    { id: "guide", label: "🍄 Гайд: Ваксы и Грибы" }
+  ];
+
+  farmSwitcherEl.innerHTML = pills
+    .map(
+      (p) => `
+      <button type="button" class="hive-pill ${p.id === uiState.farmSubTab ? "active" : ""}" data-id="${p.id}">
+        ${p.label}
+      </button>
+    `
+    )
+    .join("");
+
+  document.getElementById("farmSub-resources").classList.toggle("active", uiState.farmSubTab === "resources");
+  document.getElementById("farmSub-guide").classList.toggle("active", uiState.farmSubTab === "guide");
+
+  farmSwitcherEl.querySelectorAll(".hive-pill").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      uiState.farmSubTab = btn.dataset.id;
+      saveUiState();
+      renderFarmSwitcher();
+    });
+  });
+}
+
+function renderWaxPuffGuide() {
+  const g = WAX_PUFF_GUIDE;
+  const schemesHtml = g.quickSchemes
+    .map(
+      (s) =>
+        `<button type="button" class="small-btn" data-guide-img="${escapeAttr(s.img)}" data-guide-title="${escapeAttr(s.title)}">${escapeAttr(s.label)}</button>`
+    )
+    .join("");
+
+  const stepsHtml = g.lateSteps
+    .map(
+      (st) => `
+      <div class="timeline-step">
+        <div class="timeline-head">
+          <span class="step-num">${escapeAttr(st.phase)}</span>
+          <span class="step-title">${escapeAttr(st.title)}</span>
+        </div>
+        <p>${st.text}</p>
+      </div>
+    `
+    )
+    .join("");
+
+  farmGuideViewEl.innerHTML = `
+    <section class="hive-section">
+      <h3>🕯️ Ваксы (Waxes) — виды и получение</h3>
+      <div class="hive-note" style="margin-top:0;margin-bottom:12px;">${g.waxesIntro}</div>
+      <div class="two-col-grid">
+        <div>
+          <h4 style="margin-top:0;padding-top:0;border-top:none;">5 видов ваксов</h4>
+          <ul class="hive-list">${g.waxTypes.map((t) => `<li>${t}</li>`).join("")}</ul>
+        </div>
+        <div>
+          <h4 style="margin-top:0;padding-top:0;border-top:none;">Как получить</h4>
+          <ul class="hive-list">${g.waxSources.map((s) => `<li>${s}</li>`).join("")}</ul>
+        </div>
+      </div>
+      <div class="guide-img-actions">${schemesHtml}</div>
+    </section>
+
+    <section class="hive-section">
+      <h3>🍄 Грибы (Puffshrooms) — база, призыв и механика</h3>
+      <div class="hive-note" style="margin-top:0;margin-bottom:12px;">${g.puffIntro}</div>
+      <div class="two-col-grid">
+        <div>
+          <h4 style="margin-top:0;padding-top:0;border-top:none;">Как призвать грибы</h4>
+          <ul class="hive-list">${g.puffSpawn.map((s) => `<li>${s}</li>`).join("")}</ul>
+        </div>
+        <div>
+          <h4 style="margin-top:0;padding-top:0;border-top:none;">Что учесть перед фармом</h4>
+          <ul class="hive-list">${g.puffMechanics.map((m) => `<li>${m}</li>`).join("")}</ul>
+        </div>
+      </div>
+    </section>
+
+    <div class="two-col-grid">
+      <section class="hive-section">
+        <h3>🌱 Эрли-гейм</h3>
+        <ul class="hive-list">${g.earlyGame.map((e) => `<li>${e}</li>`).join("")}</ul>
+      </section>
+
+      <section class="hive-section">
+        <h3>🔥 Мид / Лейт-гейм — пометки и расстановка</h3>
+        <ul class="hive-list">${g.midLateNotes.map((n) => `<li>${n}</li>`).join("")}</ul>
+      </section>
+    </div>
+
+    <section class="hive-section">
+      <h3>⏱️ Пошаговая тактика в лейт-гейме</h3>
+      <div class="timeline">${stepsHtml}</div>
+    </section>
+  `;
+
+  farmGuideViewEl.querySelectorAll("button[data-guide-img]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      openLightbox(btn.dataset.guideImg, btn.dataset.guideTitle);
+    });
+  });
+}
+
+
 function hasFarmGuide(id) {
   return Boolean(FARM_GUIDE_MAP[id]);
 }
@@ -757,9 +1200,12 @@ function openFarmModal(itemId) {
 
   document.getElementById("farmModalGoTab").addEventListener("click", () => {
     closeFarmModal(false);
+    uiState.farmSubTab = "resources";
+    saveUiState();
     activeFarmCategory = "Все";
     farmSearchInput.value = guide.name;
     switchMainTab("farm");
+    renderFarmSwitcher();
     renderFarmFilters();
     renderFarmGrid(guide.id);
     window.scrollTo({ top: 0, behavior: "smooth" });
