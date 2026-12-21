@@ -99,6 +99,7 @@ let uiState = {
   hiveId: "blue",
   helperHiveId: HELPER_HIVES[0].id,
   progSubTab: "roadmap",
+  switchRouteId: HIVE_SWITCHING_GUIDE.routes[0].id,
   boostId: "blue",
   challengeId: "rbc",
   farmSubTab: "resources",
@@ -120,7 +121,8 @@ try {
     if (VALID_TABS.has(savedUi.tab)) uiState.tab = savedUi.tab;
     if (VALID_HIVES.has(savedUi.hiveId)) uiState.hiveId = savedUi.hiveId;
     if (VALID_HELPER_HIVES.has(savedUi.helperHiveId)) uiState.helperHiveId = savedUi.helperHiveId;
-    if (["roadmap", "early", "midlate"].includes(savedUi.progSubTab)) uiState.progSubTab = savedUi.progSubTab;
+    if (["roadmap", "early", "midlate", "switching"].includes(savedUi.progSubTab)) uiState.progSubTab = savedUi.progSubTab;
+    if (HIVE_SWITCHING_GUIDE.routes.some((r) => r.id === savedUi.switchRouteId)) uiState.switchRouteId = savedUi.switchRouteId;
     if (VALID_BOOSTS.has(savedUi.boostId)) uiState.boostId = savedUi.boostId;
     if (VALID_CHALLENGES.has(savedUi.challengeId)) uiState.challengeId = savedUi.challengeId;
     if (["resources", "guide"].includes(savedUi.farmSubTab)) uiState.farmSubTab = savedUi.farmSubTab;
@@ -310,7 +312,7 @@ function renderGallery() {
 function renderHiveSwitcher() {
   const pills = [
     ...HIVES.map((h) => ({ id: h.id, label: h.label })),
-    { id: "progression", label: "🌱 Новичкам (0 → Лейт)" },
+    { id: "progression", label: "🌱 Прогрессия и смена цвета" },
     { id: "helpers", label: "🤝 Хелпер-ульи (Альты)" },
     { id: "combos", label: "✨ Hive Combos (PTR)" }
   ];
@@ -342,7 +344,8 @@ function renderHiveView() {
     const subTabs = [
       { id: "roadmap", label: "🧭 План развития (Вещи, Квесты, Яйца)" },
       { id: "early", label: "🐝 Ульи 0–45 пчёл (до SSA)" },
-      { id: "midlate", label: "💎 Мид-гейм и Лейт (SSA → Diamond)" }
+      { id: "midlate", label: "💎 Мид-гейм и Лейт (SSA → Diamond)" },
+      { id: "switching", label: "🔄 Смена цвета (Blue → Red / White)" }
     ];
 
     const subPillsHtml = subTabs
@@ -471,6 +474,98 @@ function renderHiveView() {
           <div class="amulets-grid">${amuletsHtml}</div>
         </section>
       `;
+    } else if (uiState.progSubTab === "switching") {
+      const sw = HIVE_SWITCHING_GUIDE;
+      const activeRoute = sw.routes.find((r) => r.id === uiState.switchRouteId) || sw.routes[0];
+
+      const summaryTableRows = sw.summaryRows
+        .map(
+          (row) => `
+          <tr>
+            <td><strong>${escapeAttr(row.route)}</strong></td>
+            <td>${escapeAttr(row.minLvl)}</td>
+            <td><strong>${escapeAttr(row.budget)}</strong></td>
+            <td>${escapeAttr(row.req)}</td>
+          </tr>
+        `
+        )
+        .join("");
+
+      const routePillsHtml = sw.routes
+        .map(
+          (r) => `
+          <button type="button" class="switch-route-pill route-${escapeAttr(r.theme)} ${r.id === activeRoute.id ? "active" : ""}" data-switch-route="${escapeAttr(r.id)}">
+            ${escapeAttr(r.label)}
+          </button>
+        `
+        )
+        .join("");
+
+      const actionsHtml = (activeRoute.actions || [])
+        .map(
+          (a) => `
+          <button type="button" class="small-btn" data-sw-act-type="${escapeAttr(a.type)}" data-sw-act-target="${escapeAttr(a.target)}">
+            ${escapeAttr(a.label)}
+          </button>
+        `
+        )
+        .join("");
+
+      bodyHtml = `
+        <section class="hive-section">
+          <h3>🔄 Золотые правила и порядок смены цвета</h3>
+          <div class="hive-note" style="margin-top:0;margin-bottom:12px;">${sw.intro}</div>
+          <ul class="hive-list">${sw.goldenOrder.map((x) => `<li>${x}</li>`).join("")}</ul>
+        </section>
+
+        <section class="hive-section">
+          <h3>📊 Сравнение всех переходов</h3>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Маршрут</th>
+                  <th>Мин. уровень</th>
+                  <th>Бюджет мёда</th>
+                  <th>Ключевые требования</th>
+                </tr>
+              </thead>
+              <tbody>${summaryTableRows}</tbody>
+            </table>
+          </div>
+        </section>
+
+        <div class="theme-${escapeAttr(activeRoute.theme)}">
+          <div class="switch-route-pills">${routePillsHtml}</div>
+
+          <section class="hive-section">
+            <h3>${escapeAttr(activeRoute.title)}</h3>
+            <div class="hive-note" style="margin-top:0;margin-bottom:12px;">${activeRoute.summary}</div>
+
+            <div class="two-col-grid">
+              <div>
+                <h4 style="margin-top:0;padding-top:0;border-top:none;">✅ Что нужно подготовить</h4>
+                <ul class="hive-list">${activeRoute.requirements.map((x) => `<li>${x}</li>`).join("")}</ul>
+              </div>
+              <div>
+                <h4 style="margin-top:0;padding-top:0;border-top:none;">📋 Пошаговый переход</h4>
+                <ul class="hive-list">${activeRoute.steps.map((x) => `<li>${x}</li>`).join("")}</ul>
+              </div>
+            </div>
+
+            ${
+              activeRoute.tips?.length
+                ? `
+              <h4>💡 Важные советы</h4>
+              <ul class="hive-list">${activeRoute.tips.map((x) => `<li>${x}</li>`).join("")}</ul>
+            `
+                : ""
+            }
+
+            ${actionsHtml ? `<div class="guide-img-actions">${actionsHtml}</div>` : ""}
+          </section>
+        </div>
+      `;
     } else {
       bodyHtml = `
         <div class="hive-layout theme-blue">
@@ -527,6 +622,9 @@ function renderHiveView() {
               <ul class="hive-list">${p.lateGameBees.map((x) => `<li>${x}</li>`).join("")}</ul>
               <h4>Важные правила перехода</h4>
               <ul class="hive-list">${p.lateGameNotes.map((x) => `<li>${x}</li>`).join("")}</ul>
+              <div class="guide-img-actions">
+                <button type="button" class="small-btn" id="jumpToSwitchingBtn">🔄 Как перейти в Красный или Белый улей →</button>
+              </div>
             </section>
           </div>
         </div>
@@ -564,6 +662,60 @@ function renderHiveView() {
         window.scrollTo({ top: 0, behavior: "smooth" });
       });
     }
+
+    const swJumpBtn = document.getElementById("jumpToSwitchingBtn");
+    if (swJumpBtn) {
+      swJumpBtn.addEventListener("click", () => {
+        uiState.progSubTab = "switching";
+        saveUiState();
+        renderHiveView();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    }
+
+    hiveViewEl.querySelectorAll("button[data-switch-route]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        uiState.switchRouteId = btn.dataset.switchRoute;
+        saveUiState();
+        renderHiveView();
+      });
+    });
+
+    hiveViewEl.querySelectorAll("button[data-sw-act-type]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const type = btn.dataset.swActType;
+        const target = btn.dataset.swActTarget;
+        if (type === "hive") {
+          activeHiveId = target;
+          uiState.hiveId = target;
+          saveUiState();
+          renderHiveSwitcher();
+          renderHiveView();
+        } else if (type === "helper") {
+          activeHiveId = "helpers";
+          uiState.hiveId = "helpers";
+          uiState.helperHiveId = target;
+          saveUiState();
+          renderHiveSwitcher();
+          renderHiveView();
+        } else if (type === "challenge") {
+          activeChallengeId = target;
+          uiState.challengeId = target;
+          saveUiState();
+          switchMainTab("challenges");
+          renderChallengeSwitcher();
+          renderChallengeView();
+        } else if (type === "craft") {
+          craftState.subTab = "craft";
+          craftState.goalId = target;
+          saveCraftState();
+          switchMainTab("calc");
+          renderCalcSwitcher();
+          renderCraftTrackerUI();
+        }
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    });
     return;
   }
 

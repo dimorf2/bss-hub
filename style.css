@@ -2231,3 +2231,61 @@ body {
   margin: 0 auto;
   border-radius: 6px;
 }
+
+/* === Переключатель маршрутов смены цвета улья === */
+.switch-route-pills {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.switch-route-pill {
+  background: var(--bg);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  padding: 7px 13px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 0.86rem;
+  font-weight: 700;
+  transition: 0.15s;
+}
+
+.switch-route-pill:hover {
+  color: var(--text);
+  border-color: var(--text-muted);
+}
+
+.switch-route-pill.active.route-red {
+  background: rgba(239, 68, 68, 0.18);
+  border-color: var(--red);
+  color: #fca5a5;
+}
+
+.switch-route-pill.active.route-white {
+  background: rgba(226, 232, 240, 0.16);
+  border-color: var(--white-hive);
+  color: #fff;
+}
+
+.switch-route-pill.active.route-purple {
+  background: rgba(168, 85, 247, 0.2);
+  border-color: var(--purple);
+  color: #d8b4fe;
+}
+
+.switch-route-pill.active.route-blue {
+  background: rgba(59, 130, 246, 0.18);
+  border-color: var(--blue);
+  color: #93c5fd;
+}
+
+.theme-purple .hive-section h3,
+.theme-purple .hive-list li::before {
+  color: #c084fc;
+}
+
+.theme-purple .hive-note {
+  border-left-color: var(--purple);
+}

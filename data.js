@@ -641,6 +641,173 @@ const PROGRESSION_GUIDE = {
   ]
 };
 
+
+// === Гайд по смене цвета улья (Blue -> Red / White, Red <-> White, возврат в Blue) ===
+const HIVE_SWITCHING_GUIDE = {
+  intro: "Смена цвета улья — один из самых дорогих шагов в Bee Swarm Simulator. Главное правило: <strong>нафарми весь бюджет мёда, эндгейм-гир, уровень улья и биквипы ещё в текущем улье</strong> (обычно в Синем), и только потом начинай перестройку.",
+  goldenOrder: [
+    "<strong>1. Уровень улья (19–20+):</strong> качать пчёл в Синем в разы проще и дешевле — сначала подними уровень, пока стоишь на макросе.",
+    "<strong>2. Эндгейм-инструмент и маска:</strong> скрафти <strong>Dark Scythe + Demon Mask</strong> (для Красного) или <strong>Gummyballer + Gummy Mask + Gummy Boots</strong> (для Белого) ещё до перекрутки пчёл.",
+    "<strong>3. Сначала SSA, потом пчёлы:</strong> выбей рабочую 4/5–5/5 двойную пассивку (<strong>Scorching + Saw</strong> или <strong>Gummy + Saw</strong>) <strong>до</strong> замены улья — иначе можно слить весь мёд на роллы и застрять без рабочего улья.",
+    "<strong>4. Запас ресурсов и биквипов:</strong> заранее собери биквипы, <strong>Stingers</strong> (под Star Saw), <strong>Gumdrops</strong> (для Белого), фрукты/Star Treats на <strong>100% одарение</strong> и по возможности <strong>Fuzzy-альт</strong>.",
+    "<strong>5. Перекрутка, одарение и амулеты:</strong> только когда всё готово — меняй пчёл, сразу одаряй мификов, докручивай мутации и обновляй амулеты (Ant, Stick Bug, Shell, Cog, Moon)."
+  ],
+  summaryRows: [
+    {
+      route: "🔵 Синий → 🔴 Красный",
+      minLvl: "19–20 ур. (мин. 18)",
+      budget: "500T – 1 Qd+",
+      req: "Dark Scythe, Demon Mask, Scorching+Saw SSA (4/5+), 100% одарение, 1 000+ Stingers, красные биквипы",
+      note: "Оптимальный первый переход и лучший улей для RBC / Drives"
+    },
+    {
+      route: "🔵 Синий → ⚪ Белый",
+      minLvl: "Строго 20+ ур.",
+      budget: "1 – 2+ Qd",
+      req: "Gummyballer, Gummy Mask/Boots, Gummy+Saw SSA (4/5+), Digital 500 White Drives, много Gumdrops + Fuzzy-альт",
+      note: "Самый дорогой переход; часто выгоднее идти Blue → Red → White"
+    },
+    {
+      route: "🔴 Красный → ⚪ Белый",
+      minLvl: "20+ ур.",
+      budget: "500T – 1 Qd",
+      req: "Gummyballer, 500 White Drives на Digital, Gummy+Saw SSA, Smiley Stickers + Fuzzy-альт",
+      note: "Классический маршрут: диски на Digital набиваются в Красном (RBC)"
+    },
+    {
+      route: "⚪ Белый → 🔴 Красный",
+      minLvl: "20 ур.",
+      budget: "300T – 700T",
+      req: "Dark Scythe, Demon Mask, Scorching+Saw SSA, Poinsettias / Sweatband Red / Single Mittens",
+      note: "Дешёвый переход (Precise, Vector и Digital уже стоят и одарены)"
+    },
+    {
+      route: "🔴 / ⚪ → 🔵 Синий",
+      minLvl: "Любой (15–20+)",
+      budget: "10T – 50T+",
+      req: "Diamond Mask, соло Pop Star SSA (4/5+) на старт (Pop+Shower позже), Tide Popper желателен",
+      note: "Самый дешёвый откат ради АФК-макроса и дешёвой прокачки уровня"
+    }
+  ],
+  routes: [
+    {
+      id: "blue_to_red",
+      label: "🔵 → 🔴 Синий → Красный",
+      theme: "red",
+      title: "Переход: 🔵 Синий → 🔴 Красный улей",
+      summary: "Самый популярный эндгейм-переход. Красный улей фармит короткими мощными бустами (15–30 мин), лучше всех закрывает Robo Bear Challenge (25 раунд и фарм Drives на Digital Bee), Stick Bug и паф-раны, но почти не приносит мёд с обычного АФК-макроса.",
+      requirements: [
+        "<strong>Уровень улья:</strong> <strong>19–20 ур.</strong> (на 18-м переходить можно только при большом запасе мёда и Dark Scythe, но на 20-м всё намного комфортнее).",
+        "<strong>Бюджет мёда:</strong> <strong>500T – 1 Qd+</strong> (на двойную пассивку SSA, перекрутку в Spicy/Precise/Vector, билеты/клубнику на одарение и мутации). Если рабочий SSA и запас клубники/Star Treats уже есть — можно стартовать от ~300–500T.",
+        "<strong>Обязательный гир:</strong> <strong>Dark Scythe</strong> (без него красный не раскрывается) и <strong>Demon Mask</strong>. Очень желателен <strong>Heat-Treated Planter</strong> под нектары.",
+        "<strong>SSA:</strong> двойная пассивка <strong>Scorching Star + Star Saw</strong> минимум <strong>4/5</strong> (Red Pollen, Crit Chance, Instant Conversion, BAR / Pollen). Соло Scorching без Star Saw быстро упирается в переполнение рюкзака.",
+        "<strong>100% одарённый улей:</strong> в отличие от Синего, <strong>неодарённые Spicy, Precise и Vector почти не работают</strong> — заранее копи Strawberries, Sunflower Seeds, Star Treats или мёд на билеты.",
+        "<strong>Расходники и биквипы:</strong> запас <strong>Stingers (1 000+)</strong> под Star Saw, <strong>Loaded Dice / Super Smoothies / Red Extracts</strong>, а также биквипы (<strong>Poinsettias, Sweatband Red, Single Mittens, Toy Drum, Paper Angel</strong>). Для топ-бустов желателен <strong>Фуззи-альт для Красных</strong>."
+      ],
+      steps: [
+        "<strong>Шаг 1 (ещё в Синем):</strong> докачай улей до 20-го уровня, скрафти <strong>Dark Scythe</strong> и <strong>Demon Mask</strong>, собери красные биквипы и запас Stingers/фруктов.",
+        "<strong>Шаг 2 (SSA):</strong> не ломая Синий улей, выбей <strong>Scorching Star + Star Saw</strong> (4/5–5/5) и сохрани его только тогда, когда готов к перестройке.",
+        "<strong>Шаг 3 (Замена пчёл):</strong> перекрути Buoyant/Tadpole/синих пчёл в состав Красного улья (ориентир: ~10–12 Precise, ~8–10 Spicy, ~7–9 Vector + саппорты и Digital Bee).",
+        "<strong>Шаг 4 (Одарение и мутации):</strong> сразу одари весь улей (приоритет: <strong>Precise → Spicy → Vector</strong>), затем выбей мутации — <strong>Attack %</strong> на Precise/Spicy/Vector и <strong>BAR</strong> на Digital/Bear/Carpenter/Tabby.",
+        "<strong>Шаг 5 (Амулеты и Drives):</strong> обнови Ant, Stick Bug, Cog, Moon и King Beetle под Red, после чего фарми <strong>500 Red + 500 White Drives</strong> на Digital Bee через RBC."
+      ],
+      tips: [
+        "Не продавай и не удаляй синие биквипы (Pinecones, Elf Caps и др.) — они пригодятся, если решишь вернуться в Синий или качать альт.",
+        "Если в красном улье у тебя ещё нет Digital Bee или мало Drives — начни именно с RBC, Красный закрывает его быстрее всех."
+      ],
+      actions: [
+        { type: "hive", target: "red", label: "🔴 Билд Красного улья" },
+        { type: "helper", target: "fuzzy_red", label: "🤝 Фуззи-альт для Красных" },
+        { type: "craft", target: "dark_scythe", label: "🛠️ Трекер: Dark Scythe" }
+      ]
+    },
+    {
+      id: "blue_to_white",
+      label: "🔵 → ⚪ Синий → Белый",
+      theme: "white",
+      title: "Переход: 🔵 Синий → ⚪ Белый улей",
+      summary: "Самый дорогой и требовательный переход в игре. Белый улей выдаёт рекордные бусты по триллионам и квадриллионам, но критически зависит от <strong>Gummyballer</strong>, <strong>500 White Drives на Digital Bee</strong>, запаса <strong>Gumdrops/Stingers</strong>, биквипов на марки и <strong>Фуззи-альта / пати</strong>.",
+      requirements: [
+        "<strong>Уровень улья:</strong> строго <strong>20+ уровень</strong> (в идеале 20–21).",
+        "<strong>Бюджет мёда:</strong> <strong>1 – 2+ Qd</strong> (4/5–5/5 <strong>Gummy Star + Star Saw</strong> SSA, перекрут в Vector/Precise/Carpenter, полное одарение и мутации).",
+        "<strong>Обязательный гир:</strong> <strong>Gummyballer</strong>, <strong>Gummy Mask</strong>, <strong>Gummy Boots</strong>. Очень желателен <strong>Petal Planter</strong>.",
+        "<strong>Digital Bee (КРИТИЧНО):</strong> минимум <strong>500 White Drives</strong> (и желательно прокачанные Glitched Drives). Без прокачанного Digital Белый теряет огромную долю фарма.",
+        "<strong>Лайфхак с маршрутом:</strong> набивать 500 White Drives в Синем очень тяжело — поэтому большинство игроков делают промежуточный переход <strong>Blue → Red</strong> (фармят диски в RBC) и уже потом переходят <strong>Red → White</strong>.",
+        "<strong>Поддержка и расходники:</strong> огромный запас <strong>Gumdrops</strong> (Gummy Star жжёт тысячи за буст), <strong>Stingers</strong> (Star Saw), <strong>Smiley Stickers / Sweatband (White Gather 25+) / Honey Wreath / Candy Ring</strong> и обязательно <strong>Фуззи-альт для Белой</strong> + друзья с Jelly Beans."
+      ],
+      steps: [
+        "<strong>Шаг 1 (Гир и Drives):</strong> скрафти <strong>Gummyballer</strong>, <strong>Gummy Mask</strong> и <strong>Gummy Boots</strong>, докачай улей до 20 ур. и добей <strong>500 White Drives</strong> на Digital Bee.",
+        "<strong>Шаг 2 (Подготовка):</strong> накопи 1–2+ Qd мёда, подготовь запас Gumdrops, Stingers, биквипы на марки (Smiley Stickers и др.) и прокачай <strong>Фуззи-альт для Белой</strong>.",
+        "<strong>Шаг 3 (SSA):</strong> выбей двойную пассивку <strong>Gummy Star + Star Saw</strong> (4/5–5/5: White Pollen, Goo, Crit Chance, BAR, Pollen / Convert Rate).",
+        "<strong>Шаг 4 (Перекрутка и 100% одарение):</strong> собери состав Белого улья (~16–18 Vector, ~9–11 Precise, ~4–6 Carpenter + саппорты и Digital) и <strong>одари абсолютно всех пчёл</strong>.",
+        "<strong>Шаг 5 (Амулеты и мутации):</strong> обнови Shell (White Pollen + Goo), Ant, Stick Bug, Cog и Moon под Белый, расставь биквипы на марки и докрути мутации (Gather % / Attack % / BAR)."
+      ],
+      tips: [
+        "Если у тебя нет Фуззи-альта, 500 White Drives или Gummyballer — <strong>не переходи в Белый</strong>: на этом этапе даже Синий с макросом будет обгонять его по мёду.",
+        "Перед каждым бустом в Белом обязательно договаривайся с альтом/друзьями на опыление поля и Jelly Beans — в соло Белый теряет большую часть потенциала."
+      ],
+      actions: [
+        { type: "hive", target: "white", label: "⚪ Билд Белого улья" },
+        { type: "helper", target: "fuzzy_white", label: "🤝 Фуззи-альт для Белой" },
+        { type: "craft", target: "gummyballer", label: "🛠️ Трекер: Gummyballer" }
+      ]
+    },
+    {
+      id: "red_white",
+      label: "🔴 ↔ ⚪ Красный ↔ Белый",
+      theme: "purple",
+      title: "Переход между 🔴 Красным и ⚪ Белым ульями",
+      summary: "Самый логичный и выгодный переход в глубоком лейт-гейме: у Красного и Белого много общих одарённых пчёл (<strong>Precise Bee</strong>, <strong>Vector Bee</strong>, <strong>Digital Bee</strong>, ивентовые и саппорты), общий 20-й уровень и уже налаженный фарм Stingers/нектаров.",
+      requirements: [
+        "<strong>Красный → Белый (классика):</strong> закрытый 25-й раунд RBC и <strong>500 White Drives</strong> на Digital Bee, готовый <strong>Gummyballer</strong>, <strong>500T – 1 Qd мёда</strong> на SSA (<strong>Gummy + Saw</strong>) и замену Spicy → Vector/Carpenter, белые биквипы (Smiley Stickers, Sweatband White) + <strong>Фуззи-альт для Белой</strong>.",
+        "<strong>Белый → Красный:</strong> готовый <strong>Dark Scythe</strong> и <strong>Demon Mask</strong>, <strong>300T – 700T мёда</strong> на SSA (<strong>Scorching + Saw</strong>) и замену части Vector/Carpenter → Spicy Bee, красные биквипы (Poinsettias, Sweatband Red, Single Mittens) + желательно 500 Red Drives на Digital."
+      ],
+      steps: [
+        "<strong>Шаг 1 (Не трогай общих мификов):</strong> оставь всех одарённых <strong>Precise Bee</strong>, <strong>Vector Bee</strong> (сколько нужно новому билду), <strong>Digital Bee</strong> и общих саппортов — меняй только различающиеся слоты (Spicy ↔ Vector/Carpenter).",
+        "<strong>Шаг 2 (SSA):</strong> сначала выбей нужную 4/5–5/5 двойную пассивку (Gummy+Saw или Scorching+Saw), и только затем трать остаток мёда на замену пчёл и одарение новых слотов.",
+        "<strong>Шаг 3 (Амулеты и биквипы):</strong> переролли Ant, Stick Bug, Cog и Shell под новый цвет и поменяй набор биквипов (марки/White Gather ↔ Red Pollen/Flame)."
+      ],
+      tips: [
+        "<strong>Золотой маршрут эндгейма:</strong> 🔵 Синий (до 20 ур. и 1 Qd) → 🔴 Красный (фарм 500 Red + 500 White Drives в RBC и копим на Gummyballer) → ⚪ Белый (рекордные бусты).",
+        "Переход <strong>White → Red</strong> часто делают, если хочется более комфортной соло-игры, меньше зависеть от Gumdrops и быстрее фармить RBC / пафшрумы."
+      ],
+      actions: [
+        { type: "hive", target: "red", label: "🔴 Билд Красного улья" },
+        { type: "hive", target: "white", label: "⚪ Билд Белого улья" },
+        { type: "challenge", target: "rbc", label: "🤖 Гайд по RBC (Drives)" }
+      ]
+    },
+    {
+      id: "to_blue",
+      label: "🔴 / ⚪ → 🔵 Возврат в Синий",
+      theme: "blue",
+      title: "Возврат в 🔵 Синий улей (из Красного / Белого)",
+      summary: "Имеет смысл, если ты перешёл в Красный или Белый слишком рано (16–18 ур., без эндгейм-инструмента или без 100% одарения), хочешь дёшево докачать улей до 20–21 уровня на макросе или просто отдохнуть от постоянных бустов и траты Stingers/Gumdrops.",
+      requirements: [
+        "<strong>Бюджет мёда:</strong> всего <strong>10T – 50T+</strong> (самый дешёвый переход в игре).",
+        "<strong>Обязательный гир:</strong> <strong>Diamond Mask</strong> (Tide Popper желателен, но Синий спокойно фармит и с Petal Wand / Bubble Wand, пока ты копишь ресурсы).",
+        "<strong>SSA:</strong> для старта хватает даже <strong>соло Pop Star</strong> (4/5–5/5: Blue Pollen, Convert Rate, Bee Ability Rate, Crit Chance, Pollen) — двойную пассивку <strong>Pop + Star Shower</strong> докрутишь уже с синего фарма.",
+        "<strong>Одарение:</strong> Синий начинает стабильно приносить мёд сразу даже с частично неодарёнными Buoyant и Tadpole — одаришь их черникой с макроса на Pine Tree."
+      ],
+      steps: [
+        "<strong>Шаг 1 (SSA):</strong> выбей хороший соло <strong>Pop Star</strong> (или сразу <strong>Pop + Shower</strong>, если есть 100T+ запаса).",
+        "<strong>Шаг 2 (Пчёлы):</strong> замени Spicy/Precise/Vector на <strong>17–19 Buoyant Bee</strong> и <strong>8–10 Tadpole Bee</strong> + синие саппорты (оставив 1 Fuzzy, 4 Music, базовые одарённые и ивентовых).",
+        "<strong>Шаг 3 (Биквипы и мутации):</strong> поставь синие биквипы (2 Pinecones, 2 Elf Caps, Candy Ring, Snow Tiara, Camphor Lip Balm) и не забудь про <strong>% Convert Amount</strong> на Diamond Bee и <strong>BAR</strong> на Bear Bee.",
+        "<strong>Шаг 4 (Макрос и альт):</strong> поставь нектары (Comforting + Motivating + Satisfying) и при наличии подключи <strong>Тапко-альт</strong>."
+      ],
+      tips: [
+        "Если ты ушёл в Красный/Белый на 16–17 уровне и застрял без мёда — откат в Синий почти всегда окупается за несколько дней макроса и экономит недели гринда.",
+        "При возврате в Синий проверь, чтобы на <strong>Diamond Bee</strong> стояли все биквипы на конверт и процентная мутация Convert Amount."
+      ],
+      actions: [
+        { type: "hive", target: "blue", label: "🔵 Билд Синего улья" },
+        { type: "helper", target: "tadpole_alt", label: "🐸 Тапко-альт (Tadpole Alt)" },
+        { type: "craft", target: "tide_popper", label: "🛠️ Трекер: Tide Popper" }
+      ]
+    }
+  ]
+};
+
 // === Хелпер-ульи (Альты и саппорт-аккаунты) ===
 const HELPER_HIVES = [
   {
