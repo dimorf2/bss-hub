@@ -2,6 +2,7 @@ const quickLinksEl = document.getElementById("quickLinks");
 const filtersEl = document.getElementById("categoryFilters");
 const galleryEl = document.getElementById("galleryGrid");
 const memosEl = document.getElementById("memosGrid");
+const newsViewEl = document.getElementById("newsView");
 const searchInput = document.getElementById("searchInput");
 
 const hiveSwitcherEl = document.getElementById("hiveSwitcher");
@@ -88,7 +89,7 @@ function parseNonNegativeBigInt(raw) {
 
 // Состояние интерфейса (вкладка, выбранный улей, буст, челлендж и параметры Bee Bond)
 const UI_STATE_KEY = "bss_hub_ui_v1";
-const VALID_TABS = new Set(["gallery", "hives", "boost", "challenges", "farm", "calc", "memos"]);
+const VALID_TABS = new Set(["gallery", "hives", "boost", "challenges", "farm", "calc", "memos", "news"]);
 const VALID_HIVES = new Set([...HIVES.map((h) => h.id), "progression", "helpers", "combos"]);
 const VALID_HELPER_HIVES = new Set(HELPER_HIVES.map((h) => h.id));
 const VALID_BOOSTS = new Set(BOOST_ROTATIONS.map((b) => b.id));
@@ -103,6 +104,8 @@ let uiState = {
   boostId: "blue",
   challengeId: "rbc",
   farmSubTab: "resources",
+  newsLang: "ru",
+  newsSource: "all",
   bond: {
     from: 19,
     to: 20,
@@ -126,6 +129,8 @@ try {
     if (VALID_BOOSTS.has(savedUi.boostId)) uiState.boostId = savedUi.boostId;
     if (VALID_CHALLENGES.has(savedUi.challengeId)) uiState.challengeId = savedUi.challengeId;
     if (["resources", "guide"].includes(savedUi.farmSubTab)) uiState.farmSubTab = savedUi.farmSubTab;
+    if (["ru", "orig"].includes(savedUi.newsLang)) uiState.newsLang = savedUi.newsLang;
+    if (["all", "discord", "roblox", "wiki"].includes(savedUi.newsSource)) uiState.newsSource = savedUi.newsSource;
     if (isPlainObject(savedUi.bond)) {
       const b = savedUi.bond;
       uiState.bond = {
@@ -228,6 +233,8 @@ function ensureTabRendered(tabId) {
     renderCraftTrackerUI();
   } else if (tabId === "memos") {
     renderMemos();
+  } else if (tabId === "news") {
+    initNewsTab();
   }
 }
 
@@ -2804,6 +2811,426 @@ function renderMemos() {
     </article>
   `
   ).join("");
+}
+
+
+// 9.5. Вкладка «Новости Onett» (Netlify Function + автоперевод + офлайн-кэш)
+const NEWS_CACHE_KEY = "bss_hub_news_cache_v1";
+const NEWS_CLIENT_TTL_MS = 15 * 60 * 1000;
+
+let newsData = null;
+let newsLoading = false;
+let newsError = null;
+let newsShowDiscordSetup = false;
+let newsDescExpanded = false;
+
+try {
+  const cachedNews = JSON.parse(localStorage.getItem(NEWS_CACHE_KEY) || "null");
+  if (isPlainObject(cachedNews) && cachedNews.fetchedAt) {
+    newsData = cachedNews;
+  }
+} catch (_) {}
+
+function safeExternalUrl(url) {
+  const str = String(url || "").trim();
+  return /^https:\/\//i.test(str) ? str : "";
+}
+
+function formatNewsDate(iso) {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return String(iso);
+  return d.toLocaleString("ru-RU", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit"
+  });
+}
+
+function formatRelativeTime(iso) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const diffSec = Math.max(0, Math.floor((Date.now() - d.getTime()) / 1000));
+  if (diffSec < 60) return "только что";
+  const mins = Math.floor(diffSec / 60);
+  if (mins < 60) return `${mins} мин. назад`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours} ч. назад`;
+  const days = Math.floor(hours / 24);
+  return `${days} дн. назад`;
+}
+
+function formatCompactInt(n) {
+  const num = Number(n) || 0;
+  if (num >= 1e9) return (num / 1e9).toFixed(2) + "B";
+  if (num >= 1e6) return (num / 1e6).toFixed(1) + "M";
+  if (num >= 1e3) return num.toLocaleString("ru-RU");
+  return String(num);
+}
+
+function copyTextToClipboard(text, btn) {
+  const done = () => {
+    const prev = btn.textContent;
+    btn.textContent = "✅ Скопировано";
+    btn.disabled = true;
+    setTimeout(() => {
+      btn.textContent = prev;
+      btn.disabled = false;
+    }, 1500);
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(done).catch(() => {
+      fallbackCopy(text, done);
+    });
+  } else {
+    fallbackCopy(text, done);
+  }
+}
+
+function fallbackCopy(text, onDone) {
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    document.body.removeChild(ta);
+    if (onDone) onDone();
+  } catch (_) {}
+}
+
+async function fetchLiveNews(force = false) {
+  if (newsLoading) return;
+  newsLoading = true;
+  newsError = null;
+  renderNewsView();
+
+  try {
+    const endpoint = force ? "/.netlify/functions/news?force=1" : "/.netlify/functions/news";
+    const res = await fetch(endpoint, { cache: force ? "no-store" : "default" });
+    const contentType = res.headers.get("content-type") || "";
+    if (!res.ok || !contentType.includes("application/json")) {
+      throw new Error(
+        window.location.protocol === "file:"
+          ? "Локальный файл: автообновление заработает после заливки на Netlify."
+          : `Серверная функция недоступна (HTTP ${res.status}). Проверь, что папка netlify/ и netlify.toml загружены в репозиторий.`
+      );
+    }
+    const payload = await res.json();
+    if (!isPlainObject(payload) || !payload.fetchedAt) {
+      throw new Error("Получен некорректный ответ от функции новостей.");
+    }
+    newsData = payload;
+    try {
+      localStorage.setItem(NEWS_CACHE_KEY, JSON.stringify(payload));
+    } catch (_) {}
+  } catch (err) {
+    newsError =
+      window.location.protocol === "file:"
+        ? "Сайт открыт локально с диска — живой сбор новостей и автоперевод автоматически заработают сразу после публикации на Netlify."
+        : (err && err.message) || "Не удалось загрузить свежие новости.";
+  } finally {
+    newsLoading = false;
+    renderNewsView();
+  }
+}
+
+function initNewsTab() {
+  renderNewsView();
+  const isStale =
+    !newsData ||
+    !newsData.fetchedAt ||
+    Date.now() - new Date(newsData.fetchedAt).getTime() > NEWS_CLIENT_TTL_MS;
+  if (isStale && !newsLoading) {
+    fetchLiveNews(false);
+  }
+}
+
+function renderNewsView() {
+  if (!newsViewEl) return;
+
+  const isRu = uiState.newsLang === "ru";
+  const allItems = (newsData && Array.isArray(newsData.items)) ? newsData.items : [];
+  const allCodes = (newsData && Array.isArray(newsData.codes)) ? newsData.codes : [];
+  const roblox = (newsData && newsData.roblox) || null;
+  const src = (newsData && newsData.sources) || {};
+
+  const countBySource = (id) =>
+    id === "all" ? allItems.length : allItems.filter((it) => it.source === id).length;
+
+  const sourcePills = [
+    { id: "all", label: `📰 Все (${countBySource("all")})` },
+    { id: "discord", label: `💬 Discord Onett (${countBySource("discord")})` },
+    { id: "roblox", label: `🎮 Roblox (${countBySource("roblox")})` },
+    { id: "wiki", label: `📖 BSS Wiki (${countBySource("wiki")})` }
+  ];
+
+  const pillsHtml = sourcePills
+    .map(
+      (p) => `
+      <button type="button" class="filter-btn ${p.id === uiState.newsSource ? "active" : ""}" data-news-src="${p.id}">
+        ${p.label}
+      </button>
+    `
+    )
+    .join("");
+
+  const badgeFor = (key, label) => {
+    const info = src[key];
+    if (!info) return `<span class="news-src-badge">${label}: ожидание</span>`;
+    if (info.status === "ok") return `<span class="news-src-badge ok">🟢 ${label}</span>`;
+    if (info.status === "not_configured") return `<span class="news-src-badge warn">⚙️ ${label}: не подключён</span>`;
+    return `<span class="news-src-badge err">⚠️ ${label}: ошибка</span>`;
+  };
+
+  const discordNeedsSetup = !src.discord || src.discord.status !== "ok";
+
+  const discordSetupHtml = newsShowDiscordSetup
+    ? `
+      <section class="news-setup-box">
+        <h3>⚙️ Как подключить прямые анонсы Onett из Discord (за 3 минуты)</h3>
+        <ul class="hive-list">
+          <li><strong>Шаг 1:</strong> Создай свой пустой приватный сервер в Discord и текстовый канал (например, <code>#onett-news</code>).</li>
+          <li><strong>Шаг 2:</strong> В официальном сервере Bee Swarm Simulator открой канал анонсов → нажми <strong>«Подписаться» (Follow)</strong> и выбери свой канал <code>#onett-news</code>. Теперь все посты Onett будут автоматически дублироваться туда.</li>
+          <li><strong>Шаг 3:</strong> На сайте <strong>discord.com/developers/applications</strong> создай приложение → вкладка <strong>Bot</strong> → скопируй токен и включи <strong>Message Content Intent</strong>. В <strong>OAuth2 → URL Generator</strong> выбери <code>bot</code> с правами <em>View Channels</em> и <em>Read Message History</em> и пригласи бота на свой сервер.</li>
+          <li><strong>Шаг 4:</strong> В панели <strong>Netlify → Site configuration → Environment variables</strong> добавь переменные <code>DISCORD_BOT_TOKEN</code> (токен бота) и <code>DISCORD_CHANNEL_ID</code> (ID твоего канала — можно несколько через запятую) → нажми <strong>Trigger deploy</strong>.</li>
+        </ul>
+      </section>
+    `
+    : "";
+
+  const errorBannerHtml = newsError
+    ? `
+      <div class="hive-note" style="margin-top:0;margin-bottom:16px;border-left-color:var(--accent);">
+        <strong>Инфо:</strong> ${escapeAttr(newsError)}
+        ${newsData ? "<br>Ниже показана последняя сохранённая копия из кэша браузера." : ""}
+      </div>
+    `
+    : "";
+
+  let robloxHtml = "";
+  if (roblox && (uiState.newsSource === "all" || uiState.newsSource === "roblox")) {
+    const descText = isRu && roblox.descriptionRu ? roblox.descriptionRu : roblox.description || "";
+    const shortDesc = descText.length > 360 && !newsDescExpanded ? descText.slice(0, 360).trim() + "…" : descText;
+    const rUrl = safeExternalUrl(roblox.url);
+
+    robloxHtml = `
+      <section class="hive-section" style="margin-bottom:18px;">
+        <h3>🎮 Статус Bee Swarm Simulator в Roblox</h3>
+        <div class="news-roblox-stats">
+          <div class="news-stat-box">
+            <div class="news-stat-label">Последнее обновление Onett</div>
+            <div class="news-stat-value">${escapeAttr(formatNewsDate(roblox.updated))}</div>
+            <div class="news-stat-sub">${escapeAttr(formatRelativeTime(roblox.updated))}</div>
+          </div>
+          <div class="news-stat-box">
+            <div class="news-stat-label">Онлайн сейчас</div>
+            <div class="news-stat-value">${escapeAttr(formatCompactInt(roblox.playing))}</div>
+            <div class="news-stat-sub">игроков в BSS</div>
+          </div>
+          <div class="news-stat-box">
+            <div class="news-stat-label">Всего визитов</div>
+            <div class="news-stat-value">${escapeAttr(formatCompactInt(roblox.visits))}</div>
+            <div class="news-stat-sub">избранное: ${escapeAttr(formatCompactInt(roblox.favoritedCount))}</div>
+          </div>
+        </div>
+        ${
+          shortDesc
+            ? `
+          <div class="news-post-body" style="background:var(--bg);border:1px solid var(--border);border-radius:9px;padding:12px 14px;">${escapeAttr(shortDesc)}</div>
+        `
+            : ""
+        }
+        <div class="guide-img-actions">
+          ${
+            descText.length > 360
+              ? `<button type="button" class="small-btn" id="newsToggleDescBtn">${newsDescExpanded ? "Свернуть описание" : "Показать всё описание"}</button>`
+              : ""
+          }
+          ${
+            rUrl
+              ? `<a href="${escapeAttr(rUrl)}" target="_blank" rel="noopener noreferrer" class="small-btn" style="text-decoration:none;">Открыть игру в Roblox ↗</a>`
+              : ""
+          }
+        </div>
+      </section>
+    `;
+  }
+
+  let codesHtml = "";
+  if (allCodes.length && (uiState.newsSource === "all" || uiState.newsSource === "wiki")) {
+    const codeCards = allCodes
+      .map((c) => {
+        const reward = isRu && c.rewardRu ? c.rewardRu : c.reward;
+        return `
+          <div class="news-code-card">
+            <div class="news-code-top">
+              <span class="news-code-val">${escapeAttr(c.code)}</span>
+              <button type="button" class="small-btn" data-copy-code="${escapeAttr(c.code)}">📋 Копировать</button>
+            </div>
+            <div class="news-code-reward">${escapeAttr(reward)}</div>
+          </div>
+        `;
+      })
+      .join("");
+
+    codesHtml = `
+      <section class="hive-section" style="margin-bottom:18px;">
+        <h3>🎁 Активные промокоды (${allCodes.length})</h3>
+        <div class="news-codes-grid">${codeCards}</div>
+      </section>
+    `;
+  }
+
+  const filteredItems =
+    uiState.newsSource === "all"
+      ? allItems
+      : allItems.filter((it) => it.source === uiState.newsSource);
+
+  let feedHtml = "";
+  if (newsLoading && !newsData) {
+    feedHtml = `<div class="news-loading">⏳ Загружаем свежую инфу от Onett (Roblox, BSS Wiki, Discord) и переводим на русский…</div>`;
+  } else if (!filteredItems.length) {
+    const emptyMsg =
+      uiState.newsSource === "discord" && discordNeedsSetup
+        ? "Discord-канал ещё не подключён — нажми «⚙️ Настройка Discord» выше, чтобы получать прямые анонсы Onett сюда."
+        : "Пока нет записей для выбранного источника. Нажми «🔄 Обновить» или открой источники напрямую ниже.";
+    feedHtml = `
+      <div class="news-loading">
+        <p>${emptyMsg}</p>
+        <div class="guide-img-actions" style="justify-content:center;margin-top:14px;">
+          <a href="https://www.roblox.com/games/1537690962/Bee-Swarm-Simulator" target="_blank" rel="noopener noreferrer" class="small-btn" style="text-decoration:none;">🎮 Roblox BSS ↗</a>
+          <a href="https://bee-swarm-simulator.fandom.com/wiki/Update_History" target="_blank" rel="noopener noreferrer" class="small-btn" style="text-decoration:none;">📖 Патчи на Wiki ↗</a>
+          <a href="https://bee-swarm-simulator.fandom.com/wiki/Codes" target="_blank" rel="noopener noreferrer" class="small-btn" style="text-decoration:none;">🎁 Коды на Wiki ↗</a>
+        </div>
+      </div>
+    `;
+  } else {
+    feedHtml = `
+      <div class="news-feed">
+        ${filteredItems
+          .map((item) => {
+            const title = isRu && item.titleRu ? item.titleRu : item.title;
+            const text = isRu && item.textRu ? item.textRu : item.text;
+            const tagCls =
+              item.source === "discord"
+                ? "news-tag-discord"
+                : item.source === "roblox"
+                  ? "news-tag-roblox"
+                  : "news-tag-wiki";
+            const dateStr = item.date
+              ? `${formatNewsDate(item.date)} (${formatRelativeTime(item.date)})`
+              : item.dateLabel || "";
+            const extUrl = safeExternalUrl(item.url);
+
+            return `
+              <article class="news-post">
+                <div class="news-post-head">
+                  <div class="news-post-meta">
+                    <span class="news-tag ${tagCls}">${escapeAttr(item.sourceLabel)}</span>
+                    ${item.author ? `<span>${escapeAttr(item.author)}</span>` : ""}
+                  </div>
+                  ${dateStr ? `<span class="news-post-meta">${escapeAttr(dateStr)}</span>` : ""}
+                </div>
+                <div class="news-post-title">${escapeAttr(title)}</div>
+                <div class="news-post-body">${escapeAttr(text)}</div>
+                ${
+                  extUrl
+                    ? `
+                  <div class="news-post-foot">
+                    <span class="news-post-meta">${isRu && item.textRu && item.textRu !== item.text ? "🌐 Автоперевод на русский" : "Оригинал"}</span>
+                    <a href="${escapeAttr(extUrl)}" target="_blank" rel="noopener noreferrer" class="small-btn" style="text-decoration:none;">Открыть источник ↗</a>
+                  </div>
+                `
+                    : ""
+                }
+              </article>
+            `;
+          })
+          .join("")}
+      </div>
+    `;
+  }
+
+  const updatedLabel =
+    newsData && newsData.fetchedAt
+      ? `Обновлено: ${formatNewsDate(newsData.fetchedAt)} (${formatRelativeTime(newsData.fetchedAt)})`
+      : "Ещё не загружено";
+
+  newsViewEl.innerHTML = `
+    <div class="news-topbar">
+      <div class="filters">${pillsHtml}</div>
+      <div class="news-controls-right">
+        <div class="news-lang-group" role="group" aria-label="Язык новостей">
+          <button type="button" class="news-lang-btn ${isRu ? "active" : ""}" data-news-lang="ru">🇷🇺 Русский</button>
+          <button type="button" class="news-lang-btn ${!isRu ? "active" : ""}" data-news-lang="orig">🇬🇧 Оригинал</button>
+        </div>
+        <button type="button" class="small-btn" id="newsToggleDiscordSetupBtn">⚙️ ${newsShowDiscordSetup ? "Скрыть гайд Discord" : "Настройка Discord"}</button>
+        <button type="button" class="small-btn" id="newsRefreshBtn" ${newsLoading ? "disabled" : ""}>${newsLoading ? "⏳ Обновление…" : "🔄 Обновить"}</button>
+      </div>
+    </div>
+
+    <div class="news-status-bar">
+      ${badgeFor("roblox", "Roblox API")}
+      ${badgeFor("wiki", "BSS Wiki")}
+      ${badgeFor("discord", "Discord Onett")}
+      <span class="news-updated-meta">${escapeAttr(updatedLabel)}</span>
+    </div>
+
+    ${discordSetupHtml}
+    ${errorBannerHtml}
+    ${robloxHtml}
+    ${codesHtml}
+    ${feedHtml}
+  `;
+
+  newsViewEl.querySelectorAll("button[data-news-src]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      uiState.newsSource = btn.dataset.newsSrc;
+      saveUiState();
+      renderNewsView();
+    });
+  });
+
+  newsViewEl.querySelectorAll("button[data-news-lang]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      uiState.newsLang = btn.dataset.newsLang;
+      saveUiState();
+      renderNewsView();
+    });
+  });
+
+  const refreshBtn = document.getElementById("newsRefreshBtn");
+  if (refreshBtn) {
+    refreshBtn.addEventListener("click", () => fetchLiveNews(true));
+  }
+
+  const setupBtn = document.getElementById("newsToggleDiscordSetupBtn");
+  if (setupBtn) {
+    setupBtn.addEventListener("click", () => {
+      newsShowDiscordSetup = !newsShowDiscordSetup;
+      renderNewsView();
+    });
+  }
+
+  const descBtn = document.getElementById("newsToggleDescBtn");
+  if (descBtn) {
+    descBtn.addEventListener("click", () => {
+      newsDescExpanded = !newsDescExpanded;
+      renderNewsView();
+    });
+  }
+
+  newsViewEl.querySelectorAll("button[data-copy-code]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      copyTextToClipboard(btn.dataset.copyCode, btn);
+    });
+  });
 }
 
 // 10. Лайтбокс: зум и перетаскивание
