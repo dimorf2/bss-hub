@@ -2,8 +2,6 @@
 // Источники:
 // 1. Roblox Games API (дата последнего патча, онлайн, описание игры от Onett)
 // 2. BSS Wiki (Fandom MediaWiki API — активные промокоды, история патчей, новости)
-// 3. Discord API (опционально: пересланные анонсы из официального Discord BSS
-//    через переменные окружения DISCORD_BOT_TOKEN и DISCORD_CHANNEL_ID в Netlify)
 
 const BSS_PLACE_ID = "1537690962";
 const BSS_UNIVERSE_ID = "601130232";
@@ -483,104 +481,6 @@ async function fetchWikiSource() {
   };
 }
 
-// --- Источник 3: Discord (зеркало официального канала анонсов Onett) ---
-function cleanDiscordText(text) {
-  let s = String(text || "");
-  s = s.replace(/<t:(\d+)(?::[tTdDfFR])?>/g, (_, sec) => {
-    const d = new Date(Number(sec) * 1000);
-    if (Number.isNaN(d.getTime())) return "";
-    return d.toISOString().slice(0, 16).replace("T", " ") + " UTC";
-  });
-  s = s.replace(/<a?:([a-zA-Z0-9_]+):\d+>/g, ":$1:");
-  s = s.replace(/<@&\d+>/g, "@everyone");
-  s = s.replace(/<@!?\d+>/g, "@user");
-  s = s.replace(/<#\d+>/g, "#channel");
-  s = s.replace(/\*\*(.*?)\*\*/g, "$1");
-  s = s.replace(/__(.*?)__/g, "$1");
-  return s.trim();
-}
-
-async function fetchDiscordSource() {
-  const token = (process.env.DISCORD_BOT_TOKEN || "").trim();
-  const rawChannels = (process.env.DISCORD_CHANNEL_ID || "").trim();
-
-  if (!token || !rawChannels) {
-    return { status: "not_configured", items: [], error: null };
-  }
-
-  const channelIds = rawChannels
-    .split(",")
-    .map((x) => x.trim())
-    .filter((x) => /^\d{15,22}$/.test(x))
-    .slice(0, 3);
-
-  if (!channelIds.length) {
-    return {
-      status: "error",
-      items: [],
-      error: "Некорректный DISCORD_CHANNEL_ID (нужен числовой ID канала)"
-    };
-  }
-
-  const guildId = (process.env.DISCORD_GUILD_ID || "").trim();
-  const collected = [];
-
-  for (const chId of channelIds) {
-    const res = await fetchWithTimeout(
-      `https://discord.com/api/v10/channels/${chId}/messages?limit=12`,
-      {
-        headers: {
-          Authorization: `Bot ${token}`,
-          "User-Agent": "BSS-Hub/1.0"
-        }
-      },
-      6500
-    );
-
-    if (!res.ok) {
-      throw new Error(`Discord API HTTP ${res.status} (проверь токен и права бота)`);
-    }
-
-    const messages = await res.json();
-    if (!Array.isArray(messages)) continue;
-
-    for (const msg of messages) {
-      const parts = [];
-      if (msg.content) parts.push(cleanDiscordText(msg.content));
-      if (Array.isArray(msg.embeds)) {
-        for (const emb of msg.embeds) {
-          if (emb.title) parts.push(cleanDiscordText(emb.title));
-          if (emb.description) parts.push(cleanDiscordText(emb.description));
-        }
-      }
-      const fullText = parts.filter(Boolean).join("\n\n").trim();
-      if (!fullText) continue;
-
-      const firstLine = fullText.split("\n").find((l) => l.trim().length > 2) || "Анонс в Discord";
-      const title = firstLine.length > 96 ? firstLine.slice(0, 93).trim() + "…" : firstLine;
-      const authorName =
-        (msg.author && (msg.author.global_name || msg.author.username)) || "Discord BSS";
-
-      collected.push({
-        id: `discord_${msg.id}`,
-        source: "discord",
-        sourceLabel: "Discord Onett",
-        author: authorName,
-        date: msg.timestamp || null,
-        dateLabel: msg.timestamp ? msg.timestamp.slice(0, 10) : "",
-        title,
-        text: fullText.length > 1800 ? fullText.slice(0, 1795).trim() + "…" : fullText,
-        url: guildId
-          ? `https://discord.com/channels/${guildId}/${chId}/${msg.id}`
-          : "https://discord.com/invite/bee"
-      });
-    }
-  }
-
-  collected.sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0));
-  return { status: "ok", items: collected.slice(0, 15), error: null };
-}
-
 // --- Главный обработчик ---
 exports.handler = async (event) => {
   const headers = {
@@ -620,16 +520,14 @@ exports.handler = async (event) => {
     lastForceAt = now;
   }
 
-  const [robloxRes, wikiRes, discordRes] = await Promise.allSettled([
+  const [robloxRes, wikiRes] = await Promise.allSettled([
     fetchRobloxSource(),
-    fetchWikiSource(),
-    fetchDiscordSource()
+    fetchWikiSource()
   ]);
 
   const sources = {
     roblox: { status: "error", updatedAt: null, error: null },
-    wiki: { status: "error", codesCount: 0, updatesCount: 0, error: null },
-    discord: { status: "not_configured", count: 0, error: null }
+    wiki: { status: "error", codesCount: 0, updatesCount: 0, error: null }
   };
 
   let robloxInfo = null;
@@ -677,22 +575,6 @@ exports.handler = async (event) => {
     allItems.push(...w.items);
   } else {
     sources.wiki.error = String((wikiRes.reason && wikiRes.reason.message) || "Ошибка BSS Wiki API");
-  }
-
-  if (discordRes.status === "fulfilled") {
-    const d = discordRes.value;
-    sources.discord = {
-      status: d.status,
-      count: d.items.length,
-      error: d.error
-    };
-    allItems = [...d.items, ...allItems];
-  } else {
-    sources.discord = {
-      status: "error",
-      count: 0,
-      error: String((discordRes.reason && discordRes.reason.message) || "Ошибка Discord API")
-    };
   }
 
   // Автоперевод всех текстов на русский (оригинал сохраняется для мгновенного переключения)

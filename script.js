@@ -130,7 +130,7 @@ try {
     if (VALID_CHALLENGES.has(savedUi.challengeId)) uiState.challengeId = savedUi.challengeId;
     if (["resources", "guide"].includes(savedUi.farmSubTab)) uiState.farmSubTab = savedUi.farmSubTab;
     if (["ru", "orig"].includes(savedUi.newsLang)) uiState.newsLang = savedUi.newsLang;
-    if (["all", "discord", "roblox", "wiki"].includes(savedUi.newsSource)) uiState.newsSource = savedUi.newsSource;
+    if (["all", "roblox", "wiki"].includes(savedUi.newsSource)) uiState.newsSource = savedUi.newsSource;
     if (isPlainObject(savedUi.bond)) {
       const b = savedUi.bond;
       uiState.bond = {
@@ -2821,7 +2821,6 @@ const NEWS_CLIENT_TTL_MS = 15 * 60 * 1000;
 let newsData = null;
 let newsLoading = false;
 let newsError = null;
-let newsShowDiscordSetup = false;
 let newsDescExpanded = false;
 
 try {
@@ -2965,7 +2964,6 @@ function renderNewsView() {
 
   const sourcePills = [
     { id: "all", label: `📰 Все (${countBySource("all")})` },
-    { id: "discord", label: `💬 Discord Onett (${countBySource("discord")})` },
     { id: "roblox", label: `🎮 Roblox (${countBySource("roblox")})` },
     { id: "wiki", label: `📖 BSS Wiki (${countBySource("wiki")})` }
   ];
@@ -2984,25 +2982,8 @@ function renderNewsView() {
     const info = src[key];
     if (!info) return `<span class="news-src-badge">${label}: ожидание</span>`;
     if (info.status === "ok") return `<span class="news-src-badge ok">🟢 ${label}</span>`;
-    if (info.status === "not_configured") return `<span class="news-src-badge warn">⚙️ ${label}: не подключён</span>`;
     return `<span class="news-src-badge err">⚠️ ${label}: ошибка</span>`;
   };
-
-  const discordNeedsSetup = !src.discord || src.discord.status !== "ok";
-
-  const discordSetupHtml = newsShowDiscordSetup
-    ? `
-      <section class="news-setup-box">
-        <h3>⚙️ Как подключить прямые анонсы Onett из Discord (за 3 минуты)</h3>
-        <ul class="hive-list">
-          <li><strong>Шаг 1:</strong> Создай свой пустой приватный сервер в Discord и текстовый канал (например, <code>#onett-news</code>).</li>
-          <li><strong>Шаг 2:</strong> В официальном сервере Bee Swarm Simulator открой канал анонсов → нажми <strong>«Подписаться» (Follow)</strong> и выбери свой канал <code>#onett-news</code>. Теперь все посты Onett будут автоматически дублироваться туда.</li>
-          <li><strong>Шаг 3:</strong> На сайте <strong>discord.com/developers/applications</strong> создай приложение → вкладка <strong>Bot</strong> → скопируй токен и включи <strong>Message Content Intent</strong>. В <strong>OAuth2 → URL Generator</strong> выбери <code>bot</code> с правами <em>View Channels</em> и <em>Read Message History</em> и пригласи бота на свой сервер.</li>
-          <li><strong>Шаг 4:</strong> В панели <strong>Netlify → Site configuration → Environment variables</strong> добавь переменные <code>DISCORD_BOT_TOKEN</code> (токен бота) и <code>DISCORD_CHANNEL_ID</code> (ID твоего канала — можно несколько через запятую) → нажми <strong>Trigger deploy</strong>.</li>
-        </ul>
-      </section>
-    `
-    : "";
 
   const errorBannerHtml = newsError
     ? `
@@ -3094,12 +3075,9 @@ function renderNewsView() {
 
   let feedHtml = "";
   if (newsLoading && !newsData) {
-    feedHtml = `<div class="news-loading">⏳ Загружаем свежую инфу от Onett (Roblox, BSS Wiki, Discord) и переводим на русский…</div>`;
+    feedHtml = `<div class="news-loading">⏳ Загружаем свежую инфу от Onett (Roblox и BSS Wiki) и переводим на русский…</div>`;
   } else if (!filteredItems.length) {
-    const emptyMsg =
-      uiState.newsSource === "discord" && discordNeedsSetup
-        ? "Discord-канал ещё не подключён — нажми «⚙️ Настройка Discord» выше, чтобы получать прямые анонсы Onett сюда."
-        : "Пока нет записей для выбранного источника. Нажми «🔄 Обновить» или открой источники напрямую ниже.";
+    const emptyMsg = "Пока нет записей для выбранного источника. Нажми «🔄 Обновить» или открой источники напрямую ниже.";
     feedHtml = `
       <div class="news-loading">
         <p>${emptyMsg}</p>
@@ -3117,12 +3095,7 @@ function renderNewsView() {
           .map((item) => {
             const title = isRu && item.titleRu ? item.titleRu : item.title;
             const text = isRu && item.textRu ? item.textRu : item.text;
-            const tagCls =
-              item.source === "discord"
-                ? "news-tag-discord"
-                : item.source === "roblox"
-                  ? "news-tag-roblox"
-                  : "news-tag-wiki";
+            const tagCls = item.source === "roblox" ? "news-tag-roblox" : "news-tag-wiki";
             const dateStr = item.date
               ? `${formatNewsDate(item.date)} (${formatRelativeTime(item.date)})`
               : item.dateLabel || "";
@@ -3170,7 +3143,6 @@ function renderNewsView() {
           <button type="button" class="news-lang-btn ${isRu ? "active" : ""}" data-news-lang="ru">🇷🇺 Русский</button>
           <button type="button" class="news-lang-btn ${!isRu ? "active" : ""}" data-news-lang="orig">🇬🇧 Оригинал</button>
         </div>
-        <button type="button" class="small-btn" id="newsToggleDiscordSetupBtn">⚙️ ${newsShowDiscordSetup ? "Скрыть гайд Discord" : "Настройка Discord"}</button>
         <button type="button" class="small-btn" id="newsRefreshBtn" ${newsLoading ? "disabled" : ""}>${newsLoading ? "⏳ Обновление…" : "🔄 Обновить"}</button>
       </div>
     </div>
@@ -3178,11 +3150,9 @@ function renderNewsView() {
     <div class="news-status-bar">
       ${badgeFor("roblox", "Roblox API")}
       ${badgeFor("wiki", "BSS Wiki")}
-      ${badgeFor("discord", "Discord Onett")}
       <span class="news-updated-meta">${escapeAttr(updatedLabel)}</span>
     </div>
 
-    ${discordSetupHtml}
     ${errorBannerHtml}
     ${robloxHtml}
     ${codesHtml}
@@ -3208,14 +3178,6 @@ function renderNewsView() {
   const refreshBtn = document.getElementById("newsRefreshBtn");
   if (refreshBtn) {
     refreshBtn.addEventListener("click", () => fetchLiveNews(true));
-  }
-
-  const setupBtn = document.getElementById("newsToggleDiscordSetupBtn");
-  if (setupBtn) {
-    setupBtn.addEventListener("click", () => {
-      newsShowDiscordSetup = !newsShowDiscordSetup;
-      renderNewsView();
-    });
   }
 
   const descBtn = document.getElementById("newsToggleDescBtn");
