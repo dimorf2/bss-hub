@@ -28,6 +28,25 @@
         <button type="button" class="tab-btn" data-tab="memos">Памятки</button>
         <button type="button" class="tab-btn" data-tab="news">Новости</button>
       </nav>
+      <div class="global-search" id="globalSearch">
+        <div class="global-search-box">
+          <span class="global-search-icon" aria-hidden="true">🔍</span>
+          <input
+            type="text"
+            inputmode="search"
+            id="globalSearchInput"
+            class="global-search-input"
+            placeholder="Поиск по сайту..."
+            autocomplete="off"
+            aria-label="Общий поиск по сайту"
+            aria-autocomplete="list"
+            aria-expanded="false"
+            aria-controls="globalSearchResults"
+          >
+          <button type="button" class="global-search-clear" id="globalSearchClear" aria-label="Очистить поиск" hidden>✕</button>
+        </div>
+        <div class="global-search-results" id="globalSearchResults" role="listbox" hidden></div>
+      </div>
     </div>
     <div class="quick-links" id="quickLinks"></div>
   </header>

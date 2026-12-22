@@ -1,3 +1,6 @@
+// Даты проверки гайдов: поле verifiedAt (например, "2026-12" или "декабрь 2026").
+// Если оставить "" — подпись «Проверено: месяц год» на сайте не показывается.
+
 // Быстрые ссылки в шапке
 const QUICK_LINKS = [
   { title: "📖 BSS Wiki", url: "https://bee-swarm-simulator.fandom.com/wiki/Bee_Swarm_Simulator_Wiki" },
@@ -10,49 +13,57 @@ const GUIDES = [
     title: "Таблица плантаторов",
     category: "Плантаторы",
     description: "Время роста, вместимость, бонусы нектаров, лучшие поля, дроп и шанс пафшрумов.",
-    image: "img/planters.webp"
+    image: "img/planters.webp",
+    verifiedAt: ""
   },
   {
     title: "Воск с плантаторов (Caustic & Swirled)",
     category: "Воск",
     description: "Связки «плантатор + поле» для гарантированного и частого дропа воска (КД ~36 дней).",
-    image: "img/wax.webp"
+    image: "img/wax.webp",
+    verifiedAt: ""
   },
   {
     title: "Типы нектаров и поля",
     category: "Нектары",
     description: "Баффы всех 5 нектаров (Refreshing, Comforting, Satisfying, Motivating, Invigorating) и поля.",
-    image: "img/nectars.webp"
+    image: "img/nectars.webp",
+    verifiedAt: ""
   },
   {
     title: "Любимые угощения пчёл (Favorite Treats)",
     category: "Пчёлы",
     description: "Каким пчёлам какие фрукты/семечки давать для шанса на одарённость (семечки, клубника, ананас, черника).",
-    image: "img/favorite-treats.webp"
+    image: "img/favorite-treats.webp",
+    verifiedAt: ""
   },
   {
     title: "Маршруты пафшрумов (Puffshroom Path Guide)",
     category: "Пафшрумы",
     description: "Карта переходов пафшрумов между полями (By JillyFesh).",
-    image: "img/puffshroom-path.webp"
+    image: "img/puffshroom-path.webp",
+    verifiedAt: ""
   },
   {
     title: "Таблица пыльцы пафшрумов (1–30 ур.)",
     category: "Пафшрумы",
     description: "Сколько пыльцы (HP) нужно собрать, чтобы сломать гриб 1–30 уровня каждой редкости (Common → Mythic).",
-    image: "img/puffshroom-hp.webp"
+    image: "img/puffshroom-hp.webp",
+    verifiedAt: ""
   },
   {
     title: "Настроение пчёл и поля (Bee Moods)",
     category: "Пчёлы",
     description: "Любимые и нелюбимые поля всех пчёл (Common, Rare, Epic, Legendary, Mythic, Event).",
-    image: "img/bee-moods.webp"
+    image: "img/bee-moods.webp",
+    verifiedAt: ""
   },
   {
     title: "Калькулятор прокачки пчёл (Bee Bond)",
     category: "Пчёлы",
     description: "Сколько бонда и мёда нужно на прокачку до 2–25 уровня (обычно, с Moon Amulet, Puppy Bee и с обоими).",
-    image: "img/bee-bond.webp"
+    image: "img/bee-bond.webp",
+    verifiedAt: ""
   }
 ];
 
@@ -62,6 +73,7 @@ const HIVES = [
     id: "blue",
     label: "🔵 Синий улей",
     title: "Синий улей (Blue Hive)",
+    verifiedAt: "",
     image: "img/hive-blue.webp",
     bees: [
       "<strong>16 Buoyant Bee (Баянтов)</strong> — шары",
@@ -183,6 +195,7 @@ const HIVES = [
     id: "red",
     label: "🔴 Красный улей",
     title: "Красный улей (Red Hive)",
+    verifiedAt: "",
     image: "img/hive-red.webp",
     bees: [
       "<strong>10 Precise Bee</strong> — марки, супер криты, мейн фарм от них",
@@ -309,6 +322,7 @@ const HIVES = [
     id: "white",
     label: "⚪ Белый улей",
     title: "Белый улей (White Hive)",
+    verifiedAt: "",
     image: "img/hive-white.webp",
     bees: [
       "<strong>19 Vector Bee</strong> — марки, трианглы, сбор хоней токенов с Gummy Star",
@@ -432,6 +446,7 @@ const HIVES = [
 
 // === Объединённый гайд прогрессии: от новичка (0 пчёл) до синего мид/лейт-гейма ===
 const PROGRESSION_GUIDE = {
+  verifiedAt: "",
   whyBlue: [
     "<strong>Разноплан больше не нужен:</strong> раньше в нём сидели до SSA и 30 квестов Spirit Bear, но сейчас квесты не в приоритете — для Diamond Egg хватает Black Bear, а первые 10–20 квестов Spirit Bear спокойно закрываются и в синем.",
     "<strong>Универсальный старт:</strong> <strong>Frosty</strong> и <strong>Ninja Bee</strong> дают сразу Blue Bomb+, Blue Boost и Haste — в красной и белой таких универсальных стартовых пчёл нет.",
@@ -644,6 +659,7 @@ const PROGRESSION_GUIDE = {
 
 // === Гайд по смене цвета улья (Blue -> Red / White, Red <-> White, возврат в Blue) ===
 const HIVE_SWITCHING_GUIDE = {
+  verifiedAt: "",
   intro: "Смена цвета улья — один из самых дорогих шагов в Bee Swarm Simulator. Главное правило: <strong>нафарми весь бюджет мёда, эндгейм-гир, уровень улья и биквипы ещё в текущем улье</strong> (обычно в Синем), и только потом начинай перестройку.",
   goldenOrder: [
     "<strong>1. Уровень улья (19–20+):</strong> качать пчёл в Синем в разы проще и дешевле — сначала подними уровень, пока стоишь на макросе.",
@@ -695,6 +711,7 @@ const HIVE_SWITCHING_GUIDE = {
       label: "🔵 → 🔴 Синий → Красный",
       theme: "red",
       title: "Переход: 🔵 Синий → 🔴 Красный улей",
+      verifiedAt: "",
       summary: "Самый популярный эндгейм-переход. Красный улей фармит короткими мощными бустами (15–30 мин), лучше всех закрывает Robo Bear Challenge (25 раунд и фарм Drives на Digital Bee), Stick Bug и паф-раны, но почти не приносит мёд с обычного АФК-макроса.",
       requirements: [
         "<strong>Уровень улья:</strong> <strong>19–20 ур.</strong> (на 18-м переходить можно только при большом запасе мёда и Dark Scythe, но на 20-м всё намного комфортнее).",
@@ -726,6 +743,7 @@ const HIVE_SWITCHING_GUIDE = {
       label: "🔵 → ⚪ Синий → Белый",
       theme: "white",
       title: "Переход: 🔵 Синий → ⚪ Белый улей",
+      verifiedAt: "",
       summary: "Самый дорогой и требовательный переход в игре. Белый улей выдаёт рекордные бусты по триллионам и квадриллионам, но критически зависит от <strong>Gummyballer</strong>, <strong>500 White Drives на Digital Bee</strong>, запаса <strong>Gumdrops/Stingers</strong>, биквипов на марки и <strong>Фуззи-альта / пати</strong>.",
       requirements: [
         "<strong>Уровень улья:</strong> строго <strong>20+ уровень</strong> (в идеале 20–21).",
@@ -757,6 +775,7 @@ const HIVE_SWITCHING_GUIDE = {
       label: "🔴 ↔ ⚪ Красный ↔ Белый",
       theme: "purple",
       title: "Переход между 🔴 Красным и ⚪ Белым ульями",
+      verifiedAt: "",
       summary: "Самый логичный и выгодный переход в глубоком лейт-гейме: у Красного и Белого много общих одарённых пчёл (<strong>Precise Bee</strong>, <strong>Vector Bee</strong>, <strong>Digital Bee</strong>, ивентовые и саппорты), общий 20-й уровень и уже налаженный фарм Stingers/нектаров.",
       requirements: [
         "<strong>Красный → Белый (классика):</strong> закрытый 25-й раунд RBC и <strong>500 White Drives</strong> на Digital Bee, готовый <strong>Gummyballer</strong>, <strong>500T – 1 Qd мёда</strong> на SSA (<strong>Gummy + Saw</strong>) и замену Spicy → Vector/Carpenter, белые биквипы (Smiley Stickers, Sweatband White) + <strong>Фуззи-альт для Белой</strong>.",
@@ -782,6 +801,7 @@ const HIVE_SWITCHING_GUIDE = {
       label: "🔴 / ⚪ → 🔵 Возврат в Синий",
       theme: "blue",
       title: "Возврат в 🔵 Синий улей (из Красного / Белого)",
+      verifiedAt: "",
       summary: "Имеет смысл, если ты перешёл в Красный или Белый слишком рано (16–18 ур., без эндгейм-инструмента или без 100% одарения), хочешь дёшево докачать улей до 20–21 уровня на макросе или просто отдохнуть от постоянных бустов и траты Stingers/Gumdrops.",
       requirements: [
         "<strong>Бюджет мёда:</strong> всего <strong>10T – 50T+</strong> (самый дешёвый переход в игре).",
@@ -814,6 +834,7 @@ const HELPER_HIVES = [
     id: "fuzzy_white",
     label: "⚪ Фуззи-хайв для Белой",
     title: "Фуззи-хайв для Белой (Fuzzy Alt)",
+    verifiedAt: "",
     theme: "helper",
     image: "img/helper-fuzzy-white.webp",
     note: "Основная задача — постоянное опыление поля (Fuzzy Bee), генерация буст-токенов, лягушек, марк/подарков и Map Corruption для белого мейна.",
@@ -913,6 +934,7 @@ const HELPER_HIVES = [
     id: "fuzzy_red",
     label: "🔴 Фуззи-хайв для Красных (3 альта)",
     title: "Фуззи-хайв для Красных (3 альта)",
+    verifiedAt: "",
     theme: "red",
     image: "img/helper-fuzzy-red.webp",
     note: "Рассчитан на связку с 3 альтами: даёт опыление поля (Fuzzy), шарики (Buoyant), буст-токены, Snowglobe, Mark Duration и Map Corruption для красного мейна.",
@@ -1015,6 +1037,7 @@ const HELPER_HIVES = [
     id: "guiding_blue",
     label: "🔵 Гвид-альт для Синих",
     title: "Гвид-альт для Синих (Guiding Alt)",
+    verifiedAt: "",
     theme: "blue",
     image: "img/helper-guiding-blue.webp",
     note: "Бюджетный 45-пчёльный альт (15 ур., хватает DSA с Guiding Star): спамит буст-токены через 33 Riley Bee для быстрого заряда Guiding Star, а также даёт Snowglobe, скорость, облачка и подарки для синего мейна.",
@@ -1084,6 +1107,7 @@ const HELPER_HIVES = [
     id: "tadpole_alt",
     label: "🐸 Тапко-хайв (Tadpole Alt)",
     title: "Тапко-хайв (Tadpole Alt)",
+    verifiedAt: "",
     theme: "blue",
     image: "img/helper-tadpole.webp",
     note: "Основной саппорт-альт для синего мейна: 33 Tadpole Bee непрерывно спавнят лягушек и пузыри для быстрого разгона Bubble Bloat и наполнения Pop Star, плюс Fuzzy Bee для опыления поля и Snowglobe/Surprise Party.",
@@ -1183,6 +1207,7 @@ const HELPER_HIVES = [
 // После выхода обновления добавляй конкретные связки в массив savedCombos
 const HIVE_COMBOS = {
   status: "Public Test Realm • Декабрь 2026",
+  verifiedAt: "",
   warning: "Система находится в тестировании: Onett планирует ребалансить комбо (в том числе комбо с Inspire, которые назвал слишком сильными) и добавлять новые варианты. Не перестраивай основной улей до выхода обновления.",
   rules: [
     "На тестовом сервере обкатывается около <strong>125 разных комбо</strong> для синих, красных, белых и смешанных ульев.",
@@ -1230,6 +1255,7 @@ const BOOST_ROTATIONS = [
     id: "blue",
     label: "🔵 Синий буст",
     title: "Ротация буста — Синий улей",
+    verifiedAt: "",
     fields: "Pine Tree Forest (основное поле)",
     nectars: "Comforting → Motivating → Satisfying → Refreshing",
     shrine: "Diamond Egg / Purple Potion / Blue Extract (КД 1 час)",
@@ -1314,6 +1340,7 @@ const BOOST_ROTATIONS = [
     id: "red",
     label: "🔴 Красный буст",
     title: "Ротация буста — Красный улей",
+    verifiedAt: "",
     fields: "Pepper Patch (основное) • Strawberry / Rose (по квестам)",
     nectars: "Invigorating → Refreshing → Motivating → Satisfying",
     shrine: "Purple Potion / Red Extract / Stingers / Mythic Egg (КД 1 час)",
@@ -1398,6 +1425,7 @@ const BOOST_ROTATIONS = [
     id: "white",
     label: "⚪ Белый буст",
     title: "Ротация буста — Белый улей",
+    verifiedAt: "",
     fields: "Spider Field (основное) • Coconut / Pineapple (альтернативы)",
     nectars: "Satisfying → Motivating → Comforting → Refreshing",
     shrine: "Purple Potion / Glue / Tropical Drink / Enzymes (КД 1 час)",
@@ -1488,6 +1516,7 @@ const CHALLENGES = [
     id: "rbc",
     label: "🤖 Robo Bear Challenge (RBC)",
     title: "Robo Bear Challenge (RBC)",
+    verifiedAt: "",
     theme: "rbc",
     overview: "Режим с волнами ограниченных по времени раундов: нужно выполнять задания на сбор пыльцы с конкретных полей/цветов и уничтожать Cog-мобов, постепенно собирая пчёл и апгрейды с нуля внутри забега.",
     blocks: [
@@ -1534,6 +1563,7 @@ const CHALLENGES = [
     id: "retro",
     label: "🕹️ Retro Swarm Challenge",
     title: "Retro Swarm Challenge",
+    verifiedAt: "",
     theme: "retro",
     overview: "Челлендж в стиле классического Roblox (соло или в команде): защищайся от волн зомби на отдельном поле, собирай мёд и трать заработанные внутри монеты (Brick Tokens) на оружие, броню, пчёл и апгрейды.",
     blocks: [
@@ -1823,6 +1853,7 @@ const FARM_GUIDES = [
     name: "Glitter",
     icon: "✨",
     category: "Блендер и баффы",
+    verifiedAt: "",
     keywords: "глиттер блестки мун ростки мемори матч",
     bestShort: "Night / Extreme / Mega Memory Match + Moon Sprouts + Tunnel Bear и King Beetle",
     sources: [
@@ -1838,6 +1869,7 @@ const FARM_GUIDES = [
     name: "Glue",
     icon: "🧴",
     category: "Блендер и баффы",
+    verifiedAt: "",
     keywords: "клей глу диспенсер конфетный плантатор стамп гамми",
     bestShort: "Glue Dispenser (каждые 22ч) + Candy Planter 3× подряд на Stump Field (10 Glue)",
     sources: [
@@ -1853,6 +1885,7 @@ const FARM_GUIDES = [
     name: "Caustic Wax",
     icon: "🧪",
     category: "Воск и редкие",
+    verifiedAt: "",
     keywords: "едкий воск каустик плантаторы пафшрумы",
     bestShort: "Плантаторы по таблице воска (КД ~36 дней) + Epic/Legendary/Mythic Puffshrooms",
     sources: [
@@ -1869,6 +1902,7 @@ const FARM_GUIDES = [
     name: "Swirled Wax",
     icon: "🌀",
     category: "Воск и редкие",
+    verifiedAt: "",
     keywords: "крученый воск свирл плантаторы пафшрумы",
     bestShort: "Плантаторы по таблице воска (КД ~36 дней) + Rare+ Puffshrooms",
     sources: [
@@ -1885,6 +1919,7 @@ const FARM_GUIDES = [
     name: "Hard Wax",
     icon: "🧱",
     category: "Воск и редкие",
+    verifiedAt: "",
     keywords: "твердый воск хард плантаторы пафшрумы",
     bestShort: "Puffshrooms + плантаторы (Red Clay, Pesticide, Candy, Tacky, Heat-Treated)",
     sources: [
@@ -1901,6 +1936,7 @@ const FARM_GUIDES = [
     name: "Soft Wax",
     icon: "🕯️",
     category: "Воск и редкие",
+    verifiedAt: "",
     keywords: "мягкий воск софт плантаторы пафшрумы",
     bestShort: "Постоянная ротация плантаторов в макросе + Puffshrooms",
     sources: [
@@ -1916,6 +1952,7 @@ const FARM_GUIDES = [
     name: "Super Smoothie",
     icon: "🥤",
     category: "Воск и редкие",
+    verifiedAt: "",
     keywords: "супер смузи пластик плантатор изобилия блендер",
     bestShort: "Plastic Planter (раз в 36 дней) + крафт в Блендере + Beesmas-каталог",
     sources: [
@@ -1932,6 +1969,7 @@ const FARM_GUIDES = [
     name: "Purple Potion",
     icon: "🟣",
     category: "Воск и редкие",
+    verifiedAt: "",
     keywords: "фиолетовое зелье пурпл поушен блендер",
     bestShort: "Крафт в Блендере (3 Neon + 3 Red + 3 Blue Extract + 3 Glue) + редкий дроп с пафшрумов",
     sources: [
@@ -1945,6 +1983,7 @@ const FARM_GUIDES = [
     name: "Turpentine",
     icon: "🏺",
     category: "Воск и редкие",
+    verifiedAt: "",
     keywords: "турпентин скипидар мифик пафшрум ретро рбк самовар",
     bestShort: "Mythic Puffshroom (гарант) + Samovar (25-й сбор на Beesmas) + Retro топ-25 + Блендер",
     sources: [
@@ -1961,6 +2000,7 @@ const FARM_GUIDES = [
     name: "Bitterberry",
     icon: "🫒",
     category: "Ягоды и базовые",
+    verifiedAt: "",
     keywords: "биттерберри горькие ягоды мондо чик пестицид пафшрумы",
     bestShort: "Mondo Chick + Pesticide Planter + Puffshrooms + боссы (King Beetle / Crab / Snail)",
     sources: [
@@ -1976,6 +2016,7 @@ const FARM_GUIDES = [
     name: "Neonberry",
     icon: "💠",
     category: "Ягоды и базовые",
+    verifiedAt: "",
     keywords: "неонберри неонки пестицид цепочка пафшрумы мондо",
     bestShort: "Цепочка Pesticide Planter (Stump → Mt Top → Coconut = 25+ шт., КД 7 дней) + Rare+ Puffshrooms",
     sources: [
@@ -1991,6 +2032,7 @@ const FARM_GUIDES = [
     name: "Honeysuckle",
     icon: "🌼",
     category: "Ягоды и базовые",
+    verifiedAt: "",
     keywords: "ханисакл жимолость плантаторы самовар даппер пафшрумы",
     bestShort: "Постоянные плантаторы в макросе (Candy / Tacky / Plastic / Petal) + Puffshrooms + Samovar",
     sources: [
@@ -2005,6 +2047,7 @@ const FARM_GUIDES = [
     name: "Micro-Converter",
     icon: "🔋",
     category: "Спец-предметы",
+    verifiedAt: "",
     keywords: "микро конвертер микроконвертер синяя глина паук мондо мемори",
     bestShort: "Blue Clay Planter на Spider Field (13–19 шт.) + Mondo Chick + Memory Match + боссы",
     sources: [
@@ -2021,6 +2064,7 @@ const FARM_GUIDES = [
     name: "Stinger",
     icon: "🗡️",
     category: "Спец-предметы",
+    verifiedAt: "",
     keywords: "стингер жало вишес би вишиус кактус термообработанный",
     bestShort: "Охота на Vicious Bee ночью (6 полей) + Heat-Treated Planter на Cactus Field (10+ шт.)",
     sources: [
@@ -2036,6 +2080,7 @@ const FARM_GUIDES = [
     name: "Tropical Drink",
     icon: "🍹",
     category: "Блендер и баффы",
+    verifiedAt: "",
     keywords: "тропикал дринк напиток кокосовый краб кокос блендер",
     bestShort: "Coconut Crab каждые 36ч (главный источник) + крафт в Блендере (10 Coconuts + 2 Enzymes + 2 Oil)",
     sources: [
@@ -2049,6 +2094,7 @@ const FARM_GUIDES = [
     name: "Blue Extract",
     icon: "🔵",
     category: "Блендер и баффы",
+    verifiedAt: "",
     keywords: "блю экстракт синий экстракт черника бако синяя глина",
     bestShort: "Blue Clay на синих полях (10–20 шт.) + квесты Bucko Bee + Блендер (50 Blueberries + 10 RJ)",
     sources: [
@@ -2064,6 +2110,7 @@ const FARM_GUIDES = [
     name: "Red Extract",
     icon: "🔴",
     category: "Блендер и баффы",
+    verifiedAt: "",
     keywords: "ред экстракт красный экстракт клубника райли красная глина",
     bestShort: "Red Clay / Heat-Treated Planter + квесты Riley Bee + Блендер (50 Strawberries + 10 RJ)",
     sources: [
@@ -2079,6 +2126,7 @@ const FARM_GUIDES = [
     name: "Enzymes",
     icon: "🧫",
     category: "Блендер и баффы",
+    verifiedAt: "",
     keywords: "энзимы ананас блендер мемори матч боссы",
     bestShort: "Блендер (50 Pineapples + 10 RJ) + ростки на Pineapple Patch + Memory Match / боссы",
     sources: [
@@ -2092,6 +2140,7 @@ const FARM_GUIDES = [
     name: "Oil",
     icon: "🛢️",
     category: "Блендер и баффы",
+    verifiedAt: "",
     keywords: "ойл масло семечки подсолнух блендер",
     bestShort: "Блендер (50 Sunflower Seeds + 10 RJ) + ростки на Sunflower Field + Werewolf / боссы",
     sources: [
@@ -2105,6 +2154,7 @@ const FARM_GUIDES = [
     name: "Star Jelly",
     icon: "⭐",
     category: "Воск и редкие",
+    verifiedAt: "",
     keywords: "стар желе звездное желе краб мемори петал плантатор",
     bestShort: "Coconut Crab + Extreme/Night Memory Match + Petal Planter + Mondo Chick",
     sources: [
@@ -2118,6 +2168,7 @@ const FARM_GUIDES = [
     name: "Magic Bean",
     icon: "🌱",
     category: "Спец-предметы",
+    verifiedAt: "",
     keywords: "магический боб бобы ростки мемори матч боссы",
     bestShort: "Memory Match (все виды) + King Beetle / Tunnel Bear / Coconut Crab / Mondo Chick",
     sources: [
@@ -2131,6 +2182,7 @@ const FARM_GUIDES = [
     name: "Coconut",
     icon: "🥥",
     category: "Ягоды и базовые",
+    verifiedAt: "",
     keywords: "кокос кокосы краб поле диспенсер",
     bestShort: "Coconut Crab (главный источник) + ростки на Coconut Field + Coconut Dispenser",
     sources: [
@@ -2143,6 +2195,7 @@ const FARM_GUIDES = [
     name: "Gumdrops",
     icon: "🍬",
     category: "Ягоды и базовые",
+    verifiedAt: "",
     keywords: "гамдропс мармеладки конфетный плантатор мобы ростки",
     bestShort: "Candy Planter + Gummy Sprouts + регулярный фарм мобов (Bug Run в макросе)",
     sources: [
@@ -2156,6 +2209,7 @@ const FARM_GUIDES = [
     name: "Moon Charm",
     icon: "🌙",
     category: "Ягоды и базовые",
+    verifiedAt: "",
     keywords: "мун чарм лунные амулеты светлячки ночь ростки",
     bestShort: "Светлячки ночью (Fireflies) + Moon Sprouts + Night Memory Match",
     sources: [
@@ -2168,6 +2222,7 @@ const FARM_GUIDES = [
     name: "Strawberry",
     icon: "🍓",
     category: "Ягоды и базовые",
+    verifiedAt: "",
     keywords: "клубника ростки красные поля макрос",
     bestShort: "Ростки (Sprouts) на Strawberry / Rose / Pepper + макрос на красных полях",
     sources: [
@@ -2180,6 +2235,7 @@ const FARM_GUIDES = [
     name: "Blueberry",
     icon: "🫐",
     category: "Ягоды и базовые",
+    verifiedAt: "",
     keywords: "черника ростки синие поля сосна макрос",
     bestShort: "Макрос на Pine Tree Forest + ростки (Sprouts) на Blue Flower / Bamboo / Pine Tree",
     sources: [
@@ -2192,6 +2248,7 @@ const FARM_GUIDES = [
     name: "Pineapple",
     icon: "🍍",
     category: "Ягоды и базовые",
+    verifiedAt: "",
     keywords: "ананас ростки ананасовое поле энзимы",
     bestShort: "Ростки (Sprouts) на Pineapple Patch + макрос на Pineapple Patch",
     sources: [
@@ -2204,6 +2261,7 @@ const FARM_GUIDES = [
     name: "Sunflower Seed",
     icon: "🌻",
     category: "Ягоды и базовые",
+    verifiedAt: "",
     keywords: "семечки подсолнух ростки масло ойл",
     bestShort: "Ростки (Sprouts) на Sunflower Field + Tacky Planter на стартовых полях",
     sources: [
@@ -2216,6 +2274,7 @@ const FARM_GUIDES = [
     name: "Royal Jelly",
     icon: "👑",
     category: "Ягоды и базовые",
+    verifiedAt: "",
     keywords: "роял желе роялки диспенсер мед",
     bestShort: "Royal Jelly Dispenser возле Star Hall (1 000 000 мёда = 1 RJ)",
     sources: [
@@ -2228,6 +2287,7 @@ const FARM_GUIDES = [
     name: "Cloud Vial",
     icon: "☁️",
     category: "Спец-предметы",
+    verifiedAt: "",
     keywords: "клауд виал облако винди би винд храм фавор",
     bestShort: "Wild Windy Bee (спавн на полях или призыв через донат в Wind Shrine)",
     sources: [
@@ -2241,6 +2301,7 @@ const FARM_GUIDES = [
     name: "Field / Smooth / Loaded Dice",
     icon: "🎲",
     category: "Спец-предметы",
+    verifiedAt: "",
     keywords: "кубики дайсы филд дайс смус лоадед буст",
     bestShort: "Puffshrooms + плантаторы + Memory Match + крафт Smooth/Loaded Dice в Блендере",
     sources: [
@@ -2254,6 +2315,7 @@ const FARM_GUIDES = [
 
 // === Гайд: Ваксы и Грибы (Puffshrooms) ===
 const WAX_PUFF_GUIDE = {
+  verifiedAt: "",
   waxesIntro: "Ваксы — предметы, которые напрямую меняют характеристики биквипов (как в положительную, так и в отрицательную сторону).",
   waxTypes: [
     "<strong>🕯️ Soft Wax</strong> — даёт <strong>1 прокрут</strong> улучшения и <strong>100%</strong> шанс на прок.",
@@ -2322,6 +2384,7 @@ const WAX_PUFF_GUIDE = {
 const MEMOS = [
   {
     title: "🍄 Пафшрумы (Puffshrooms)",
+    verifiedAt: "",
     items: [
       "Спавнятся на сервере сами каждые полчаса: в xx:15 и xx:45.",
       "С Rare+ падают Neonberries, с Mythic — гарантированный Turpentine."
@@ -2329,6 +2392,7 @@ const MEMOS = [
   },
   {
     title: "🧪 Недельная цепочка на Neonberries",
+    verifiedAt: "",
     items: [
       "Вырасти Pesticide Planter до 100% строго в порядке:",
       "Stump Field → Mountain Top Field → Coconut Field",
@@ -2337,6 +2401,7 @@ const MEMOS = [
   },
   {
     title: "⏱️ Таймеры боссов и спавнов",
+    verifiedAt: "",
     items: [
       "King Beetle — 24ч | Coconut Crab — 36ч | Tunnel Bear — 48ч | Stump Snail — 96ч.",
       "Gifted Vicious Bee сокращает время респавна всех мобов и боссов на 15%.",
@@ -2346,6 +2411,7 @@ const MEMOS = [
   },
   {
     title: "🍓 Шансы на одарённость от фруктов",
+    verifiedAt: "",
     items: [
       "Rare (Редкие): 1 / 8 000",
       "Epic (Эпические): 1 / 10 000",
@@ -2356,6 +2422,7 @@ const MEMOS = [
   },
   {
     title: "🍯 Приоритет нектаров под цвет улья",
+    verifiedAt: "",
     items: [
       "Синий: Comforting → Motivating → Satisfying → Refreshing",
       "Красный: Invigorating → Refreshing → Motivating → Satisfying",
@@ -2364,6 +2431,7 @@ const MEMOS = [
   },
   {
     title: "🪴 Скрытые бонусы плантаторов",
+    verifiedAt: "",
     items: [
       "Candy Planter 3 раза подряд на Stump Field → гарантированно 10 Glue (КД ~7 дней).",
       "Plastic Planter на любом поле → Super Smoothie (КД ~36 дней).",
@@ -2372,6 +2440,7 @@ const MEMOS = [
   },
   {
     title: "⭐ Шпаргалка по SSA (Supreme Star Amulet)",
+    verifiedAt: "",
     items: [
       "Синий улей: Pop Star + Star Shower",
       "Красный улей: Scorching Star + Star Saw",
@@ -2380,6 +2449,7 @@ const MEMOS = [
   },
   {
     title: "🌬️ Донат в Wind Shrine",
+    verifiedAt: "",
     items: [
       "Кулдаун между донатами — 1 час.",
       "Лучше всего для ветров перед бустом: Purple Potion, Cloud Vial, Field Dice, Star Jelly."

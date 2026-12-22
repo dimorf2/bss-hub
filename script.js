@@ -4,6 +4,10 @@ const galleryEl = document.getElementById("galleryGrid");
 const memosEl = document.getElementById("memosGrid");
 const newsViewEl = document.getElementById("newsView");
 const searchInput = document.getElementById("searchInput");
+const globalSearchEl = document.getElementById("globalSearch");
+const globalSearchInput = document.getElementById("globalSearchInput");
+const globalSearchClear = document.getElementById("globalSearchClear");
+const globalSearchResultsEl = document.getElementById("globalSearchResults");
 
 const hiveSwitcherEl = document.getElementById("hiveSwitcher");
 const hiveViewEl = document.getElementById("hiveView");
@@ -47,6 +51,63 @@ function escapeAttr(str) {
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;");
 }
+
+const VERIFIED_MONTHS_RU = [
+  "январь",
+  "февраль",
+  "март",
+  "апрель",
+  "май",
+  "июнь",
+  "июль",
+  "август",
+  "сентябрь",
+  "октябрь",
+  "ноябрь",
+  "декабрь"
+];
+
+function formatVerifiedDate(raw) {
+  if (raw === null || raw === undefined) return "";
+  if (raw instanceof Date) {
+    if (Number.isNaN(raw.getTime())) return "";
+    return `${VERIFIED_MONTHS_RU[raw.getMonth()]} ${raw.getFullYear()}`;
+  }
+  const str = String(raw).trim();
+  if (!str) return "";
+
+  let m = str.match(/^(\d{4})[-.\/](\d{1,2})(?:[-.\/]\d{1,2})?$/);
+  if (m) {
+    const year = Number(m[1]);
+    const month = Number(m[2]);
+    if (month >= 1 && month <= 12) {
+      return `${VERIFIED_MONTHS_RU[month - 1]} ${year}`;
+    }
+    return "";
+  }
+
+  m = str.match(/^(\d{1,2})[-.\/](\d{4})$/);
+  if (m) {
+    const month = Number(m[1]);
+    const year = Number(m[2]);
+    if (month >= 1 && month <= 12) {
+      return `${VERIFIED_MONTHS_RU[month - 1]} ${year}`;
+    }
+    return "";
+  }
+
+  const cleaned = str.replace(/^проверено\s*:\s*/i, "").trim();
+  if (!cleaned) return "";
+  return cleaned.charAt(0).toLowerCase() + cleaned.slice(1);
+}
+
+function renderVerifiedTag(raw, extraClass = "") {
+  const formatted = formatVerifiedDate(raw);
+  if (!formatted) return "";
+  const cls = extraClass ? `verified-date ${extraClass}` : "verified-date";
+  return `<span class="${cls}">Проверено: ${escapeAttr(formatted)}</span>`;
+}
+
 
 const MAX_INV_QTY = 1e12;
 const MAX_HONEY_QTY = 1e18;
@@ -238,20 +299,51 @@ function ensureTabRendered(tabId) {
   }
 }
 
+function scrollActiveTabIntoView(activeBtn, smooth = true) {
+  if (!activeBtn) return;
+  const tabsEl = activeBtn.parentElement;
+  if (!tabsEl || tabsEl.scrollWidth <= tabsEl.clientWidth + 1) return;
+  const tabsRect = tabsEl.getBoundingClientRect();
+  const btnRect = activeBtn.getBoundingClientRect();
+  const btnCenterInScroll = (btnRect.left - tabsRect.left) + tabsEl.scrollLeft + btnRect.width / 2;
+  const targetLeft = btnCenterInScroll - tabsEl.clientWidth / 2;
+  const maxScroll = Math.max(0, tabsEl.scrollWidth - tabsEl.clientWidth);
+  const clampedLeft = Math.max(0, Math.min(maxScroll, targetLeft));
+  if (typeof tabsEl.scrollTo === "function") {
+    tabsEl.scrollTo({
+      left: clampedLeft,
+      behavior: smooth ? "smooth" : "auto"
+    });
+  } else {
+    tabsEl.scrollLeft = clampedLeft;
+  }
+}
+
 function switchMainTab(tabId, persist = true) {
   const safeTab = VALID_TABS.has(tabId) ? tabId : "gallery";
   ensureTabRendered(safeTab);
+  let activeBtn = null;
   document.querySelectorAll(".tab-btn").forEach((b) => {
-    b.classList.toggle("active", b.dataset.tab === safeTab);
+    const isActive = b.dataset.tab === safeTab;
+    b.classList.toggle("active", isActive);
+    if (isActive) activeBtn = b;
   });
   document.querySelectorAll(".tab-content").forEach((c) => {
     c.classList.toggle("active", c.id === `tab-${safeTab}`);
   });
+  if (activeBtn) {
+    requestAnimationFrame(() => scrollActiveTabIntoView(activeBtn, persist));
+  }
   if (persist) {
     uiState.tab = safeTab;
     saveUiState();
   }
 }
+
+window.addEventListener("resize", () => {
+  const activeBtn = document.querySelector(".tab-btn.active");
+  if (activeBtn) scrollActiveTabIntoView(activeBtn, false);
+});
 
 document.querySelectorAll(".tab-btn").forEach((btn) => {
   btn.addEventListener("click", () => switchMainTab(btn.dataset.tab));
@@ -277,7 +369,8 @@ function renderFilters() {
 }
 
 // 4. Галерея
-function renderGallery() {
+function renderGallery(highlightImg = null) {
+  const targetImg = typeof highlightImg === "string" ? highlightImg : null;
   const query = searchInput.value.trim().toLowerCase();
   const filtered = GUIDES.filter((g) => {
     const matchCat = activeCategory === "Все" || g.category === activeCategory;
@@ -296,7 +389,7 @@ function renderGallery() {
   galleryEl.innerHTML = filtered
     .map(
       (g) => `
-      <article class="card" data-img="${escapeAttr(g.image)}" data-title="${escapeAttr(g.title)}">
+      <article class="card ${targetImg === g.image ? "highlight-card" : ""}" data-img="${escapeAttr(g.image)}" data-title="${escapeAttr(g.title)}">
         <div class="card-img-wrap">
           <img src="${escapeAttr(g.image)}" alt="${escapeAttr(g.title)}" loading="lazy">
         </div>
@@ -304,6 +397,7 @@ function renderGallery() {
           <span class="card-tag">${escapeAttr(g.category)}</span>
           <h3 class="card-title">${escapeAttr(g.title)}</h3>
           <p class="card-desc">${escapeAttr(g.description)}</p>
+          ${renderVerifiedTag(g.verifiedAt, "verified-date-card")}
         </div>
       </article>
     `
@@ -519,6 +613,7 @@ function renderHiveView() {
         .join("");
 
       bodyHtml = `
+        ${renderVerifiedTag(sw.verifiedAt, "verified-date-banner")}
         <section class="hive-section">
           <h3>🔄 Золотые правила и порядок смены цвета</h3>
           <div class="hive-note" style="margin-top:0;margin-bottom:12px;">${sw.intro}</div>
@@ -547,6 +642,7 @@ function renderHiveView() {
 
           <section class="hive-section">
             <h3>${escapeAttr(activeRoute.title)}</h3>
+            ${renderVerifiedTag(activeRoute.verifiedAt, "verified-date-block")}
             <div class="hive-note" style="margin-top:0;margin-bottom:12px;">${activeRoute.summary}</div>
 
             <div class="two-col-grid">
@@ -638,9 +734,12 @@ function renderHiveView() {
       `;
     }
 
+    const progVerifiedHtml =
+      uiState.progSubTab !== "switching" ? renderVerifiedTag(p.verifiedAt, "verified-date-banner") : "";
+
     hiveViewEl.innerHTML = `
       <div class="helper-subswitcher">${subPillsHtml}</div>
-      <div class="hive-details theme-blue">${bodyHtml}</div>
+      <div class="hive-details theme-blue">${progVerifiedHtml}${bodyHtml}</div>
     `;
 
     hiveViewEl.querySelectorAll("button[data-prog-sub]").forEach((btn) => {
@@ -760,6 +859,7 @@ function renderHiveView() {
             <img src="${escapeAttr(helper.image)}" alt="${escapeAttr(helper.title)}" loading="lazy">
           </div>
           <p class="hive-img-hint">Нажми на улей, чтобы открыть с зумом</p>
+          ${renderVerifiedTag(helper.verifiedAt, "verified-date-center")}
         </aside>
       `
       : "";
@@ -769,6 +869,7 @@ function renderHiveView() {
       <div class="${helper.image ? "hive-layout" : "hive-details"} theme-${escapeAttr(helper.theme || "helper")}">
         ${visualHtml}
         <div class="hive-details">
+          ${!helper.image ? renderVerifiedTag(helper.verifiedAt, "verified-date-banner") : ""}
           <section class="hive-section">
             <h3>🐝 Состав пчёл</h3>
             ${helper.note ? `<div class="hive-note" style="margin-top:0;margin-bottom:12px;">${helper.note}</div>` : ""}
@@ -834,6 +935,7 @@ function renderHiveView() {
       <div class="hive-details theme-combos">
         <section class="hive-section">
           <h3>✨ Hive Combos (Комбо улья) <span class="status-badge">${HIVE_COMBOS.status}</span></h3>
+          ${renderVerifiedTag(HIVE_COMBOS.verifiedAt, "verified-date-block")}
           <div class="hive-note" style="margin-top:0;">
             <strong>Важно:</strong> ${HIVE_COMBOS.warning}
           </div>
@@ -909,6 +1011,7 @@ function renderHiveView() {
           <img src="${escapeAttr(hive.image)}" alt="${escapeAttr(hive.title)}" loading="lazy">
         </div>
         <p class="hive-img-hint">Нажми на улей, чтобы открыть с зумом</p>
+        ${renderVerifiedTag(hive.verifiedAt, "verified-date-center")}
       </aside>
 
       <div class="hive-details">
@@ -1024,6 +1127,7 @@ function renderBoostView() {
         <span class="meta-chip"><strong>Поле:</strong> ${boost.fields}</span>
         <span class="meta-chip"><strong>Нектары:</strong> ${boost.nectars}</span>
         <span class="meta-chip"><strong>Wind Shrine:</strong> ${boost.shrine}</span>
+        ${renderVerifiedTag(boost.verifiedAt, "verified-date-chip")}
       </div>
 
       ${shrineHtml}
@@ -1108,6 +1212,7 @@ function renderChallengeView() {
     <div class="hive-details ${themeClass}">
       <section class="hive-section">
         <h3>${ch.title}</h3>
+        ${renderVerifiedTag(ch.verifiedAt, "verified-date-block")}
         <p class="card-desc" style="font-size:0.95rem;color:var(--text);">${ch.overview}</p>
         ${ch.tips.map((t) => `<div class="hive-note">${t}</div>`).join("")}
       </section>
@@ -1173,7 +1278,8 @@ function renderWaxPuffGuide() {
     .join("");
 
   farmGuideViewEl.innerHTML = `
-    <section class="hive-section">
+    ${renderVerifiedTag(g.verifiedAt, "verified-date-banner")}
+    <section class="hive-section" data-guide-section="waxes">
       <h3>🕯️ Ваксы (Waxes) — виды и получение</h3>
       <div class="hive-note" style="margin-top:0;margin-bottom:12px;">${g.waxesIntro}</div>
       <div class="two-col-grid">
@@ -1189,7 +1295,7 @@ function renderWaxPuffGuide() {
       <div class="guide-img-actions">${schemesHtml}</div>
     </section>
 
-    <section class="hive-section">
+    <section class="hive-section" data-guide-section="puffs">
       <h3>🍄 Грибы (Puffshrooms) — база, призыв и механика</h3>
       <div class="hive-note" style="margin-top:0;margin-bottom:12px;">${g.puffIntro}</div>
       <div class="two-col-grid">
@@ -1309,6 +1415,7 @@ function renderFarmGrid(highlightId = null) {
           <span class="farm-cat-badge">${f.category}</span>
         </div>
         ${buildFarmSourcesHtml(f)}
+        ${renderVerifiedTag(f.verifiedAt, "verified-date-card")}
         ${
           f.guideImage
             ? `
@@ -1340,6 +1447,7 @@ function openFarmModal(itemId) {
   farmModalTitle.textContent = `${guide.icon} Где фармить: ${guide.name}`;
   farmModalBody.innerHTML = `
     ${buildFarmSourcesHtml(guide)}
+    ${renderVerifiedTag(guide.verifiedAt, "verified-date-card")}
     <div class="farm-modal-actions">
       ${
         guide.guideImage
@@ -2802,12 +2910,14 @@ function renderCraftTrackerUI() {
 }
 
 // 9. Памятки
-function renderMemos() {
+function renderMemos(highlightIdx = null) {
+  const targetIdx = typeof highlightIdx === "number" ? highlightIdx : null;
   memosEl.innerHTML = MEMOS.map(
-    (m) => `
-    <article class="memo-card">
+    (m, idx) => `
+    <article class="memo-card ${targetIdx === idx ? "highlight-card" : ""}" data-memo-idx="${idx}">
       <h3>${m.title}</h3>
       <ul>${m.items.map((item) => `<li>${item}</li>`).join("")}</ul>
+      ${renderVerifiedTag(m.verifiedAt, "verified-date-card")}
     </article>
   `
   ).join("");
@@ -2909,15 +3019,15 @@ async function fetchLiveNews(force = false) {
   newsError = null;
   renderNewsView();
 
+  const endpoint = force ? "/.netlify/functions/news?force=1" : "/.netlify/functions/news";
   try {
-    const endpoint = force ? "/.netlify/functions/news?force=1" : "/.netlify/functions/news";
     const res = await fetch(endpoint, { cache: force ? "no-store" : "default" });
     const contentType = res.headers.get("content-type") || "";
     if (!res.ok || !contentType.includes("application/json")) {
       throw new Error(
         window.location.protocol === "file:"
-          ? "Локальный файл: автообновление заработает после заливки на Netlify."
-          : `Серверная функция недоступна (HTTP ${res.status}). Проверь, что папка netlify/ и netlify.toml загружены в репозиторий.`
+          ? `Локальный файл (${window.location.protocol}): функция ${endpoint} недоступна`
+          : `Серверная функция недоступна (HTTP ${res.status}, content-type: ${contentType || "none"})`
       );
     }
     const payload = await res.json();
@@ -2927,12 +3037,16 @@ async function fetchLiveNews(force = false) {
     newsData = payload;
     try {
       localStorage.setItem(NEWS_CACHE_KEY, JSON.stringify(payload));
-    } catch (_) {}
+    } catch (storageErr) {
+      console.warn("[BSS Hub][News] Не удалось сохранить кэш:", storageErr);
+    }
   } catch (err) {
-    newsError =
-      window.location.protocol === "file:"
-        ? "Сайт открыт локально с диска — живой сбор новостей и автоперевод автоматически заработают сразу после публикации на Netlify."
-        : (err && err.message) || "Не удалось загрузить свежие новости.";
+    console.error("[BSS Hub][News] Ошибка загрузки новостей:", {
+      endpoint,
+      protocol: window.location.protocol,
+      error: err
+    });
+    newsError = "Новости временно недоступны, попробуй позже";
   } finally {
     newsLoading = false;
     renderNewsView();
@@ -3195,6 +3309,711 @@ function renderNewsView() {
   });
 }
 
+
+// 9.7. Общий поиск в шапке (Шпаргалки, Ульи, Буст, Челленджи, Фарм, Крафт, Памятки)
+let globalSearchIndex = null;
+let globalSearchMatches = [];
+let globalSearchActiveIdx = -1;
+
+function stripHtmlTags(str) {
+  return String(str ?? "")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&quot;/gi, '"')
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function normalizeSearchStr(str) {
+  return stripHtmlTags(str).toLowerCase().replace(/ё/g, "е");
+}
+
+function joinCleanParts(parts) {
+  return parts
+    .flat(Infinity)
+    .map((x) => stripHtmlTags(x))
+    .filter(Boolean)
+    .join(" • ");
+}
+
+function buildGlobalSearchIndex() {
+  if (globalSearchIndex) return globalSearchIndex;
+  const list = [];
+
+  const pushEntry = (entry) => {
+    const cleanTitle = stripHtmlTags(entry.title);
+    const cleanSubtitle = stripHtmlTags(entry.subtitle || "");
+    const cleanKeywords = stripHtmlTags(entry.keywords || "");
+    const cleanBody = stripHtmlTags(entry.body || "");
+    list.push({
+      ...entry,
+      title: cleanTitle,
+      subtitle: cleanSubtitle,
+      body: cleanBody,
+      normTitle: normalizeSearchStr(cleanTitle),
+      normSub: normalizeSearchStr(`${cleanSubtitle} ${cleanKeywords}`),
+      normBody: normalizeSearchStr(cleanBody),
+      normAll: normalizeSearchStr(`${cleanTitle} ${cleanSubtitle} ${cleanKeywords} ${cleanBody}`)
+    });
+  };
+
+  // 1. Шпаргалки
+  GUIDES.forEach((g) => {
+    pushEntry({
+      section: "Шпаргалки",
+      badgeClass: "",
+      title: g.title,
+      subtitle: g.category,
+      body: g.description,
+      action: { type: "gallery", image: g.image }
+    });
+  });
+
+  // 2. Ульи (основные + прогрессия + смена цвета + хелпер-альты + Hive Combos)
+  HIVES.forEach((h) => {
+    const body = joinCleanParts([
+      h.bees || [],
+      h.beeNotes || [],
+      h.beequips || [],
+      h.extraBeequips || [],
+      (h.amulets || []).map((a) => [a.name, ...(a.stats || [])]),
+      h.mutationsIntro || "",
+      h.mutations || []
+    ]);
+    pushEntry({
+      section: "Ульи",
+      badgeClass: "gs-badge-hives",
+      title: h.title,
+      subtitle: "Состав, биквипы, амулеты и мутации",
+      keywords: h.label,
+      body,
+      action: { type: "hive", id: h.id }
+    });
+  });
+
+  if (typeof PROGRESSION_GUIDE !== "undefined") {
+    const p = PROGRESSION_GUIDE;
+    pushEntry({
+      section: "Ульи",
+      badgeClass: "gs-badge-hives",
+      title: "Прогрессия: План развития (Вещи, Квесты, Яйца)",
+      subtitle: "Прогрессия и смена цвета",
+      keywords: "новичкам старт снаряжение лепестки переводчики нектары gifted basic star eggs ивентовые пчёлы",
+      body: joinCleanParts([
+        p.whyBlue,
+        p.gearOrder,
+        p.gearNotes,
+        p.petalsAndTranslators,
+        p.quests,
+        p.nectars,
+        p.giftedBasic,
+        p.starEggs,
+        p.eventBees
+      ]),
+      action: { type: "progression", subTab: "roadmap" }
+    });
+    pushEntry({
+      section: "Ульи",
+      badgeClass: "gs-badge-hives",
+      title: "Прогрессия: Ульи 0–45 пчёл (до SSA)",
+      subtitle: "Прогрессия и смена цвета",
+      keywords: "стартовый улей frosty ninja 35 45 пчёл мифики биквипы амулеты до ssa",
+      body: joinCleanParts([
+        p.stage0to35,
+        p.stage35to45,
+        p.earlyMythics,
+        (p.earlyAmulets || []).map((a) => [a.name, ...(a.stats || [])]),
+        p.earlyBeequips,
+        (p.earlySchemas || []).map((s) => [s.title, s.sub])
+      ]),
+      action: { type: "progression", subTab: "early" }
+    });
+    pushEntry({
+      section: "Ульи",
+      badgeClass: "gs-badge-hives",
+      title: "Прогрессия: Мид-гейм и Лейт (SSA → Diamond-мета)",
+      subtitle: "Прогрессия и смена цвета",
+      keywords: "мидгейм лейтгейм 15 ур 17 ур diamond meta одарение мификов",
+      body: joinCleanParts([
+        p.midGameIntro,
+        p.midGameBees,
+        p.midGameGifting,
+        p.midGameBeequips,
+        p.midGameMutations,
+        p.lateGameIntro,
+        p.lateGameBees,
+        p.lateGameNotes
+      ]),
+      action: { type: "progression", subTab: "midlate" }
+    });
+  }
+
+  if (typeof HIVE_SWITCHING_GUIDE !== "undefined") {
+    const sw = HIVE_SWITCHING_GUIDE;
+    (sw.routes || []).forEach((r) => {
+      pushEntry({
+        section: "Ульи",
+        badgeClass: "gs-badge-hives",
+        title: r.title,
+        subtitle: "Смена цвета улья",
+        keywords: `смена цвета переход ${r.label}`,
+        body: joinCleanParts([sw.intro, r.summary, r.requirements, r.steps, r.tips]),
+        action: { type: "switching", routeId: r.id }
+      });
+    });
+  }
+
+  HELPER_HIVES.forEach((h) => {
+    pushEntry({
+      section: "Ульи",
+      badgeClass: "gs-badge-hives",
+      title: h.title,
+      subtitle: "Хелпер-ульи (Альты)",
+      keywords: `альт хелпер саппорт ${h.label}`,
+      body: joinCleanParts([
+        h.note || "",
+        h.bees || [],
+        h.beequips || [],
+        (h.amulets || []).map((a) => [a.name, ...(a.stats || [])])
+      ]),
+      action: { type: "helper", id: h.id }
+    });
+  });
+
+  if (typeof HIVE_COMBOS !== "undefined") {
+    pushEntry({
+      section: "Ульи",
+      badgeClass: "gs-badge-hives",
+      title: "Hive Combos (PTR)",
+      subtitle: HIVE_COMBOS.status || "Комбо улья",
+      keywords: "комбо связки ptr slot swapper",
+      body: joinCleanParts([
+        HIVE_COMBOS.warning,
+        HIVE_COMBOS.rules,
+        HIVE_COMBOS.bonusExamples,
+        HIVE_COMBOS.slotSwapper,
+        (HIVE_COMBOS.savedCombos || []).map((c) => [c.name, c.effect])
+      ]),
+      action: { type: "hive", id: "combos" }
+    });
+  }
+
+  // 3. Буст
+  BOOST_ROTATIONS.forEach((b) => {
+    pushEntry({
+      section: "Буст",
+      badgeClass: "gs-badge-boost",
+      title: b.title,
+      subtitle: b.fields,
+      keywords: `буст ротация wind shrine храм ${b.label}`,
+      body: joinCleanParts([
+        b.fields,
+        b.nectars,
+        b.shrine,
+        b.shrineTip || "",
+        (b.shrineGuide || []).map((c) => [c.title, c.tag, ...(c.items || [])]),
+        (b.prepChecklist || []).map((c) => c.text),
+        b.consumables || [],
+        (b.steps || []).map((s) => [s.phase, s.title, s.text]),
+        b.tips || []
+      ]),
+      action: { type: "boost", id: b.id }
+    });
+  });
+
+  // 4. Челленджи
+  CHALLENGES.forEach((c) => {
+    pushEntry({
+      section: "Челленджи",
+      badgeClass: "gs-badge-challenges",
+      title: c.title,
+      subtitle: "Гайд по челленджу",
+      keywords: `челлендж ${c.label}`,
+      body: joinCleanParts([
+        c.overview,
+        (c.blocks || []).map((b) => [b.title, ...(b.items || [])]),
+        c.tips || []
+      ]),
+      action: { type: "challenge", id: c.id }
+    });
+  });
+
+  // 5. Фарм (ресурсы + гайд по ваксам и грибам)
+  FARM_GUIDES.forEach((f) => {
+    pushEntry({
+      section: "Фарм",
+      badgeClass: "gs-badge-farm",
+      title: `${f.icon} ${f.name}`,
+      subtitle: f.category,
+      keywords: f.keywords || "",
+      body: joinCleanParts([
+        f.bestShort,
+        (f.sources || []).map((s) => [s.tag, s.text]),
+        f.tip || ""
+      ]),
+      action: { type: "farm_item", id: f.id }
+    });
+  });
+
+  if (typeof WAX_PUFF_GUIDE !== "undefined") {
+    const g = WAX_PUFF_GUIDE;
+    pushEntry({
+      section: "Фарм",
+      badgeClass: "gs-badge-farm",
+      title: "🕯️ Гайд: Ваксы (Waxes) — виды и получение",
+      subtitle: "Фарм • Ваксы и Грибы",
+      keywords: "воск вакс soft hard swirled caustic debug wax",
+      body: joinCleanParts([g.waxesIntro, g.waxTypes, g.waxSources]),
+      action: { type: "farm_guide", section: "waxes" }
+    });
+    pushEntry({
+      section: "Фарм",
+      badgeClass: "gs-badge-farm",
+      title: "🍄 Гайд: Грибы (Puffshrooms) — призыв, механика и тактика",
+      subtitle: "Фарм • Ваксы и Грибы",
+      keywords: "пафшрумы грибы puffshrooms спавн дымящиеся плантаторы",
+      body: joinCleanParts([
+        g.puffIntro,
+        g.puffSpawn,
+        g.puffMechanics,
+        g.earlyGame,
+        g.midLateNotes,
+        (g.lateSteps || []).map((s) => [s.phase, s.title, s.text])
+      ]),
+      action: { type: "farm_guide", section: "puffs" }
+    });
+  }
+
+  // 6. Крафт (цели трекера крафта)
+  CRAFT_GOALS.forEach((g) => {
+    const matNames = (g.materials || []).map((m) => (CRAFT_ITEMS[m.id] ? CRAFT_ITEMS[m.id].name : m.id));
+    pushEntry({
+      section: "Крафт",
+      badgeClass: "gs-badge-craft",
+      title: `${g.icon} ${g.name}`,
+      subtitle: g.category,
+      keywords: `крафт трекер ${g.milestone ? g.milestone.label : ""}`,
+      body: joinCleanParts([g.requirementNote || "", ...matNames]),
+      action: { type: "craft_goal", id: g.id }
+    });
+  });
+
+  // 7. Памятки
+  MEMOS.forEach((m, idx) => {
+    pushEntry({
+      section: "Памятки",
+      badgeClass: "gs-badge-memos",
+      title: m.title,
+      subtitle: "Короткая памятка",
+      body: joinCleanParts(m.items || []),
+      action: { type: "memo", idx }
+    });
+  });
+
+  globalSearchIndex = list;
+  return list;
+}
+
+function buildHighlightedHtml(text, tokens) {
+  const safe = String(text || "");
+  if (!safe || !tokens.length) return escapeAttr(safe);
+
+  const norm = safe.toLowerCase().replace(/ё/g, "е");
+  const ranges = [];
+
+  for (const tok of tokens) {
+    if (!tok) continue;
+    let pos = 0;
+    while (pos < norm.length) {
+      const idx = norm.indexOf(tok, pos);
+      if (idx === -1) break;
+      ranges.push([idx, idx + tok.length]);
+      pos = idx + tok.length;
+    }
+  }
+
+  if (!ranges.length) return escapeAttr(safe);
+  ranges.sort((a, b) => a[0] - b[0] || b[1] - a[1]);
+
+  const merged = [ranges[0]];
+  for (let i = 1; i < ranges.length; i++) {
+    const prev = merged[merged.length - 1];
+    const cur = ranges[i];
+    if (cur[0] <= prev[1]) {
+      prev[1] = Math.max(prev[1], cur[1]);
+    } else {
+      merged.push(cur);
+    }
+  }
+
+  let out = "";
+  let cursor = 0;
+  for (const [start, end] of merged) {
+    if (start > cursor) out += escapeAttr(safe.slice(cursor, start));
+    out += `<mark class="gs-mark">${escapeAttr(safe.slice(start, end))}</mark>`;
+    cursor = end;
+  }
+  if (cursor < safe.length) out += escapeAttr(safe.slice(cursor));
+  return out;
+}
+
+function extractMatchSnippet(entry, tokens) {
+  const body = entry.body || "";
+  if (!body) return entry.subtitle || "";
+
+  const normBody = entry.normBody;
+  let firstPos = -1;
+  for (const tok of tokens) {
+    const idx = normBody.indexOf(tok);
+    if (idx !== -1 && (firstPos === -1 || idx < firstPos)) {
+      firstPos = idx;
+    }
+  }
+
+  if (firstPos === -1) {
+    if (entry.subtitle) return entry.subtitle;
+    return body.length > 105 ? body.slice(0, 102).trim() + "…" : body;
+  }
+
+  const start = Math.max(0, firstPos - 36);
+  const end = Math.min(body.length, start + 115);
+  let slice = body.slice(start, end).trim();
+  if (start > 0) slice = "…" + slice;
+  if (end < body.length) slice = slice + "…";
+  return slice;
+}
+
+function searchGlobalEntries(rawQuery) {
+  const normQuery = normalizeSearchStr(rawQuery);
+  if (!normQuery) return { items: [], total: 0, tokens: [] };
+
+  const tokens = normQuery.split(/\s+/).filter(Boolean);
+  if (!tokens.length) return { items: [], total: 0, tokens: [] };
+
+  const index = buildGlobalSearchIndex();
+  const scored = [];
+
+  for (const entry of index) {
+    if (!tokens.every((tok) => entry.normAll.includes(tok))) continue;
+
+    let score = 0;
+    if (entry.normTitle === normQuery) score += 140;
+    else if (entry.normTitle.startsWith(normQuery)) score += 90;
+    else if (entry.normTitle.includes(normQuery)) score += 65;
+
+    if (entry.normSub.includes(normQuery)) score += 40;
+    if (entry.normBody.includes(normQuery)) score += 15;
+
+    for (const tok of tokens) {
+      if (entry.normTitle.includes(tok)) score += 24;
+      if (entry.normSub.includes(tok)) score += 12;
+      if (entry.normBody.includes(tok)) score += 5;
+    }
+
+    scored.push({ entry, score });
+  }
+
+  scored.sort((a, b) => b.score - a.score);
+  return {
+    items: scored.slice(0, 20).map((s) => s.entry),
+    total: scored.length,
+    tokens
+  };
+}
+
+function closeGlobalSearchDropdown() {
+  if (!globalSearchResultsEl || !globalSearchInput) return;
+  globalSearchResultsEl.hidden = true;
+  globalSearchInput.setAttribute("aria-expanded", "false");
+  globalSearchActiveIdx = -1;
+}
+
+function scrollAndHighlightEl(el) {
+  if (!el) return;
+  el.classList.add("highlight-card");
+  requestAnimationFrame(() => {
+    el.scrollIntoView({ behavior: "smooth", block: "center" });
+  });
+  setTimeout(() => {
+    el.classList.remove("highlight-card");
+  }, 2600);
+}
+
+function openGlobalSearchResult(entry) {
+  if (!entry || !entry.action) return;
+  closeGlobalSearchDropdown();
+  if (globalSearchInput) globalSearchInput.blur();
+
+  const act = entry.action;
+
+  if (act.type === "gallery") {
+    activeCategory = "Все";
+    if (searchInput) searchInput.value = "";
+    switchMainTab("gallery");
+    renderFilters();
+    renderGallery(act.image);
+    const card = Array.from(galleryEl.querySelectorAll(".card")).find(
+      (el) => el.dataset.img === act.image
+    );
+    if (card) scrollAndHighlightEl(card);
+    else window.scrollTo({ top: 0, behavior: "smooth" });
+    return;
+  }
+
+  if (act.type === "hive") {
+    activeHiveId = act.id;
+    uiState.hiveId = act.id;
+    saveUiState();
+    switchMainTab("hives");
+    renderHiveSwitcher();
+    renderHiveView();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    return;
+  }
+
+  if (act.type === "progression") {
+    activeHiveId = "progression";
+    uiState.hiveId = "progression";
+    uiState.progSubTab = act.subTab;
+    saveUiState();
+    switchMainTab("hives");
+    renderHiveSwitcher();
+    renderHiveView();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    return;
+  }
+
+  if (act.type === "switching") {
+    activeHiveId = "progression";
+    uiState.hiveId = "progression";
+    uiState.progSubTab = "switching";
+    uiState.switchRouteId = act.routeId;
+    saveUiState();
+    switchMainTab("hives");
+    renderHiveSwitcher();
+    renderHiveView();
+    const pills = hiveViewEl.querySelector(".switch-route-pills");
+    if (pills) {
+      requestAnimationFrame(() => pills.scrollIntoView({ behavior: "smooth", block: "start" }));
+    } else {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+    return;
+  }
+
+  if (act.type === "helper") {
+    activeHiveId = "helpers";
+    uiState.hiveId = "helpers";
+    uiState.helperHiveId = act.id;
+    saveUiState();
+    switchMainTab("hives");
+    renderHiveSwitcher();
+    renderHiveView();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    return;
+  }
+
+  if (act.type === "boost") {
+    activeBoostId = act.id;
+    uiState.boostId = act.id;
+    saveUiState();
+    switchMainTab("boost");
+    renderBoostSwitcher();
+    renderBoostView();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    return;
+  }
+
+  if (act.type === "challenge") {
+    activeChallengeId = act.id;
+    uiState.challengeId = act.id;
+    saveUiState();
+    switchMainTab("challenges");
+    renderChallengeSwitcher();
+    renderChallengeView();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    return;
+  }
+
+  if (act.type === "farm_item") {
+    uiState.farmSubTab = "resources";
+    saveUiState();
+    activeFarmCategory = "Все";
+    if (farmSearchInput) farmSearchInput.value = "";
+    switchMainTab("farm");
+    renderFarmSwitcher();
+    renderFarmFilters();
+    renderFarmGrid(act.id);
+    const card = farmGridEl.querySelector(`[data-farm-card="${act.id}"]`);
+    if (card) scrollAndHighlightEl(card);
+    else window.scrollTo({ top: 0, behavior: "smooth" });
+    return;
+  }
+
+  if (act.type === "farm_guide") {
+    uiState.farmSubTab = "guide";
+    saveUiState();
+    switchMainTab("farm");
+    renderFarmSwitcher();
+    const sec = farmGuideViewEl.querySelector(`[data-guide-section="${act.section}"]`);
+    if (sec) scrollAndHighlightEl(sec);
+    else window.scrollTo({ top: 0, behavior: "smooth" });
+    return;
+  }
+
+  if (act.type === "craft_goal") {
+    craftState.subTab = "craft";
+    craftState.goalId = act.id;
+    saveCraftState();
+    switchMainTab("calc");
+    renderCalcSwitcher();
+    renderCraftTrackerUI();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    return;
+  }
+
+  if (act.type === "memo") {
+    switchMainTab("memos");
+    renderMemos(act.idx);
+    const card = memosEl.querySelector(`[data-memo-idx="${act.idx}"]`);
+    if (card) scrollAndHighlightEl(card);
+    else window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+}
+
+function updateGlobalSearchActiveHighlight() {
+  if (!globalSearchResultsEl) return;
+  const btns = globalSearchResultsEl.querySelectorAll(".gs-item");
+  btns.forEach((btn, idx) => {
+    const isActive = idx === globalSearchActiveIdx;
+    btn.classList.toggle("active", isActive);
+    btn.setAttribute("aria-selected", isActive ? "true" : "false");
+    if (isActive) {
+      btn.scrollIntoView({ block: "nearest" });
+    }
+  });
+}
+
+function renderGlobalSearchDropdown() {
+  if (!globalSearchInput || !globalSearchResultsEl) return;
+  const raw = globalSearchInput.value.trim();
+
+  if (globalSearchClear) {
+    globalSearchClear.hidden = raw.length === 0;
+  }
+
+  if (!raw) {
+    globalSearchMatches = [];
+    closeGlobalSearchDropdown();
+    return;
+  }
+
+  const { items, total, tokens } = searchGlobalEntries(raw);
+  globalSearchMatches = items;
+  globalSearchActiveIdx = items.length ? 0 : -1;
+
+  if (!items.length) {
+    globalSearchResultsEl.innerHTML = `<div class="gs-empty">По запросу «${escapeAttr(raw)}» ничего не найдено.</div>`;
+  } else {
+    const itemsHtml = items
+      .map((entry, idx) => {
+        const snippet = extractMatchSnippet(entry, tokens);
+        return `
+          <button type="button" class="gs-item ${idx === 0 ? "active" : ""}" role="option" aria-selected="${idx === 0 ? "true" : "false"}" data-gs-idx="${idx}">
+            <div class="gs-item-top">
+              <span class="gs-badge ${escapeAttr(entry.badgeClass || "")}">${escapeAttr(entry.section)}</span>
+              <span class="gs-item-title">${buildHighlightedHtml(entry.title, tokens)}</span>
+            </div>
+            ${snippet ? `<span class="gs-item-snippet">${buildHighlightedHtml(snippet, tokens)}</span>` : ""}
+          </button>
+        `;
+      })
+      .join("");
+
+    const footerText =
+      total > items.length
+        ? `Показано ${items.length} из ${total}`
+        : `Найдено: ${total}`;
+
+    globalSearchResultsEl.innerHTML = `
+      ${itemsHtml}
+      <div class="gs-footer">
+        <span>${footerText}</span>
+        <span>↑↓ выбор • Enter открыть</span>
+      </div>
+    `;
+
+    globalSearchResultsEl.querySelectorAll(".gs-item").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const idx = Number(btn.dataset.gsIdx);
+        if (globalSearchMatches[idx]) {
+          openGlobalSearchResult(globalSearchMatches[idx]);
+        }
+      });
+    });
+  }
+
+  globalSearchResultsEl.hidden = false;
+  globalSearchInput.setAttribute("aria-expanded", "true");
+}
+
+if (globalSearchInput && globalSearchResultsEl) {
+  globalSearchInput.addEventListener("input", renderGlobalSearchDropdown);
+
+  globalSearchInput.addEventListener("focus", () => {
+    if (globalSearchInput.value.trim()) {
+      renderGlobalSearchDropdown();
+    }
+  });
+
+  globalSearchInput.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown") {
+      if (!globalSearchMatches.length) return;
+      e.preventDefault();
+      globalSearchActiveIdx = (globalSearchActiveIdx + 1) % globalSearchMatches.length;
+      updateGlobalSearchActiveHighlight();
+    } else if (e.key === "ArrowUp") {
+      if (!globalSearchMatches.length) return;
+      e.preventDefault();
+      globalSearchActiveIdx =
+        globalSearchActiveIdx <= 0 ? globalSearchMatches.length - 1 : globalSearchActiveIdx - 1;
+      updateGlobalSearchActiveHighlight();
+    } else if (e.key === "Enter") {
+      if (!globalSearchResultsEl.hidden && globalSearchMatches.length) {
+        e.preventDefault();
+        const pick = globalSearchMatches[Math.max(0, globalSearchActiveIdx)];
+        if (pick) openGlobalSearchResult(pick);
+      }
+    } else if (e.key === "Escape") {
+      if (!globalSearchResultsEl.hidden) {
+        e.preventDefault();
+        e.stopPropagation();
+        closeGlobalSearchDropdown();
+      } else if (globalSearchInput.value) {
+        globalSearchInput.value = "";
+        if (globalSearchClear) globalSearchClear.hidden = true;
+      }
+    }
+  });
+
+  if (globalSearchClear) {
+    globalSearchClear.addEventListener("click", () => {
+      globalSearchInput.value = "";
+      globalSearchMatches = [];
+      closeGlobalSearchDropdown();
+      globalSearchClear.hidden = true;
+      globalSearchInput.focus();
+    });
+  }
+
+  document.addEventListener("click", (e) => {
+    if (globalSearchEl && !globalSearchEl.contains(e.target)) {
+      closeGlobalSearchDropdown();
+    }
+  });
+}
+
 // 10. Лайтбокс: зум и перетаскивание
 function clamp(val, min, max) {
   return Math.min(max, Math.max(min, val));
@@ -3407,6 +4226,10 @@ document.addEventListener("keydown", (e) => {
   }
   if (e.key === "Escape" && farmModal.classList.contains("open")) {
     closeFarmModal();
+    return;
+  }
+  if (e.key === "Escape" && globalSearchResultsEl && !globalSearchResultsEl.hidden) {
+    closeGlobalSearchDropdown();
   }
 });
 
