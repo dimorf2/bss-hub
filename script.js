@@ -3,6 +3,8 @@ const filtersEl = document.getElementById("categoryFilters");
 const galleryEl = document.getElementById("galleryGrid");
 const memosEl = document.getElementById("memosGrid");
 const newsViewEl = document.getElementById("newsView");
+const beesmasSwitcherEl = document.getElementById("beesmasSwitcher");
+const beesmasViewEl = document.getElementById("beesmasView");
 const searchInput = document.getElementById("searchInput");
 const globalSearchEl = document.getElementById("globalSearch");
 const globalSearchInput = document.getElementById("globalSearchInput");
@@ -12,7 +14,7 @@ const mobileMoreBtn = document.getElementById("mobileMoreBtn");
 const mobileMoreSheet = document.getElementById("mobileMoreSheet");
 const mobileMoreBackdrop = document.getElementById("mobileMoreBackdrop");
 const mobileMoreClose = document.getElementById("mobileMoreClose");
-const MOBILE_MORE_TABS = new Set(["boost", "challenges", "memos", "news"]);
+const MOBILE_MORE_TABS = new Set(["boost", "challenges", "memos", "beesmas", "news"]);
 
 const hiveSwitcherEl = document.getElementById("hiveSwitcher");
 const hiveViewEl = document.getElementById("hiveView");
@@ -155,7 +157,7 @@ function parseNonNegativeBigInt(raw) {
 
 // Состояние интерфейса (вкладка, выбранный улей, буст, челлендж и параметры Bee Bond)
 const UI_STATE_KEY = "bss_hub_ui_v1";
-const VALID_TABS = new Set(["gallery", "hives", "boost", "challenges", "farm", "calc", "memos", "news"]);
+const VALID_TABS = new Set(["gallery", "hives", "boost", "challenges", "farm", "calc", "memos", "beesmas", "news"]);
 const VALID_SEASON_THEMES = new Set(["auto", ...(Array.isArray(THEMES) ? THEMES.map((t) => t.id) : [])]);
 const VALID_HIVES = new Set([...HIVES.map((h) => h.id), "progression", "helpers", "combos"]);
 const VALID_HELPER_HIVES = new Set(HELPER_HIVES.map((h) => h.id));
@@ -173,6 +175,8 @@ let uiState = {
   boostId: "blue",
   challengeId: "rbc",
   farmSubTab: "resources",
+  beesmasSubTab: "prep",
+  beesmasGiftColor: "all",
   newsLang: "ru",
   newsSource: "all",
   bond: {
@@ -200,6 +204,8 @@ try {
     if (VALID_BOOSTS.has(savedUi.boostId)) uiState.boostId = savedUi.boostId;
     if (VALID_CHALLENGES.has(savedUi.challengeId)) uiState.challengeId = savedUi.challengeId;
     if (["resources", "guide"].includes(savedUi.farmSubTab)) uiState.farmSubTab = savedUi.farmSubTab;
+    if (["prep", "gifts", "flowers"].includes(savedUi.beesmasSubTab)) uiState.beesmasSubTab = savedUi.beesmasSubTab;
+    if (["all", "blue", "red", "white"].includes(savedUi.beesmasGiftColor)) uiState.beesmasGiftColor = savedUi.beesmasGiftColor;
     if (["ru", "orig"].includes(savedUi.newsLang)) uiState.newsLang = savedUi.newsLang;
     if (["all", "roblox", "wiki"].includes(savedUi.newsSource)) uiState.newsSource = savedUi.newsSource;
     if (isPlainObject(savedUi.bond)) {
@@ -489,6 +495,9 @@ function ensureTabRendered(tabId) {
     renderCraftTrackerUI();
   } else if (tabId === "memos") {
     renderMemos();
+  } else if (tabId === "beesmas") {
+    renderBeesmasSwitcher();
+    renderBeesmasView();
   } else if (tabId === "news") {
     initNewsTab();
   }
@@ -3180,6 +3189,243 @@ function renderMemos(highlightIdx = null) {
 }
 
 
+// 9.2. Вкладка «Бисмас» (подготовка, очерёдность подарков по пыльце и цветочки)
+const BEESMAS_CHECK_KEY = "bss_hub_beesmas_checks_v1";
+let beesmasChecks = {};
+try {
+  const parsedBeesmasChecks = JSON.parse(localStorage.getItem(BEESMAS_CHECK_KEY) || "{}");
+  if (isPlainObject(parsedBeesmasChecks)) {
+    for (const [k, v] of Object.entries(parsedBeesmasChecks)) {
+      if (typeof v === "boolean") beesmasChecks[k] = v;
+    }
+  }
+} catch (_) {
+  beesmasChecks = {};
+}
+
+function saveBeesmasChecks() {
+  try {
+    localStorage.setItem(BEESMAS_CHECK_KEY, JSON.stringify(beesmasChecks));
+  } catch (_) {}
+}
+
+function renderBeesmasSwitcher() {
+  if (!beesmasSwitcherEl) return;
+  const pills = [
+    { id: "prep", label: "🎒 Как подготовиться" },
+    { id: "gifts", label: "🎁 Подарки по пыльце" },
+    { id: "flowers", label: "🌸 Цветочки (квесты)" }
+  ];
+
+  beesmasSwitcherEl.innerHTML = pills
+    .map(
+      (p) => `
+      <button type="button" class="hive-pill ${p.id === uiState.beesmasSubTab ? "active" : ""}" data-id="${p.id}">
+        ${p.label}
+      </button>
+    `
+    )
+    .join("");
+
+  beesmasSwitcherEl.querySelectorAll(".hive-pill").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      uiState.beesmasSubTab = btn.dataset.id;
+      saveUiState();
+      renderBeesmasSwitcher();
+      renderBeesmasView();
+    });
+  });
+}
+
+function renderBeesmasView() {
+  if (!beesmasViewEl || typeof BEESMAS_GUIDE === "undefined") return;
+  const tabEl = document.getElementById("tab-beesmas");
+  const sub = uiState.beesmasSubTab || "prep";
+
+  if (tabEl) {
+    if (sub === "gifts" && ["blue", "red", "white"].includes(uiState.beesmasGiftColor)) {
+      tabEl.dataset.sectionTheme = uiState.beesmasGiftColor;
+    } else {
+      delete tabEl.dataset.sectionTheme;
+    }
+  }
+
+  if (sub === "prep") {
+    const pr = BEESMAS_GUIDE.prep;
+    const checklistHtml = pr.checklist
+      .map((item) => {
+        const done = Boolean(beesmasChecks[item.id]);
+        return `
+          <li class="prep-item ${done ? "done" : ""}">
+            <label>
+              <input type="checkbox" data-beesmas-key="${escapeAttr(item.id)}" ${done ? "checked" : ""}>
+              <span>${escapeAttr(item.text)}</span>
+            </label>
+          </li>
+        `;
+      })
+      .join("");
+
+    const blocksHtml = pr.blocks
+      .map(
+        (b) => `
+        <section class="hive-section">
+          <h3>${b.title}</h3>
+          <ul class="hive-list">${b.items.map((it) => `<li>${it}</li>`).join("")}</ul>
+        </section>
+      `
+      )
+      .join("");
+
+    beesmasViewEl.innerHTML = `
+      <div class="hive-details">
+        ${renderVerifiedTag(pr.verifiedAt, "verified-date-banner")}
+        <section class="hive-section">
+          <div class="checklist-head">
+            <h3>✅ Чек-лист подготовки к Бисмасу</h3>
+            <button type="button" class="small-btn" id="resetBeesmasChecklist">Сбросить</button>
+          </div>
+          <div class="hive-note" style="margin-top:0;margin-bottom:12px;">${pr.intro}</div>
+          <ul class="prep-list">${checklistHtml}</ul>
+        </section>
+
+        <div class="two-col-grid">${blocksHtml}</div>
+      </div>
+    `;
+
+    beesmasViewEl.querySelectorAll("input[data-beesmas-key]").forEach((cb) => {
+      cb.addEventListener("change", () => {
+        beesmasChecks[cb.dataset.beesmasKey] = cb.checked;
+        saveBeesmasChecks();
+        cb.closest(".prep-item").classList.toggle("done", cb.checked);
+      });
+    });
+
+    const resetBtn = document.getElementById("resetBeesmasChecklist");
+    if (resetBtn) {
+      resetBtn.addEventListener("click", () => {
+        beesmasChecks = {};
+        saveBeesmasChecks();
+        renderBeesmasView();
+      });
+    }
+
+    observeReveal(beesmasViewEl, "beesmas:prep");
+    return;
+  }
+
+  if (sub === "gifts") {
+    const gf = BEESMAS_GUIDE.gifts;
+    const colorPills = [
+      { id: "all", label: "🌈 Все цвета" },
+      { id: "blue", label: "🔵 Синий (Блю)" },
+      { id: "red", label: "🔴 Красный (Ред)" },
+      { id: "white", label: "⚪ Белый (Вайт)" }
+    ];
+
+    const filterHtml = colorPills
+      .map(
+        (p) => `
+        <button type="button" class="switch-route-pill ${p.id === uiState.beesmasGiftColor ? `active ${p.id !== "all" ? "route-" + p.id : ""}` : ""}" data-beesmas-color="${p.id}">
+          ${p.label}
+        </button>
+      `
+      )
+      .join("");
+
+    const visibleColors =
+      uiState.beesmasGiftColor === "all"
+        ? gf.colors
+        : gf.colors.filter((c) => c.id === uiState.beesmasGiftColor);
+
+    const cardsHtml = visibleColors
+      .map(
+        (c) => `
+        <div class="theme-${escapeAttr(c.theme)}">
+          <section class="hive-section beesmas-gift-card">
+            <h3>${escapeAttr(c.label)}</h3>
+            <div class="beesmas-gift-chain">${escapeAttr(c.shortChain)}</div>
+            <ol class="beesmas-order-list">
+              ${c.order
+                .map(
+                  (npc, idx) => `
+                <li>
+                  <span class="beesmas-order-num">${idx + 1}</span>
+                  <span class="beesmas-order-body">
+                    <strong>${escapeAttr(npc.name)}</strong>
+                    <span class="beesmas-order-short">(${escapeAttr(npc.short)})</span>
+                    ${npc.note ? `<span class="beesmas-order-note">${escapeAttr(npc.note)}</span>` : ""}
+                  </span>
+                </li>
+              `
+                )
+                .join("")}
+            </ol>
+          </section>
+        </div>
+      `
+      )
+      .join("");
+
+    beesmasViewEl.innerHTML = `
+      <div class="hive-details">
+        <div class="switch-route-pills">${filterHtml}</div>
+
+        <section class="hive-section">
+          <h3>🎁 Очерёдность подарков (Presents) по цвету пыльцы</h3>
+          ${renderVerifiedTag(gf.verifiedAt, "verified-date-block")}
+          <p class="card-desc" style="color:var(--text);">${gf.intro}</p>
+          <div class="hive-note">${gf.note}</div>
+        </section>
+
+        <div class="beesmas-gifts-grid ${visibleColors.length === 1 ? "single" : ""}">
+          ${cardsHtml}
+        </div>
+      </div>
+    `;
+
+    beesmasViewEl.querySelectorAll("button[data-beesmas-color]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        uiState.beesmasGiftColor = btn.dataset.beesmasColor;
+        saveUiState();
+        renderBeesmasView();
+      });
+    });
+
+    observeReveal(beesmasViewEl, `beesmas:gifts:${uiState.beesmasGiftColor}`);
+    return;
+  }
+
+  // sub === "flowers"
+  const fl = BEESMAS_GUIDE.flowers;
+  const flowersHtml = fl.items
+    .map(
+      (f) => `
+      <article class="beesmas-flower-card">
+        <div class="beesmas-flower-head">
+          <span class="beesmas-flower-dot" style="background:${escapeAttr(f.swatch)};" aria-hidden="true"></span>
+          <span class="beesmas-flower-name">${escapeAttr(f.icon)} ${escapeAttr(f.name)}</span>
+        </div>
+        <div class="beesmas-flower-fields">${escapeAttr(f.fields)}</div>
+      </article>
+    `
+    )
+    .join("");
+
+  beesmasViewEl.innerHTML = `
+    <div class="hive-details">
+      <section class="hive-section">
+        <h3>🌸 Где выполнять квесты на цветочки</h3>
+        ${renderVerifiedTag(fl.verifiedAt, "verified-date-block")}
+        <div class="hive-note" style="margin-top:0;margin-bottom:14px;">${fl.intro}</div>
+        <div class="beesmas-flowers-grid">${flowersHtml}</div>
+      </section>
+    </div>
+  `;
+
+  observeReveal(beesmasViewEl, "beesmas:flowers");
+}
+
 // 9.5. Вкладка «Новости Onett» (Netlify Function + автоперевод + офлайн-кэш)
 const NEWS_CACHE_KEY = "bss_hub_news_cache_v1";
 const NEWS_CLIENT_TTL_MS = 15 * 60 * 1000;
@@ -3913,6 +4159,53 @@ function buildGlobalSearchIndex() {
     });
   });
 
+  // 8. Бисмас (подготовка, подарки по пыльце и цветочки)
+  if (typeof BEESMAS_GUIDE !== "undefined") {
+    const bm = BEESMAS_GUIDE;
+    pushEntry({
+      section: "Бисмас",
+      badgeClass: "gs-badge-beesmas",
+      title: "🎒 Как подготовиться к Бисмасу (Beesmas)",
+      subtitle: "Чек-лист и советы перед ивентом",
+      keywords: "бисмас beesmas подготовка пряники gingerbread снежинки snowflakes honeyday каталог орнаменты стикеры биквипы",
+      body: joinCleanParts([
+        bm.prep.intro,
+        (bm.prep.checklist || []).map((c) => c.text),
+        (bm.prep.blocks || []).map((b) => [b.title, ...(b.items || [])])
+      ]),
+      action: { type: "beesmas", subTab: "prep" }
+    });
+
+    (bm.gifts.colors || []).forEach((c) => {
+      pushEntry({
+        section: "Бисмас",
+        badgeClass: "gs-badge-beesmas",
+        title: `🎁 Подарки на Бисмас — ${c.label}`,
+        subtitle: "Очерёдность раздачи подарков NPC",
+        keywords: `бисмас beesmas подарки presents ${c.id} ${c.shortChain}`,
+        body: joinCleanParts([
+          c.shortChain,
+          (c.order || []).map((n) => `${n.name} ${n.short} ${n.note || ""}`),
+          bm.gifts.note
+        ]),
+        action: { type: "beesmas", subTab: "gifts", color: c.id }
+      });
+    });
+
+    pushEntry({
+      section: "Бисмас",
+      badgeClass: "gs-badge-beesmas",
+      title: "🌸 Цветочки на Бисмас — где выполнять квесты",
+      subtitle: "Поля по цветам цветов (Scarlet, Periwinkle, Cyan...)",
+      keywords: "бисмас beesmas цветочки цветы квесты scarlet red marigold yellow periwinkle violet cyan pink white grey",
+      body: joinCleanParts([
+        bm.flowers.intro,
+        (bm.flowers.items || []).map((f) => `${f.name} ${f.fields}`)
+      ]),
+      action: { type: "beesmas", subTab: "flowers" }
+    });
+  }
+
   globalSearchIndex = list;
   return list;
 }
@@ -4181,6 +4474,18 @@ function openGlobalSearchResult(entry) {
     const card = memosEl.querySelector(`[data-memo-idx="${act.idx}"]`);
     if (card) scrollAndHighlightEl(card);
     else window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  if (act.type === "beesmas") {
+    uiState.beesmasSubTab = act.subTab || "prep";
+    if (act.color && ["all", "blue", "red", "white"].includes(act.color)) {
+      uiState.beesmasGiftColor = act.color;
+    }
+    saveUiState();
+    switchMainTab("beesmas");
+    renderBeesmasSwitcher();
+    renderBeesmasView();
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 }
 

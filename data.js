@@ -2481,3 +2481,124 @@ const MEMOS = [
     ]
   }
 ];
+
+// Гайд по Бисмасу (подготовка, очерёдность подарков по пыльце и цветочки для квестов)
+const BEESMAS_GUIDE = {
+  prep: {
+    verifiedAt: "",
+    intro: "Бисмас (Beesmas) — главный зимний ивент Bee Swarm Simulator с праздничными квестами NPC, орнаментами на ёлку, каталогом Bee Bear, снежинками и пряничными мишками. Чем лучше подготовлен аккаунт до старта, тем быстрее ты откроешь подарки, машины и лимитированный каталог.",
+    checklist: [
+      { id: "bm_npcs", text: "Открыть всех NPC, переводчики (Bucko / Riley / Stick Bug) и доделать основные цепочки квестов" },
+      { id: "bm_stickers", text: "Расширить Sticker Book и отложить редкие/сезонные стикеры под праздничные квесты и обмены в Hive Hub" },
+      { id: "bm_beequips", text: "Открыть максимум слотов под биквипы у Dapper Bear и накопить воски (Soft, Hard, Caustic, Swirled Wax)" },
+      { id: "bm_consumables", text: "Подготовить запас Tickets, Magic Beans, Micro-Converters, Field Dice, Glitter, Stingers и Cloud Vials" },
+      { id: "bm_planters", text: "Держать готовые плантаторы для быстрого сбора 3–5 нектаров и выбивания пафшрумов в квестах" },
+      { id: "bm_macro", text: "Настроить макрос на регулярный сбор Gingerbread House, Stockings, Feast, Samovar и Snow Machine" },
+      { id: "bm_honeyday", text: "Не активировать подарок с Honeyday (x2 на 48 часов) впопыхах — оставить под свободное время и бусты" }
+    ],
+    blocks: [
+      {
+        title: "🎯 Квесты NPC и праздничные машины",
+        items: [
+          "<strong>Открой всех квестовых NPC заранее:</strong> чтобы сразу брать задания Бисмаса и вешать орнаменты на ёлку, нужны открытые зоны (до 35 пчёл), переводчики для <strong>Bucko Bee, Riley Bee и Stick Bug</strong>, а также доступ к <strong>Robo Bear</strong> и <strong>Dapper Bear</strong>.",
+          "<strong>Орнаменты и машины:</strong> выполнение Бисмас-квестов открывает постоянные баффы на весь ивент (Ornaments) и полезные генераторы по кулдауну — <strong>Stockings, Wreath, Honeyday Candles, Feast, Gingerbread House, Snow Machine, Samovar, Lid Art</strong>.",
+          "<strong>Уровень пчёл и амулеты:</strong> заранее подтяни уровень улья и боевые амулеты — на ивенте придётся регулярно закрывать <strong>Snowbear</strong>, <strong>Stick Bug</strong> и волны <strong>Robo Bear Challenge</strong>."
+        ]
+      },
+      {
+        title: "🏷️ Стикеры, биквипы и воски",
+        items: [
+          "<strong>Запас стикеров:</strong> в квестах Бисмаса NPC часто требуют конкретные стикеры — не отдавай редкие стикеры в Stack без нужды и держи свободные слоты под торговлю в <strong>Hive Hub</strong>.",
+          "<strong>Слоты под биквипы:</strong> квесты <strong>Dapper Bear</strong> в приоритете — на Бисмасе выбиваются и покупаются топовые сезонные биквипы (<strong>Reindeer Antlers, Festive Wreath, Poinsettias, Elf Caps, Snow Tiara, Icicles, Toy Drum</strong> и др.).",
+          "<strong>Копи воски:</strong> для ролла сильных бонусов на сезонных биквипах понадобится много <strong>Soft / Hard / Swirled / Caustic Wax</strong>."
+        ]
+      },
+      {
+        title: "🧪 Расходники, плантаторы и фарм валюты",
+        items: [
+          "<strong>Базовый запас:</strong> держи под рукой <strong>Magic Beans</strong> (ростки в квестах), <strong>Field Dice / Glitter</strong>, <strong>Micro-Converters</strong>, <strong>Stingers</strong> и <strong>Cloud Vials</strong>.",
+          "<strong>Плантаторы и пафшрумы:</strong> держи плантаторы готовыми к сбору — задания на нектары и редкие пафшрумы встречаются почти в каждой линейке Бисмаса.",
+          "<strong>Снежинки и Gingerbread Bears:</strong> обязательно собирай <strong>Gingerbread House</strong> (раз в 2 часа) и запускай <strong>Snow Machine / Snowbear</strong> в пати — пряничные мишки и снежинки нужны на каталог Bee Bear и одарение пчёл."
+        ]
+      },
+      {
+        title: "🛍️ Каталог Bee Bear и Honeyday",
+        items: [
+          "<strong>Не трать валюту в первый день:</strong> сначала накопи <strong>Snowflakes</strong> и <strong>Gingerbread Bears</strong> на самые ценные и лимитированные наборы (<strong>Turpentine, Super Smoothies, Swirled/Caustic Wax, Star Treat, праздничные биквипы, Mythic/Gifted Eggs</strong> и крупные бандлы).",
+          "<strong>Выбирай подарки по цвету улья:</strong> первые праздничные подарки (<strong>Presents</strong>) всегда отдавай тем NPC, чьи баффы сильнее всего усиливают твой цвет пыльцы (смотри вкладку <strong>«🎁 Подарки по пыльце»</strong>).",
+          "<strong>Береги Honeyday Event:</strong> крупный подарок с <strong>x2 Pollen &amp; Convert Rate на 48 часов</strong> открывай только тогда, когда готовы полные нектары, расходники, буст-ротация и время на фарм или макрос."
+        ]
+      }
+    ]
+  },
+  gifts: {
+    verifiedAt: "2026-01",
+    intro: "Очерёдность, кому отдавать праздничные подарки (Presents) на Бисмасе в зависимости от цвета твоего улья — от самых приоритетных NPC к второстепенным.",
+    note: "<strong>Важно для Синего улья:</strong> <strong>Panda Bear (Панда)</strong> берётся 5-м <strong>только с Tad Sync (тад синсом)</strong> — то есть при игре с синхронизированным тапко-альтом. Если играешь соло без Tad Sync, пропускай Панду и сразу переходи к Spirit Bear.",
+    colors: [
+      {
+        id: "blue",
+        label: "🔵 Синий улей (Блю)",
+        theme: "blue",
+        shortChain: "Бако → ББМ → Робо → Гамми → Панда (только с тад синсом) → Спирит → Чёрный → Стик → Учёный → Мама",
+        order: [
+          { name: "Bucko Bee", short: "Бако" },
+          { name: "Bubble Bee Man", short: "ББМ" },
+          { name: "Robo Bear", short: "Робо" },
+          { name: "Gummy Bear", short: "Гамми" },
+          { name: "Panda Bear", short: "Панда", note: "только с тад синсом (Tad Sync)" },
+          { name: "Spirit Bear", short: "Спирит" },
+          { name: "Black Bear", short: "Чёрный" },
+          { name: "Stick Bug", short: "Стик" },
+          { name: "Science Bear", short: "Учёный" },
+          { name: "Mother Bear", short: "Мама" }
+        ]
+      },
+      {
+        id: "red",
+        label: "🔴 Красный улей (Ред)",
+        theme: "red",
+        shortChain: "Стик → Спирит → Робо → Чёрный → Мама → Райли",
+        order: [
+          { name: "Stick Bug", short: "Стик" },
+          { name: "Spirit Bear", short: "Спирит" },
+          { name: "Robo Bear", short: "Робо" },
+          { name: "Black Bear", short: "Чёрный" },
+          { name: "Mother Bear", short: "Мама" },
+          { name: "Riley Bee", short: "Райли" }
+        ]
+      },
+      {
+        id: "white",
+        label: "⚪ Белый улей (Вайт)",
+        theme: "white",
+        shortChain: "Гамми → Спирит → Хани → Робо → Стик → Полар → Мама",
+        order: [
+          { name: "Gummy Bear", short: "Гамми" },
+          { name: "Spirit Bear", short: "Спирит" },
+          { name: "Honey Bee", short: "Хани" },
+          { name: "Robo Bear", short: "Робо" },
+          { name: "Stick Bug", short: "Стик" },
+          { name: "Polar Bear", short: "Полар" },
+          { name: "Mother Bear", short: "Мама" }
+        ]
+      }
+    ]
+  },
+  flowers: {
+    verifiedAt: "2026-01",
+    intro: "Где лучше всего собирать цветы нужного оттенка для квестов Бисмаса (гайд на цветочки). Знак «>» показывает приоритет поля слева направо.",
+    items: [
+      { icon: "❤️", name: "Scarlet", swatch: "#EF4444", fields: "Pepper Patch" },
+      { icon: "🔴", name: "Red", swatch: "#DC2626", fields: "Pepper Patch, Strawberry" },
+      { icon: "🟠", name: "Marigold", swatch: "#F97316", fields: "Sunflower" },
+      { icon: "🟡", name: "Yellow", swatch: "#EAB308", fields: "Sunflower" },
+      { icon: "💜", name: "Periwinkle", swatch: "#8B5CF6", fields: "Hive Hub > Stump" },
+      { icon: "🟣", name: "Violet", swatch: "#A855F7", fields: "Clover > Hive Hub" },
+      { icon: "🩵", name: "Cyan", swatch: "#38BDF8", fields: "Pumpkin Patch" },
+      { icon: "🩷", name: "Pink", swatch: "#F472B6", fields: "Strawberry" },
+      { icon: "🤍", name: "White", swatch: "#F8FAFC", fields: "Dandelion" },
+      { icon: "🩶", name: "Grey", swatch: "#94A3B8", fields: "Pumpkin Patch" }
+    ]
+  }
+};

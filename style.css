@@ -5327,6 +5327,7 @@ html[data-theme="dark"][data-season="easter"] body::after {
 #tab-farm,
 #tab-calc,
 #tab-memos,
+#tab-beesmas,
 #tab-news {
   position: relative;
   isolation: isolate;
@@ -5340,6 +5341,7 @@ html[data-theme="dark"][data-season="easter"] body::after {
 #tab-farm::before,
 #tab-calc::before,
 #tab-memos::before,
+#tab-beesmas::before,
 #tab-news::before {
   content: "";
   position: absolute;
@@ -5425,6 +5427,7 @@ html[data-theme="dark"] #tab-challenges::before,
 html[data-theme="dark"] #tab-farm::before,
 html[data-theme="dark"] #tab-calc::before,
 html[data-theme="dark"] #tab-memos::before,
+html[data-theme="dark"] #tab-beesmas::before,
 html[data-theme="dark"] #tab-news::before {
   opacity: 0.06;
 }
@@ -5438,6 +5441,7 @@ html[data-theme="dark"] #tab-news::before {
   #tab-farm::before,
   #tab-calc::before,
   #tab-memos::before,
+  #tab-beesmas::before,
   #tab-news::before {
     opacity: 0.045;
   }
@@ -5449,7 +5453,262 @@ html[data-theme="dark"] #tab-news::before {
   html[data-theme="dark"] #tab-farm::before,
   html[data-theme="dark"] #tab-calc::before,
   html[data-theme="dark"] #tab-memos::before,
+  html[data-theme="dark"] #tab-beesmas::before,
   html[data-theme="dark"] #tab-news::before {
     opacity: 0.03;
   }
+}
+
+/* =========================================================
+   ВКЛАДКА «БИСМАС» (#tab-beesmas)
+   ========================================================= */
+#tab-beesmas::before {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='200'%20height='160'%20viewBox='0%200%20200%20160'%3E%3Cg%20fill='none'%20stroke='%23000'%20stroke-width='1.8'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Crect%20x='30'%20y='44'%20width='34'%20height='28'%20rx='3'/%3E%3Cpath%20d='M26%2036h42v8H26zM47%2036v36'/%3E%3Cpath%20d='M47%2036c-2-8-12-10-12-4s10%204%2012%204c2%200%2012%202%2012-4s-10-4-12%204z'/%3E%3Cpath%20d='M148%2096v32M132%20112h32M137%20101l22%2022M159%20101l-22%2022'/%3E%3Cpath%20d='M148%20100l-4-4m4%204l4-4M148%20124l-4%204m4-4l4%204M136%20112l-4-4m4%204l-4%204M160%20112l4-4m-4%204l4%204'%20opacity='0.8'/%3E%3C/g%3E%3Ccircle%20cx='144'%20cy='38'%20r='2.2'%20fill='%23000'%20opacity='0.7'/%3E%3Ccircle%20cx='52'%20cy='124'%20r='2'%20fill='%23000'%20opacity='0.7'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='200'%20height='160'%20viewBox='0%200%20200%20160'%3E%3Cg%20fill='none'%20stroke='%23000'%20stroke-width='1.8'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Crect%20x='30'%20y='44'%20width='34'%20height='28'%20rx='3'/%3E%3Cpath%20d='M26%2036h42v8H26zM47%2036v36'/%3E%3Cpath%20d='M47%2036c-2-8-12-10-12-4s10%204%2012%204c2%200%2012%202%2012-4s-10-4-12%204z'/%3E%3Cpath%20d='M148%2096v32M132%20112h32M137%20101l22%2022M159%20101l-22%2022'/%3E%3Cpath%20d='M148%20100l-4-4m4%204l4-4M148%20124l-4%204m4-4l4%204M136%20112l-4-4m4%204l-4%204M160%20112l4-4m-4%204l4%204'%20opacity='0.8'/%3E%3C/g%3E%3Ccircle%20cx='144'%20cy='38'%20r='2.2'%20fill='%23000'%20opacity='0.7'/%3E%3Ccircle%20cx='52'%20cy='124'%20r='2'%20fill='%23000'%20opacity='0.7'/%3E%3C/svg%3E");
+  -webkit-mask-size: 200px 160px;
+  mask-size: 200px 160px;
+}
+
+#tab-beesmas[data-section-theme="blue"] {
+  background: var(--hive-blue-canvas);
+}
+
+#tab-beesmas[data-section-theme="blue"] .section-game-title {
+  color: var(--hive-blue-text);
+}
+
+#tab-beesmas[data-section-theme="red"] {
+  background: var(--hive-red-canvas);
+}
+
+#tab-beesmas[data-section-theme="red"] .section-game-title {
+  color: var(--hive-red-text);
+}
+
+#tab-beesmas[data-section-theme="white"] {
+  background: var(--hive-white-canvas);
+}
+
+#tab-beesmas[data-section-theme="white"] .section-game-title {
+  color: var(--hive-white-text);
+}
+
+.hive-pill[data-id="prep"].active {
+  background: var(--honey);
+  color: var(--on-honey);
+}
+
+.hive-pill[data-id="gifts"].active {
+  background: var(--hive-red);
+  color: #FFFFFF;
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.3), 0 4px 0 var(--outline);
+}
+
+.hive-pill[data-id="flowers"].active {
+  background: #F48FB1;
+  color: #2E1320;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.4), 0 4px 0 var(--outline);
+}
+
+.beesmas-gifts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+  gap: 18px;
+  align-items: start;
+}
+
+.beesmas-gifts-grid.single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.beesmas-gift-card {
+  height: 100%;
+}
+
+.beesmas-gift-chain {
+  background: var(--cream);
+  border: 2px solid var(--outline);
+  border-radius: 12px;
+  padding: 9px 12px;
+  font-family: var(--font-heading);
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.48;
+  margin-bottom: 12px;
+}
+
+.theme-blue .beesmas-gift-chain {
+  background: var(--hive-blue-soft);
+  color: var(--hive-blue-text);
+}
+
+.theme-red .beesmas-gift-chain {
+  background: var(--hive-red-soft);
+  color: var(--hive-red-text);
+}
+
+.theme-white .beesmas-gift-chain {
+  background: var(--hive-white-soft);
+  color: var(--hive-white-text);
+}
+
+.beesmas-order-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.beesmas-order-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  background: var(--cream);
+  border: 2px solid var(--outline);
+  border-radius: 11px;
+  padding: 8px 11px;
+  font-size: 0.94rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.theme-blue .beesmas-order-list li {
+  background: var(--hive-blue-soft);
+}
+
+.theme-red .beesmas-order-list li {
+  background: var(--hive-red-soft);
+}
+
+.theme-white .beesmas-order-list li {
+  background: var(--hive-white-soft);
+}
+
+.beesmas-order-num {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  background: var(--honey);
+  color: var(--on-honey);
+  border: 2px solid var(--outline);
+  font-family: var(--font-heading);
+  font-size: 0.8rem;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.theme-blue .beesmas-order-num {
+  background: var(--hive-blue);
+  color: #FFFFFF;
+}
+
+.theme-red .beesmas-order-num {
+  background: var(--hive-red);
+  color: #FFFFFF;
+}
+
+.theme-white .beesmas-order-num {
+  background: #FFFFFF;
+  color: #0F172A;
+}
+
+.beesmas-order-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 6px;
+  min-width: 0;
+  line-height: 1.38;
+}
+
+.beesmas-order-short {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+.beesmas-order-note {
+  display: inline-block;
+  font-family: var(--font-heading);
+  font-size: 0.74rem;
+  font-weight: 800;
+  background: #FFE285;
+  color: var(--on-honey);
+  border: 1.5px solid var(--outline);
+  border-radius: 7px;
+  padding: 1px 7px;
+}
+
+.beesmas-flowers-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  gap: 12px;
+}
+
+.beesmas-flower-card {
+  background: var(--cream);
+  border: 2.5px solid var(--outline);
+  border-radius: 14px;
+  box-shadow: 0 3px 0 var(--outline);
+  padding: 11px 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.beesmas-flower-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.beesmas-flower-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  border: 2px solid var(--outline);
+  flex-shrink: 0;
+}
+
+.beesmas-flower-name {
+  font-family: var(--font-heading);
+  font-size: 0.98rem;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.beesmas-flower-fields {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+  padding-left: 22px;
+}
+
+.gs-badge-beesmas {
+  background: #FFD6DF;
+  color: #881337;
+}
+
+html[data-theme="dark"] .beesmas-order-note {
+  background: #3B3014;
+  color: #FDE68A;
+}
+
+html[data-theme="dark"] .theme-white .beesmas-order-num {
+  background: #CBD5E1;
+  color: #0F172A;
+}
+
+html[data-theme="dark"] .gs-badge-beesmas {
+  background: #4C1D2D;
+  color: #FDA4AF;
+}
+
+html[data-theme="dark"] .hive-pill[data-id="flowers"].active {
+  color: #2E1320;
 }

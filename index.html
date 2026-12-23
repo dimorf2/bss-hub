@@ -40,6 +40,7 @@
           <button type="button" class="tab-btn sidebar-tab-btn" data-tab="farm"><span class="nav-hex" aria-hidden="true"><svg class="nav-hex-bg" viewBox="0 0 40 44" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 2.5L36.5 12V32L20 41.5L3.5 32V12L20 2.5Z" stroke="#2B2118" stroke-width="3.2" stroke-linejoin="round"/></svg><span class="nav-hex-ico">🍄</span></span><span class="nav-label">Фарм</span></button>
           <button type="button" class="tab-btn sidebar-tab-btn" data-tab="calc"><span class="nav-hex" aria-hidden="true"><svg class="nav-hex-bg" viewBox="0 0 40 44" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 2.5L36.5 12V32L20 41.5L3.5 32V12L20 2.5Z" stroke="#2B2118" stroke-width="3.2" stroke-linejoin="round"/></svg><span class="nav-hex-ico">🧮</span></span><span class="nav-label">Калькулятор</span></button>
           <button type="button" class="tab-btn sidebar-tab-btn" data-tab="memos"><span class="nav-hex" aria-hidden="true"><svg class="nav-hex-bg" viewBox="0 0 40 44" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 2.5L36.5 12V32L20 41.5L3.5 32V12L20 2.5Z" stroke="#2B2118" stroke-width="3.2" stroke-linejoin="round"/></svg><span class="nav-hex-ico">📌</span></span><span class="nav-label">Памятки</span></button>
+          <button type="button" class="tab-btn sidebar-tab-btn" data-tab="beesmas"><span class="nav-hex" aria-hidden="true"><svg class="nav-hex-bg" viewBox="0 0 40 44" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 2.5L36.5 12V32L20 41.5L3.5 32V12L20 2.5Z" stroke="#2B2118" stroke-width="3.2" stroke-linejoin="round"/></svg><span class="nav-hex-ico">🎄</span></span><span class="nav-label">Бисмас</span></button>
           <button type="button" class="tab-btn sidebar-tab-btn" data-tab="news"><span class="nav-hex" aria-hidden="true"><svg class="nav-hex-bg" viewBox="0 0 40 44" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 2.5L36.5 12V32L20 41.5L3.5 32V12L20 2.5Z" stroke="#2B2118" stroke-width="3.2" stroke-linejoin="round"/></svg><span class="nav-hex-ico">📰</span></span><span class="nav-label">Новости</span></button>
       </nav>
     </aside>
@@ -174,6 +175,16 @@
           <div class="memos-grid" id="memosGrid"></div>
         </section>
 
+        <!-- Вкладка: Бисмас (подготовка, подарки по пыльце и цветочки) -->
+        <section id="tab-beesmas" class="tab-content section-panel">
+          <div class="section-head-bar">
+            <h1 class="section-game-title">🎄 Бисмас (Beesmas)</h1>
+            <p class="section-game-sub">Чек-лист подготовки к ивенту, очерёдность подарков NPC для каждой пыльцы и поля для квестов на цветочки.</p>
+          </div>
+          <div class="hive-switcher" id="beesmasSwitcher"></div>
+          <div id="beesmasView"></div>
+        </section>
+
         <!-- Вкладка: Новости Onett (автообновление + автоперевод) -->
         <section id="tab-news" class="tab-content section-panel">
           <div class="section-head-bar">
@@ -209,6 +220,7 @@
         <button type="button" class="tab-btn mobile-sheet-btn" data-tab="boost"><span class="nav-hex" aria-hidden="true"><svg class="nav-hex-bg" viewBox="0 0 40 44" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 2.5L36.5 12V32L20 41.5L3.5 32V12L20 2.5Z" stroke="#2B2118" stroke-width="3.2" stroke-linejoin="round"/></svg><span class="nav-hex-ico">⚡</span></span><span class="nav-label">Буст</span></button>
         <button type="button" class="tab-btn mobile-sheet-btn" data-tab="challenges"><span class="nav-hex" aria-hidden="true"><svg class="nav-hex-bg" viewBox="0 0 40 44" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 2.5L36.5 12V32L20 41.5L3.5 32V12L20 2.5Z" stroke="#2B2118" stroke-width="3.2" stroke-linejoin="round"/></svg><span class="nav-hex-ico">🤖</span></span><span class="nav-label">Челленджи</span></button>
         <button type="button" class="tab-btn mobile-sheet-btn" data-tab="memos"><span class="nav-hex" aria-hidden="true"><svg class="nav-hex-bg" viewBox="0 0 40 44" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 2.5L36.5 12V32L20 41.5L3.5 32V12L20 2.5Z" stroke="#2B2118" stroke-width="3.2" stroke-linejoin="round"/></svg><span class="nav-hex-ico">📌</span></span><span class="nav-label">Памятки</span></button>
+        <button type="button" class="tab-btn mobile-sheet-btn" data-tab="beesmas"><span class="nav-hex" aria-hidden="true"><svg class="nav-hex-bg" viewBox="0 0 40 44" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 2.5L36.5 12V32L20 41.5L3.5 32V12L20 2.5Z" stroke="#2B2118" stroke-width="3.2" stroke-linejoin="round"/></svg><span class="nav-hex-ico">🎄</span></span><span class="nav-label">Бисмас</span></button>
         <button type="button" class="tab-btn mobile-sheet-btn" data-tab="news"><span class="nav-hex" aria-hidden="true"><svg class="nav-hex-bg" viewBox="0 0 40 44" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 2.5L36.5 12V32L20 41.5L3.5 32V12L20 2.5Z" stroke="#2B2118" stroke-width="3.2" stroke-linejoin="round"/></svg><span class="nav-hex-ico">📰</span></span><span class="nav-label">Новости</span></button>
     </div>
   </div>
