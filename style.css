@@ -4898,21 +4898,50 @@ html[data-season="newyear"] .header::before {
     linear-gradient(180deg, rgba(250, 204, 21, 0.16) 0%, transparent 42%);
 }
 
+/* Новогодняя гирлянда по нижнему краю шапки:
+   .header::after — статичный тонкий провод;
+   .header-top::before — нечётные лампочки; .header-top::after — чётные (сдвиг на полцикла) */
 html[data-season="newyear"] .header::after {
   content: "";
   position: absolute;
-  top: 1px;
+  bottom: 0;
   left: 16px;
   right: 16px;
-  height: 11px;
+  height: 12px;
   z-index: -1;
   pointer-events: none;
   background-image:
-    radial-gradient(circle at 12px 6px, #DC2626 0 3.2px, rgba(220, 38, 38, 0.35) 5px, transparent 6px),
-    radial-gradient(circle at 36px 6px, #FACC15 0 3.2px, rgba(250, 204, 21, 0.42) 5px, transparent 6px),
-    linear-gradient(180deg, transparent 2px, rgba(26, 38, 57, 0.38) 2px 3.5px, transparent 3.5px);
-  background-size: 48px 11px, 48px 11px, 100% 11px;
+    linear-gradient(180deg, transparent 2px, rgba(26, 38, 57, 0.55) 2px 3.5px, transparent 3.5px);
+  background-size: 100% 12px;
+  background-repeat: no-repeat;
+}
+
+html[data-season="newyear"] .header-top::before,
+html[data-season="newyear"] .header-top::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 16px;
+  right: 16px;
+  height: 12px;
+  z-index: -1;
+  pointer-events: none;
+  /* Порядок цветов: красный (12px), золотой (36px), зелёный (60px), синий (84px), белый (108px).
+     Нечётные позиции в тайле 240px: 12 (красный), 60 (зелёный), 108 (белый), 156 (золотой), 204 (синий). */
+  background-image:
+    radial-gradient(circle at 12px 6.5px, #FCA5A5 0 1px, #DC2626 1px 3.4px, rgba(220, 38, 38, 0.32) 4.8px, transparent 5.6px),
+    radial-gradient(circle at 60px 6.5px, #BBF7D0 0 1px, #16A34A 1px 3.4px, rgba(22, 163, 74, 0.30) 4.8px, transparent 5.6px),
+    radial-gradient(circle at 108px 6.5px, #FFFFFF 0 2.5px, #475569 2.5px 3.7px, rgba(148, 163, 184, 0.32) 5px, transparent 5.8px),
+    radial-gradient(circle at 156px 6.5px, #FEF08A 0 1.2px, #EAB308 1.2px 3.4px, rgba(234, 179, 8, 0.36) 4.8px, transparent 5.6px),
+    radial-gradient(circle at 204px 6.5px, #BFDBFE 0 1px, #2563EB 1px 3.4px, rgba(37, 99, 235, 0.32) 4.8px, transparent 5.6px);
+  background-size: 240px 12px;
+  background-position: 0 0;
   background-repeat: repeat-x;
+}
+
+/* Чётные лампочки: сдвиг на 5 шагов (120px) даёт 36 (золотой), 84 (синий), 132 (красный), 180 (зелёный), 228 (белый) */
+html[data-season="newyear"] .header-top::after {
+  background-position: 120px 0;
 }
 
 /* --- 6. Хэллоуин (halloween): 5 украшений — фиолетовый паттерн, SVG-паутина в углах, 🎃, 🦇, туман --- */
@@ -4984,8 +5013,13 @@ html[data-season="easter"] body::after {
   }
 
   @keyframes bssDecorGarland {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.35; }
+  }
+
+  @keyframes bssDecorGarlandDark {
     0%, 100% { opacity: 0.78; }
-    50% { opacity: 1; }
+    50% { opacity: 0.28; }
   }
 
   html[data-season="winter"] body::before {
@@ -5008,8 +5042,18 @@ html[data-season="easter"] body::after {
     animation: bssDecorTwinkle 11s ease-in-out infinite;
   }
 
-  html[data-season="newyear"] .header::after {
-    animation: bssDecorGarland 4.5s ease-in-out infinite;
+  html[data-season="newyear"] .header-top::before,
+  html[data-season="newyear"] .header-top::after {
+    animation: bssDecorGarland 3s ease-in-out infinite;
+  }
+
+  html[data-season="newyear"] .header-top::after {
+    animation-delay: -1.5s;
+  }
+
+  html[data-theme="dark"][data-season="newyear"] .header-top::before,
+  html[data-theme="dark"][data-season="newyear"] .header-top::after {
+    animation-name: bssDecorGarlandDark;
   }
 
   html[data-season="newyear"] body::before {
@@ -5128,9 +5172,18 @@ html[data-theme="dark"][data-season="newyear"] .header::before {
 
 html[data-theme="dark"][data-season="newyear"] .header::after {
   background-image:
-    radial-gradient(circle at 12px 6px, #EF4444 0 3.2px, rgba(239, 68, 68, 0.45) 5.2px, transparent 6px),
-    radial-gradient(circle at 36px 6px, #FDE047 0 3.2px, rgba(253, 224, 71, 0.5) 5.2px, transparent 6px),
-    linear-gradient(180deg, transparent 2px, rgba(226, 232, 240, 0.25) 2px 3.5px, transparent 3.5px);
+    linear-gradient(180deg, transparent 2px, rgba(203, 213, 225, 0.45) 2px 3.5px, transparent 3.5px);
+}
+
+html[data-theme="dark"][data-season="newyear"] .header-top::before,
+html[data-theme="dark"][data-season="newyear"] .header-top::after {
+  opacity: 0.78;
+  background-image:
+    radial-gradient(circle at 12px 6.5px, #FCA5A5 0 1px, #EF4444 1px 3.4px, rgba(239, 68, 68, 0.42) 5px, transparent 5.8px),
+    radial-gradient(circle at 60px 6.5px, #BBF7D0 0 1px, #22C55E 1px 3.4px, rgba(34, 197, 94, 0.38) 5px, transparent 5.8px),
+    radial-gradient(circle at 108px 6.5px, #F8FAFC 0 2.6px, #94A3B8 2.6px 3.7px, rgba(226, 232, 240, 0.34) 5.2px, transparent 6px),
+    radial-gradient(circle at 156px 6.5px, #FEF08A 0 1.2px, #FACC15 1.2px 3.4px, rgba(250, 204, 21, 0.42) 5px, transparent 5.8px),
+    radial-gradient(circle at 204px 6.5px, #BFDBFE 0 1px, #3B82F6 1px 3.4px, rgba(59, 130, 246, 0.42) 5px, transparent 5.8px);
 }
 
 /* Хэллоуин: убираем светлый туман внизу, приглушаем сетку и паутину */
@@ -5227,9 +5280,18 @@ html[data-theme="dark"][data-season="easter"] body::after {
   }
 
   html[data-season="newyear"] .header::after {
-    left: 8px;
-    right: 8px;
-    height: 9px;
+    left: 12px;
+    right: 12px;
+    bottom: 0;
+    height: 11px;
+  }
+
+  html[data-season="newyear"] .header-top::before,
+  html[data-season="newyear"] .header-top::after {
+    left: 0;
+    right: 0;
+    bottom: -10px;
+    height: 11px;
   }
 
   html[data-season="halloween"] body::after,
