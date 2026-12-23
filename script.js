@@ -478,6 +478,10 @@ function renderHiveSwitcher() {
 }
 
 function renderHiveView() {
+  const hivesTabEl = document.getElementById("tab-hives");
+  if (hivesTabEl) {
+    hivesTabEl.dataset.sectionTheme = activeHiveId;
+  }
   if (activeHiveId === "progression") {
     const p = PROGRESSION_GUIDE;
     const subTabs = [
@@ -1103,6 +1107,10 @@ function renderBoostSwitcher() {
 
 function renderBoostView() {
   const boost = BOOST_ROTATIONS.find((b) => b.id === activeBoostId) || BOOST_ROTATIONS[0];
+  const boostTabEl = document.getElementById("tab-boost");
+  if (boostTabEl) {
+    boostTabEl.dataset.sectionTheme = boost.id;
+  }
   const checkedSet = boostChecks[boost.id] || {};
 
   const checklistHtml = boost.prepChecklist
@@ -1233,6 +1241,10 @@ function renderChallengeSwitcher() {
 
 function renderChallengeView() {
   const ch = CHALLENGES.find((c) => c.id === activeChallengeId) || CHALLENGES[0];
+  const challengeTabEl = document.getElementById("tab-challenges");
+  if (challengeTabEl) {
+    challengeTabEl.dataset.sectionTheme = ch.id;
+  }
   const themeClass = ch.theme === "retro" ? "theme-retro" : "";
 
   const blocksHtml = ch.blocks
