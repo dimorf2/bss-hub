@@ -4695,121 +4695,351 @@ html[data-theme="dark"][data-season="easter"] {
   --accent: var(--honey);
   --accent-dark: var(--honey-dark);
 }
-
 /* =========================================================
-   ЛЁГКИЙ СЕЗОННЫЙ ДЕКОР (pointer-events: none, не перекрывает контент)
+   СЕЗОННЫЕ И ПРАЗДНИЧНЫЕ УКРАШЕНИЯ (1–3 на тему, pointer-events: none)
+   Реальные атрибуты на <html>: data-season="..." и data-theme="dark"
    ========================================================= */
-html[data-season] .header::after {
+
+/* Общая база для фонового слоя (поверх градиента canvas, под всем контентом) */
+html[data-season="winter"] body::before,
+html[data-season="spring"] body::before,
+html[data-season="summer"] body::before,
+html[data-season="autumn"] body::before,
+html[data-season="halloween"] body::before,
+html[data-season="easter"] body::before {
   content: "";
-  position: absolute;
-  top: 0;
-  left: 18px;
-  right: 18px;
-  height: 4px;
-  border-radius: 0 0 6px 6px;
+  position: fixed;
+  inset: 0;
+  z-index: -1;
   pointer-events: none;
 }
 
-@media (max-width: 860px) {
-  html[data-season] .header::after {
-    left: 0;
-    right: 0;
-    border-radius: 0;
-  }
+/* Общая база для угловых эмодзи в нижнем левом углу неба (под боковым меню) */
+html[data-season="spring"] body::after,
+html[data-season="autumn"] body::after,
+html[data-season="newyear"] body::after,
+html[data-season="halloween"] body::after,
+html[data-season="easter"] body::after {
+  position: fixed;
+  left: 22px;
+  bottom: 18px;
+  z-index: -1;
+  pointer-events: none;
+  user-select: none;
+  font-size: 2rem;
+  line-height: 1;
+  opacity: 0.72;
 }
 
-/* Зима: мягкие точки снега + ледяная полоска */
-html[data-season="winter"] body {
+/* Общая база для угловых эмодзи в верхнем правом углу бокового меню (за текстом) */
+html[data-season="autumn"] .sidebar::after,
+html[data-season="newyear"] .sidebar::after,
+html[data-season="halloween"] .sidebar::after,
+html[data-season="easter"] .sidebar::after {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  z-index: -1;
+  pointer-events: none;
+  user-select: none;
+  font-size: 1.45rem;
+  line-height: 1;
+  opacity: 0.62;
+}
+
+/* --- 1. Зима (winter): мелкие снежные точки на фоне + морозный блик в шапке (2) --- */
+html[data-season="winter"] body::before {
   background-image:
-    radial-gradient(circle, rgba(255, 255, 255, 0.55) 2px, transparent 2.5px),
-    radial-gradient(circle, rgba(255, 255, 255, 0.35) 1.5px, transparent 2px),
-    linear-gradient(180deg, var(--sky-top) 0%, var(--sky) 46%, var(--sky-bottom) 100%);
-  background-size: 96px 96px, 64px 64px, 100% 100%;
-  background-position: 0 0, 32px 24px, 0 0;
+    radial-gradient(circle, rgba(255, 255, 255, 0.85) 1.8px, transparent 2.4px),
+    radial-gradient(circle, rgba(255, 255, 255, 0.55) 1.3px, transparent 1.9px),
+    radial-gradient(circle, rgba(219, 238, 255, 0.65) 2.4px, transparent 3px);
+  background-size: 92px 92px, 64px 64px, 136px 136px;
+  background-position: 0 0, 30px 24px, 52px 66px;
+  animation: bssDecorPulse 8s ease-in-out infinite;
 }
 
 html[data-season="winter"] .header::after {
-  background-image: linear-gradient(90deg, #93C5FD, #FFFFFF, #60A5FA, #FFFFFF, #93C5FD);
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    linear-gradient(125deg, rgba(255, 255, 255, 0.62) 0%, rgba(186, 224, 255, 0.24) 24%, transparent 46%, rgba(255, 255, 255, 0.35) 68%, transparent 86%),
+    linear-gradient(180deg, rgba(147, 197, 253, 0.55) 0 4px, transparent 4px);
 }
 
-/* Весна: мягкий цветочный горошек + мятно-розовая полоска */
-html[data-season="spring"] body {
+/* --- 2. Весна (spring): лепестки, мягкие пастельные пятна + пастельный блик + 🌸 (3) --- */
+html[data-season="spring"] body::before {
   background-image:
-    radial-gradient(circle, rgba(244, 143, 177, 0.28) 3px, transparent 3.5px),
-    radial-gradient(circle, rgba(255, 255, 255, 0.4) 2px, transparent 2.5px),
-    linear-gradient(180deg, var(--sky-top) 0%, var(--sky) 46%, var(--sky-bottom) 100%);
-  background-size: 112px 112px, 76px 76px, 100% 100%;
-  background-position: 14px 18px, 44px 12px, 0 0;
+    radial-gradient(ellipse 6px 3px at 18px 22px, rgba(244, 143, 177, 0.48) 55%, transparent 65%),
+    radial-gradient(ellipse 4px 7px at 74px 58px, rgba(249, 168, 212, 0.42) 55%, transparent 65%),
+    radial-gradient(circle at 14% 20%, rgba(249, 168, 212, 0.26) 0%, transparent 28%),
+    radial-gradient(circle at 86% 78%, rgba(167, 243, 208, 0.34) 0%, transparent 32%);
+  background-size: 118px 104px, 142px 128px, 100% 100%, 100% 100%;
+  background-position: 0 0, 26px 14px, 0 0, 0 0;
 }
 
 html[data-season="spring"] .header::after {
-  background-image: linear-gradient(90deg, #6EE7B7, #F9A8D4, #FDE68A, #F9A8D4, #6EE7B7);
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    linear-gradient(180deg, rgba(244, 143, 177, 0.42) 0 4px, transparent 4px),
+    radial-gradient(circle at 88% 30%, rgba(249, 168, 212, 0.24) 0%, transparent 40%);
 }
 
-/* Лето: солнечные лучи сверху + кораллово-песочная полоска */
-html[data-season="summer"] body {
+html[data-season="spring"] body::after {
+  content: "🌸";
+  content: "🌸" / "";
+  animation: bssDecorFloat 9s ease-in-out infinite;
+}
+
+/* --- 3. Лето (summer): солнечные лучи + тёплый блик в шапке (2) --- */
+html[data-season="summer"] body::before {
   background-image:
-    radial-gradient(circle at 92% 6%, rgba(255, 232, 133, 0.42) 0%, rgba(255, 232, 133, 0) 34%),
-    linear-gradient(180deg, var(--sky-top) 0%, var(--sky) 46%, var(--sky-bottom) 100%);
-  background-size: 100% 100%, 100% 100%;
+    radial-gradient(circle at 92% 4%, rgba(255, 244, 178, 0.72) 0%, rgba(255, 216, 117, 0.25) 18%, transparent 38%),
+    repeating-conic-gradient(from -15deg at 92% 4%, rgba(255, 244, 184, 0.22) 0deg 8deg, transparent 8deg 22deg);
+  mask-image: radial-gradient(circle at 92% 4%, #000 0%, rgba(0, 0, 0, 0.45) 42%, transparent 72%);
+  -webkit-mask-image: radial-gradient(circle at 92% 4%, #000 0%, rgba(0, 0, 0, 0.45) 42%, transparent 72%);
+  transform-origin: 92% 4%;
+  animation: bssDecorSun 12s ease-in-out infinite;
 }
 
 html[data-season="summer"] .header::after {
-  background-image: linear-gradient(90deg, #38BDF8, #FDE68A, #FF7B5C, #FDE68A, #38BDF8);
-}
-
-/* Осень: тёплые конфетти-пятнышки + оранжево-медная полоска */
-html[data-season="autumn"] body {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  z-index: -1;
+  pointer-events: none;
   background-image:
-    radial-gradient(circle, rgba(234, 88, 12, 0.16) 3.5px, transparent 4px),
-    radial-gradient(circle, rgba(217, 119, 6, 0.16) 2.5px, transparent 3px),
-    linear-gradient(180deg, var(--sky-top) 0%, var(--sky) 46%, var(--sky-bottom) 100%);
-  background-size: 120px 120px, 84px 84px, 100% 100%;
-  background-position: 10px 20px, 42px 8px, 0 0;
+    radial-gradient(circle at 94% 0%, rgba(255, 216, 102, 0.42) 0%, rgba(255, 123, 92, 0.14) 36%, transparent 66%),
+    linear-gradient(180deg, rgba(255, 184, 77, 0.45) 0 4px, transparent 4px);
 }
 
-html[data-season="autumn"] .header::after {
-  background-image: linear-gradient(90deg, #9A3412, #F58220, #FBBF24, #EA580C, #9A3412);
-}
-
-/* Новый год: снежинки + красно-золотая лента */
-html[data-season="newyear"] body {
+/* --- 4. Осень (autumn): тёплый паттерн + 🍂 и 🍁 по углам (3) --- */
+html[data-season="autumn"] body::before {
   background-image:
-    radial-gradient(circle, rgba(255, 255, 255, 0.55) 2.2px, transparent 2.8px),
-    radial-gradient(circle, rgba(250, 204, 21, 0.35) 1.6px, transparent 2.2px),
-    linear-gradient(180deg, var(--sky-top) 0%, var(--sky) 46%, var(--sky-bottom) 100%);
-  background-size: 92px 92px, 116px 116px, 100% 100%;
-  background-position: 0 0, 48px 34px, 0 0;
+    radial-gradient(circle, rgba(217, 119, 6, 0.22) 2.6px, transparent 3.2px),
+    radial-gradient(circle, rgba(180, 83, 9, 0.18) 2px, transparent 2.6px),
+    repeating-linear-gradient(135deg, rgba(245, 130, 32, 0.06) 0 18px, transparent 18px 36px);
+  background-size: 96px 96px, 72px 72px, 100% 100%;
+  background-position: 10px 14px, 40px 36px, 0 0;
 }
 
+html[data-season="autumn"] body::after {
+  content: "🍂";
+  content: "🍂" / "";
+  animation: bssDecorFloat 9s ease-in-out infinite;
+}
+
+html[data-season="autumn"] .sidebar::after {
+  content: "🍁";
+  content: "🍁" / "";
+}
+
+/* --- 5. Новый год (newyear): гирлянда из красных и золотых огоньков в шапке + 🎄 + ❄️ (3) --- */
 html[data-season="newyear"] .header::after {
-  background-image: repeating-linear-gradient(90deg, #B91C1C 0 22px, #FBBF24 22px 34px, #FFFFFF 34px 44px);
-}
-
-/* Хэллоуин: мягкое свечение тыквы и звёздочки + фиолетово-оранжевая полоска */
-html[data-season="halloween"] body {
+  content: "";
+  position: absolute;
+  top: 1px;
+  left: 16px;
+  right: 16px;
+  height: 11px;
+  z-index: -1;
+  pointer-events: none;
   background-image:
-    radial-gradient(circle at 88% 8%, rgba(255, 122, 24, 0.24) 0%, rgba(255, 122, 24, 0) 32%),
-    radial-gradient(circle, rgba(255, 196, 122, 0.26) 1.6px, transparent 2.2px),
-    linear-gradient(180deg, var(--sky-top) 0%, var(--sky) 46%, var(--sky-bottom) 100%);
-  background-size: 100% 100%, 104px 104px, 100% 100%;
-  background-position: 0 0, 22px 30px, 0 0;
+    radial-gradient(circle at 12px 6px, #DC2626 0 3.2px, rgba(220, 38, 38, 0.35) 5px, transparent 6px),
+    radial-gradient(circle at 36px 6px, #FACC15 0 3.2px, rgba(250, 204, 21, 0.42) 5px, transparent 6px),
+    linear-gradient(180deg, transparent 2px, rgba(26, 38, 57, 0.38) 2px 3.5px, transparent 3.5px);
+  background-size: 48px 11px, 48px 11px, 100% 11px;
+  background-repeat: repeat-x;
+  animation: bssDecorGarland 4.5s ease-in-out infinite;
 }
 
-html[data-season="halloween"] .header::after {
-  background-image: repeating-linear-gradient(90deg, #FF7A18 0 24px, #6D28D9 24px 48px);
+html[data-season="newyear"] body::after {
+  content: "🎄";
+  content: "🎄" / "";
 }
 
-/* Пасха: пастельный узор + мятно-розово-жёлтая полоска */
-html[data-season="easter"] body {
+html[data-season="newyear"] .sidebar::after {
+  content: "❄️";
+  content: "❄️" / "";
+  animation: bssDecorFloat 8s ease-in-out infinite;
+}
+
+/* --- 6. Хэллоуин (halloween): фиолетовый паттерн + 🕸️ в углу + 🎃 (3) --- */
+html[data-season="halloween"] body::before {
   background-image:
-    radial-gradient(circle, rgba(244, 114, 182, 0.22) 3px, transparent 3.5px),
-    radial-gradient(circle, rgba(250, 204, 21, 0.26) 2.5px, transparent 3px),
-    linear-gradient(180deg, var(--sky-top) 0%, var(--sky) 46%, var(--sky-bottom) 100%);
-  background-size: 100px 100px, 80px 80px, 100% 100%;
-  background-position: 12px 14px, 46px 38px, 0 0;
+    radial-gradient(circle, rgba(196, 181, 253, 0.24) 2px, transparent 2.6px),
+    radial-gradient(circle at 88% 10%, rgba(255, 122, 24, 0.22) 0%, transparent 32%),
+    repeating-linear-gradient(45deg, rgba(167, 139, 250, 0.08) 0 12px, transparent 12px 28px),
+    repeating-linear-gradient(-45deg, rgba(139, 92, 246, 0.07) 0 12px, transparent 12px 28px);
+  background-size: 96px 96px, 100% 100%, 100% 100%, 100% 100%;
+  background-position: 18px 22px, 0 0, 0 0, 0 0;
 }
 
-html[data-season="easter"] .header::after {
-  background-image: linear-gradient(90deg, #6EE7B7, #F9A8D4, #FDE047, #C4B5FD, #6EE7B7);
+html[data-season="halloween"] .sidebar::after {
+  content: "🕸️";
+  content: "🕸️" / "";
+  top: 6px;
+  right: 10px;
+  font-size: 1.55rem;
+  opacity: 0.52;
+}
+
+html[data-season="halloween"] body::after {
+  content: "🎃";
+  content: "🎃" / "";
+  animation: bssDecorFloat 10s ease-in-out infinite;
+}
+
+/* --- 7. Пасха (easter): пастельный паттерн в крапинку + 🐣 + 🌷 (3) --- */
+html[data-season="easter"] body::before {
+  background-image:
+    radial-gradient(circle, rgba(244, 114, 182, 0.32) 2.6px, transparent 3.2px),
+    radial-gradient(circle, rgba(250, 204, 21, 0.36) 2.2px, transparent 2.8px),
+    radial-gradient(circle, rgba(52, 211, 153, 0.3) 2.2px, transparent 2.8px),
+    radial-gradient(circle, rgba(167, 139, 250, 0.26) 2px, transparent 2.6px);
+  background-size: 96px 96px, 84px 84px, 112px 112px, 128px 128px;
+  background-position: 12px 16px, 44px 36px, 68px 12px, 24px 72px;
+}
+
+html[data-season="easter"] body::after {
+  content: "🐣";
+  content: "🐣" / "";
+  animation: bssDecorFloat 9s ease-in-out infinite;
+}
+
+html[data-season="easter"] .sidebar::after {
+  content: "🌷";
+  content: "🌷" / "";
+}
+
+/* --- Медленные ненавязчивые анимации (только transform и opacity) --- */
+@keyframes bssDecorPulse {
+  0%, 100% {
+    opacity: 0.78;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes bssDecorSun {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.035);
+  }
+}
+
+@keyframes bssDecorGarland {
+  0%, 100% {
+    opacity: 0.82;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes bssDecorFloat {
+  0%, 100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-5px) rotate(4deg);
+  }
+}
+
+/* --- Тёмный режим (html[data-theme="dark"]): приглушаем блики и паттерны --- */
+html[data-theme="dark"][data-season="winter"] body::before {
+  opacity: 0.42;
+  animation: none;
+}
+
+html[data-theme="dark"][data-season="winter"] .header::after {
+  opacity: 0.3;
+}
+
+html[data-theme="dark"][data-season="spring"] body::before,
+html[data-theme="dark"][data-season="autumn"] body::before,
+html[data-theme="dark"][data-season="easter"] body::before {
+  opacity: 0.45;
+}
+
+html[data-theme="dark"][data-season="spring"] .header::after {
+  opacity: 0.32;
+}
+
+html[data-theme="dark"][data-season="summer"] body::before {
+  opacity: 0.24;
+}
+
+html[data-theme="dark"][data-season="summer"] .header::after {
+  opacity: 0.28;
+}
+
+html[data-theme="dark"][data-season="newyear"] .header::after {
+  background-image:
+    radial-gradient(circle at 12px 6px, #EF4444 0 3.2px, rgba(239, 68, 68, 0.45) 5.2px, transparent 6px),
+    radial-gradient(circle at 36px 6px, #FDE047 0 3.2px, rgba(253, 224, 71, 0.5) 5.2px, transparent 6px),
+    linear-gradient(180deg, transparent 2px, rgba(226, 232, 240, 0.25) 2px 3.5px, transparent 3.5px);
+}
+
+html[data-theme="dark"][data-season="halloween"] body::before {
+  opacity: 0.58;
+}
+
+html[data-theme="dark"][data-season] body::after {
+  opacity: 0.42;
+}
+
+html[data-theme="dark"][data-season] .sidebar::after {
+  opacity: 0.38;
+}
+
+/* --- Узкие экраны (<= 768px): меньше декора, ничего не прячется под нижней навигацией --- */
+@media (max-width: 768px) {
+  html[data-season] body::after {
+    display: none;
+  }
+
+  html[data-season="winter"] body::before {
+    opacity: 0.55;
+    animation: none;
+  }
+
+  html[data-season="spring"] body::before,
+  html[data-season="autumn"] body::before,
+  html[data-season="halloween"] body::before,
+  html[data-season="easter"] body::before {
+    opacity: 0.55;
+  }
+
+  html[data-season="summer"] body::before {
+    opacity: 0.5;
+  }
+
+  html[data-season="newyear"] .header::after {
+    left: 8px;
+    right: 8px;
+    height: 9px;
+  }
+}
+
+/* --- Отключение всех декоративных анимаций при prefers-reduced-motion: reduce --- */
+@media (prefers-reduced-motion: reduce) {
+  html[data-season] body::before,
+  html[data-season] body::after,
+  html[data-season] .header::after,
+  html[data-season] .sidebar::after {
+    animation: none;
+  }
 }
