@@ -8,6 +8,11 @@ const globalSearchEl = document.getElementById("globalSearch");
 const globalSearchInput = document.getElementById("globalSearchInput");
 const globalSearchClear = document.getElementById("globalSearchClear");
 const globalSearchResultsEl = document.getElementById("globalSearchResults");
+const mobileMoreBtn = document.getElementById("mobileMoreBtn");
+const mobileMoreSheet = document.getElementById("mobileMoreSheet");
+const mobileMoreBackdrop = document.getElementById("mobileMoreBackdrop");
+const mobileMoreClose = document.getElementById("mobileMoreClose");
+const MOBILE_MORE_TABS = new Set(["boost", "challenges", "memos", "news"]);
 
 const hiveSwitcherEl = document.getElementById("hiveSwitcher");
 const hiveViewEl = document.getElementById("hiveView");
@@ -319,6 +324,35 @@ function scrollActiveTabIntoView(activeBtn, smooth = true) {
   }
 }
 
+function openMobileMore() {
+  if (!mobileMoreSheet || !mobileMoreBackdrop) return;
+  mobileMoreSheet.hidden = false;
+  mobileMoreBackdrop.hidden = false;
+  mobileMoreSheet.setAttribute("aria-hidden", "false");
+  if (mobileMoreBtn) mobileMoreBtn.setAttribute("aria-expanded", "true");
+}
+
+function closeMobileMore() {
+  if (!mobileMoreSheet || !mobileMoreBackdrop) return;
+  mobileMoreSheet.hidden = true;
+  mobileMoreBackdrop.hidden = true;
+  mobileMoreSheet.setAttribute("aria-hidden", "true");
+  if (mobileMoreBtn) mobileMoreBtn.setAttribute("aria-expanded", "false");
+}
+
+if (mobileMoreBtn) {
+  mobileMoreBtn.addEventListener("click", () => {
+    if (mobileMoreSheet && !mobileMoreSheet.hidden) closeMobileMore();
+    else openMobileMore();
+  });
+}
+if (mobileMoreBackdrop) {
+  mobileMoreBackdrop.addEventListener("click", closeMobileMore);
+}
+if (mobileMoreClose) {
+  mobileMoreClose.addEventListener("click", closeMobileMore);
+}
+
 function switchMainTab(tabId, persist = true) {
   const safeTab = VALID_TABS.has(tabId) ? tabId : "gallery";
   ensureTabRendered(safeTab);
@@ -326,8 +360,12 @@ function switchMainTab(tabId, persist = true) {
   document.querySelectorAll(".tab-btn").forEach((b) => {
     const isActive = b.dataset.tab === safeTab;
     b.classList.toggle("active", isActive);
-    if (isActive) activeBtn = b;
+    if (isActive && !activeBtn) activeBtn = b;
   });
+  if (mobileMoreBtn) {
+    mobileMoreBtn.classList.toggle("active", MOBILE_MORE_TABS.has(safeTab));
+  }
+  closeMobileMore();
   document.querySelectorAll(".tab-content").forEach((c) => {
     c.classList.toggle("active", c.id === `tab-${safeTab}`);
   });
@@ -4226,6 +4264,10 @@ document.addEventListener("keydown", (e) => {
   }
   if (e.key === "Escape" && farmModal.classList.contains("open")) {
     closeFarmModal();
+    return;
+  }
+  if (e.key === "Escape" && mobileMoreSheet && !mobileMoreSheet.hidden) {
+    closeMobileMore();
     return;
   }
   if (e.key === "Escape" && globalSearchResultsEl && !globalSearchResultsEl.hidden) {

@@ -5,119 +5,182 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>BSS Hub — Шпаргалки, Ульи и Калькулятор для Bee Swarm Simulator</title>
   <meta name="description" content="Справочник по Bee Swarm Simulator: шпаргалки с зумом, метовые синий, красный и белый ульи, ротация буста с Wind Shrine, гайды по RBC и Retro Swarm, карта фарма ресурсов и калькуляторы Bee Bond и эндгейм-крафта.">
-  <meta name="theme-color" content="#111318">
+  <meta name="theme-color" content="#FFB81C">
   <meta property="og:type" content="website">
   <meta property="og:title" content="BSS Hub — Шпаргалки, Ульи и Калькулятор">
   <meta property="og:description" content="Ульи (Blue/Red/White), амулеты, биквипы, ротация бустов, фарм ресурсов, калькулятор прокачки пчёл и трекер эндгейм-крафта для Bee Swarm Simulator.">
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231b1e27'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='40'%3E%F0%9F%90%9D%3C/text%3E%3C/svg%3E">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 4L58 19V45L32 60L6 45V19L32 4Z' fill='%23FFB81C' stroke='%232B2118' stroke-width='5' stroke-linejoin='round'/%3E%3Ctext x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' font-size='30'%3E%F0%9F%90%9D%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800&family=Rubik:wght@700;800;900&display=swap">
   <link rel="stylesheet" href="style.css">
   <script src="data.js" defer></script>
   <script src="script.js" defer></script>
 </head>
 <body>
-  <header class="header">
-    <div class="header-top">
-      <div class="logo">🐝 BSS <span>Hub</span></div>
+  <div class="app-shell">
+    <!-- Боковое меню пасеки (ПК) -->
+    <aside class="sidebar" aria-label="Меню пасеки">
+      <div class="sidebar-brand">
+        <div class="logo">
+          <span class="logo-hex" aria-hidden="true"><svg class="logo-hex-bg" viewBox="0 0 48 52" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M24 3L44 14.5V37.5L24 49L4 37.5V14.5L24 3Z" fill="#FFB81C" stroke="#2B2118" stroke-width="3.6" stroke-linejoin="round"/><path d="M24 7.5L40 16.8V21.5L24 12.2L8 21.5V16.8L24 7.5Z" fill="#FFE07A"/></svg><span class="logo-hex-ico">🐝</span></span>
+          <span class="logo-text">
+            <span class="logo-title">BSS <span>Hub</span></span>
+            <span class="logo-sub">Справочник пасеки</span>
+          </span>
+        </div>
+      </div>
+
       <nav class="tabs" aria-label="Разделы сайта">
-        <button type="button" class="tab-btn active" data-tab="gallery">Шпаргалки</button>
-        <button type="button" class="tab-btn" data-tab="hives">Ульи</button>
-        <button type="button" class="tab-btn" data-tab="boost">Буст</button>
-        <button type="button" class="tab-btn" data-tab="challenges">Челленджи</button>
-        <button type="button" class="tab-btn" data-tab="farm">Фарм</button>
-        <button type="button" class="tab-btn" data-tab="calc">Калькулятор</button>
-        <button type="button" class="tab-btn" data-tab="memos">Памятки</button>
-        <button type="button" class="tab-btn" data-tab="news">Новости</button>
+          <button type="button" class="tab-btn sidebar-tab-btn active" data-tab="gallery"><span class="nav-hex" aria-hidden="true"><svg class="nav-hex-bg" viewBox="0 0 40 44" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 2.5L36.5 12V32L20 41.5L3.5 32V12L20 2.5Z" stroke="#2B2118" stroke-width="3.2" stroke-linejoin="round"/></svg><span class="nav-hex-ico">🗺️</span></span><span class="nav-label">Шпаргалки</span></button>
+          <button type="button" class="tab-btn sidebar-tab-btn" data-tab="hives"><span class="nav-hex" aria-hidden="true"><svg class="nav-hex-bg" viewBox="0 0 40 44" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 2.5L36.5 12V32L20 41.5L3.5 32V12L20 2.5Z" stroke="#2B2118" stroke-width="3.2" stroke-linejoin="round"/></svg><span class="nav-hex-ico">🐝</span></span><span class="nav-label">Ульи</span></button>
+          <button type="button" class="tab-btn sidebar-tab-btn" data-tab="boost"><span class="nav-hex" aria-hidden="true"><svg class="nav-hex-bg" viewBox="0 0 40 44" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 2.5L36.5 12V32L20 41.5L3.5 32V12L20 2.5Z" stroke="#2B2118" stroke-width="3.2" stroke-linejoin="round"/></svg><span class="nav-hex-ico">⚡</span></span><span class="nav-label">Буст</span></button>
+          <button type="button" class="tab-btn sidebar-tab-btn" data-tab="challenges"><span class="nav-hex" aria-hidden="true"><svg class="nav-hex-bg" viewBox="0 0 40 44" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 2.5L36.5 12V32L20 41.5L3.5 32V12L20 2.5Z" stroke="#2B2118" stroke-width="3.2" stroke-linejoin="round"/></svg><span class="nav-hex-ico">🤖</span></span><span class="nav-label">Челленджи</span></button>
+          <button type="button" class="tab-btn sidebar-tab-btn" data-tab="farm"><span class="nav-hex" aria-hidden="true"><svg class="nav-hex-bg" viewBox="0 0 40 44" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 2.5L36.5 12V32L20 41.5L3.5 32V12L20 2.5Z" stroke="#2B2118" stroke-width="3.2" stroke-linejoin="round"/></svg><span class="nav-hex-ico">🍄</span></span><span class="nav-label">Фарм</span></button>
+          <button type="button" class="tab-btn sidebar-tab-btn" data-tab="calc"><span class="nav-hex" aria-hidden="true"><svg class="nav-hex-bg" viewBox="0 0 40 44" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 2.5L36.5 12V32L20 41.5L3.5 32V12L20 2.5Z" stroke="#2B2118" stroke-width="3.2" stroke-linejoin="round"/></svg><span class="nav-hex-ico">🧮</span></span><span class="nav-label">Калькулятор</span></button>
+          <button type="button" class="tab-btn sidebar-tab-btn" data-tab="memos"><span class="nav-hex" aria-hidden="true"><svg class="nav-hex-bg" viewBox="0 0 40 44" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 2.5L36.5 12V32L20 41.5L3.5 32V12L20 2.5Z" stroke="#2B2118" stroke-width="3.2" stroke-linejoin="round"/></svg><span class="nav-hex-ico">📌</span></span><span class="nav-label">Памятки</span></button>
+          <button type="button" class="tab-btn sidebar-tab-btn" data-tab="news"><span class="nav-hex" aria-hidden="true"><svg class="nav-hex-bg" viewBox="0 0 40 44" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 2.5L36.5 12V32L20 41.5L3.5 32V12L20 2.5Z" stroke="#2B2118" stroke-width="3.2" stroke-linejoin="round"/></svg><span class="nav-hex-ico">📰</span></span><span class="nav-label">Новости</span></button>
       </nav>
-      <div class="global-search" id="globalSearch">
-        <div class="global-search-box">
-          <span class="global-search-icon" aria-hidden="true">🔍</span>
-          <input
-            type="text"
-            inputmode="search"
-            id="globalSearchInput"
-            class="global-search-input"
-            placeholder="Поиск по сайту..."
-            autocomplete="off"
-            aria-label="Общий поиск по сайту"
-            aria-autocomplete="list"
-            aria-expanded="false"
-            aria-controls="globalSearchResults"
-          >
-          <button type="button" class="global-search-clear" id="globalSearchClear" aria-label="Очистить поиск" hidden>✕</button>
-        </div>
-        <div class="global-search-results" id="globalSearchResults" role="listbox" hidden></div>
-      </div>
-    </div>
-    <div class="quick-links" id="quickLinks"></div>
-  </header>
+    </aside>
 
-  <main class="container">
-    <!-- Вкладка: Галерея шпаргалок -->
-    <section id="tab-gallery" class="tab-content active">
-      <div class="controls">
-        <input type="text" id="searchInput" class="search-input" placeholder="Поиск по названию или описанию...">
-        <div class="filters" id="categoryFilters"></div>
-      </div>
-      <div class="gallery-grid" id="galleryGrid"></div>
-    </section>
-
-    <!-- Вкладка: Ульи по цветам пыльцы + Hive Combos -->
-    <section id="tab-hives" class="tab-content">
-      <div class="hive-switcher" id="hiveSwitcher"></div>
-      <div id="hiveView"></div>
-    </section>
-
-    <!-- Вкладка: Ротация буста -->
-    <section id="tab-boost" class="tab-content">
-      <div class="hive-switcher" id="boostSwitcher"></div>
-      <div id="boostView"></div>
-    </section>
-
-    <!-- Вкладка: Инфо по челленджам -->
-    <section id="tab-challenges" class="tab-content">
-      <div class="hive-switcher" id="challengeSwitcher"></div>
-      <div id="challengeView"></div>
-    </section>
-
-    <!-- Вкладка: Фарм (поиск ресурсов + гайд по ваксам и грибам) -->
-    <section id="tab-farm" class="tab-content">
-      <div class="hive-switcher" id="farmSwitcher"></div>
-      <div class="calc-subpanel active" id="farmSub-resources">
-        <div class="controls">
-          <div class="farm-search-row">
-            <input type="text" id="farmSearchInput" class="search-input" placeholder="Поиск ресурса (например: Glitter, воск, Glue, Micro-Converter)...">
-            <button type="button" class="small-btn" id="farmClearBtn" style="display:none;">Сбросить поиск</button>
+    <!-- Правая рабочая область -->
+    <div class="app-main">
+      <!-- Шапка: поиск всегда на виду + быстрые ссылки -->
+      <header class="header">
+        <div class="header-top">
+          <div class="logo logo-mobile">
+            <span class="logo-hex" aria-hidden="true"><svg class="logo-hex-bg" viewBox="0 0 48 52" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M24 3L44 14.5V37.5L24 49L4 37.5V14.5L24 3Z" fill="#FFB81C" stroke="#2B2118" stroke-width="3.6" stroke-linejoin="round"/><path d="M24 7.5L40 16.8V21.5L24 12.2L8 21.5V16.8L24 7.5Z" fill="#FFE07A"/></svg><span class="logo-hex-ico">🐝</span></span>
+            <span class="logo-title">BSS <span>Hub</span></span>
           </div>
-          <div class="filters" id="farmFilters"></div>
+
+          <div class="global-search" id="globalSearch">
+            <div class="global-search-box">
+              <span class="global-search-icon" aria-hidden="true">🔍</span>
+              <input
+                type="text"
+                inputmode="search"
+                id="globalSearchInput"
+                class="global-search-input"
+                placeholder="Поиск по сайту..."
+                autocomplete="off"
+                aria-label="Общий поиск по сайту"
+                aria-autocomplete="list"
+                aria-expanded="false"
+                aria-controls="globalSearchResults"
+              >
+              <button type="button" class="global-search-clear" id="globalSearchClear" aria-label="Очистить поиск" hidden>✕</button>
+            </div>
+            <div class="global-search-results" id="globalSearchResults" role="listbox" hidden></div>
+          </div>
+
+          <div class="quick-links" id="quickLinks"></div>
         </div>
-        <div class="farm-grid" id="farmGrid"></div>
-      </div>
-      <div class="calc-subpanel" id="farmSub-guide">
-        <div class="hive-details" id="farmGuideView"></div>
-      </div>
-    </section>
+      </header>
 
-    <!-- Вкладка: Калькулятор (Bee Bond + Трекер крафта эндгейм-гира) -->
-    <section id="tab-calc" class="tab-content">
-      <div class="hive-switcher" id="calcSwitcher"></div>
-      <div class="calc-subpanel active" id="calcSub-bond">
-        <div class="calc-layout" id="calcView"></div>
-      </div>
-      <div class="calc-subpanel" id="calcSub-craft">
-        <div class="calc-layout" id="craftView"></div>
-      </div>
-    </section>
+      <main class="container">
+        <!-- Вкладка: Галерея шпаргалок -->
+        <section id="tab-gallery" class="tab-content active">
+          <div class="gallery-hero">
+            <div class="gallery-hero-head">
+              <div>
+                <h1 class="section-game-title">Шпаргалки пасеки</h1>
+                <p class="section-game-sub">Таблицы плантаторов, воска, нектаров, пафшрумов и пчёл — нажми на любую карточку для зума.</p>
+              </div>
+            </div>
+            <div class="controls">
+              <input type="text" id="searchInput" class="search-input" placeholder="Фильтр по названию или описанию...">
+              <div class="filters" id="categoryFilters"></div>
+            </div>
+          </div>
+          <div class="gallery-grid" id="galleryGrid"></div>
+        </section>
 
-    <!-- Вкладка: Короткие памятки -->
-    <section id="tab-memos" class="tab-content">
-      <div class="memos-grid" id="memosGrid"></div>
-    </section>
+        <!-- Вкладка: Ульи по цветам пыльцы + Hive Combos -->
+        <section id="tab-hives" class="tab-content">
+          <div class="hive-switcher" id="hiveSwitcher"></div>
+          <div id="hiveView"></div>
+        </section>
 
-    <!-- Вкладка: Новости Onett (автообновление + автоперевод) -->
-    <section id="tab-news" class="tab-content">
-      <div id="newsView"></div>
-    </section>
-  </main>
+        <!-- Вкладка: Ротация буста -->
+        <section id="tab-boost" class="tab-content">
+          <div class="hive-switcher" id="boostSwitcher"></div>
+          <div id="boostView"></div>
+        </section>
+
+        <!-- Вкладка: Инфо по челленджам -->
+        <section id="tab-challenges" class="tab-content">
+          <div class="hive-switcher" id="challengeSwitcher"></div>
+          <div id="challengeView"></div>
+        </section>
+
+        <!-- Вкладка: Фарм (поиск ресурсов + гайд по ваксам и грибам) -->
+        <section id="tab-farm" class="tab-content">
+          <div class="hive-switcher" id="farmSwitcher"></div>
+          <div class="calc-subpanel active" id="farmSub-resources">
+            <div class="controls">
+              <div class="farm-search-row">
+                <input type="text" id="farmSearchInput" class="search-input" placeholder="Поиск ресурса (например: Glitter, воск, Glue, Micro-Converter)...">
+                <button type="button" class="small-btn" id="farmClearBtn" style="display:none;">Сбросить поиск</button>
+              </div>
+              <div class="filters" id="farmFilters"></div>
+            </div>
+            <div class="farm-grid" id="farmGrid"></div>
+          </div>
+          <div class="calc-subpanel" id="farmSub-guide">
+            <div class="hive-details" id="farmGuideView"></div>
+          </div>
+        </section>
+
+        <!-- Вкладка: Калькулятор (Bee Bond + Трекер крафта эндгейм-гира) -->
+        <section id="tab-calc" class="tab-content">
+          <div class="hive-switcher" id="calcSwitcher"></div>
+          <div class="calc-subpanel active" id="calcSub-bond">
+            <div class="calc-layout" id="calcView"></div>
+          </div>
+          <div class="calc-subpanel" id="calcSub-craft">
+            <div class="calc-layout" id="craftView"></div>
+          </div>
+        </section>
+
+        <!-- Вкладка: Короткие памятки -->
+        <section id="tab-memos" class="tab-content">
+          <div class="memos-grid" id="memosGrid"></div>
+        </section>
+
+        <!-- Вкладка: Новости Onett (автообновление + автоперевод) -->
+        <section id="tab-news" class="tab-content">
+          <div id="newsView"></div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Нижняя панель навигации (телефон) -->
+  <nav class="mobile-bottom-nav" aria-label="Быстрая навигация">
+    <button type="button" class="tab-btn mobile-nav-btn active" data-tab="gallery"><span class="nav-hex" aria-hidden="true"><svg class="nav-hex-bg" viewBox="0 0 40 44" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 2.5L36.5 12V32L20 41.5L3.5 32V12L20 2.5Z" stroke="#2B2118" stroke-width="3.2" stroke-linejoin="round"/></svg><span class="nav-hex-ico">🗺️</span></span><span class="nav-label">Шпаргалки</span></button>
+    <button type="button" class="tab-btn mobile-nav-btn" data-tab="hives"><span class="nav-hex" aria-hidden="true"><svg class="nav-hex-bg" viewBox="0 0 40 44" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 2.5L36.5 12V32L20 41.5L3.5 32V12L20 2.5Z" stroke="#2B2118" stroke-width="3.2" stroke-linejoin="round"/></svg><span class="nav-hex-ico">🐝</span></span><span class="nav-label">Ульи</span></button>
+    <button type="button" class="tab-btn mobile-nav-btn" data-tab="farm"><span class="nav-hex" aria-hidden="true"><svg class="nav-hex-bg" viewBox="0 0 40 44" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 2.5L36.5 12V32L20 41.5L3.5 32V12L20 2.5Z" stroke="#2B2118" stroke-width="3.2" stroke-linejoin="round"/></svg><span class="nav-hex-ico">🍄</span></span><span class="nav-label">Фарм</span></button>
+    <button type="button" class="tab-btn mobile-nav-btn" data-tab="calc"><span class="nav-hex" aria-hidden="true"><svg class="nav-hex-bg" viewBox="0 0 40 44" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 2.5L36.5 12V32L20 41.5L3.5 32V12L20 2.5Z" stroke="#2B2118" stroke-width="3.2" stroke-linejoin="round"/></svg><span class="nav-hex-ico">🧮</span></span><span class="nav-label">Кальк.</span></button>
+    <button type="button" class="mobile-nav-btn mobile-more-btn" id="mobileMoreBtn" aria-expanded="false" aria-controls="mobileMoreSheet">
+      <span class="nav-hex" aria-hidden="true"><svg class="nav-hex-bg" viewBox="0 0 40 44" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 2.5L36.5 12V32L20 41.5L3.5 32V12L20 2.5Z" stroke="#2B2118" stroke-width="3.2" stroke-linejoin="round"/></svg><span class="nav-hex-ico">🍯</span></span>
+      <span class="nav-label">Ещё</span>
+    </button>
+  </nav>
+
+  <!-- Выдвижное меню «Ещё» (телефон) -->
+  <div class="mobile-more-backdrop" id="mobileMoreBackdrop" hidden></div>
+  <div class="mobile-more-sheet" id="mobileMoreSheet" role="dialog" aria-modal="true" aria-labelledby="mobileMoreTitle" aria-hidden="true" hidden>
+    <div class="mobile-more-head">
+      <span class="mobile-more-title" id="mobileMoreTitle">Ещё разделы пасеки</span>
+      <button type="button" class="mobile-more-close" id="mobileMoreClose" aria-label="Закрыть меню">✕</button>
+    </div>
+    <div class="mobile-more-grid">
+        <button type="button" class="tab-btn mobile-sheet-btn" data-tab="boost"><span class="nav-hex" aria-hidden="true"><svg class="nav-hex-bg" viewBox="0 0 40 44" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 2.5L36.5 12V32L20 41.5L3.5 32V12L20 2.5Z" stroke="#2B2118" stroke-width="3.2" stroke-linejoin="round"/></svg><span class="nav-hex-ico">⚡</span></span><span class="nav-label">Буст</span></button>
+        <button type="button" class="tab-btn mobile-sheet-btn" data-tab="challenges"><span class="nav-hex" aria-hidden="true"><svg class="nav-hex-bg" viewBox="0 0 40 44" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 2.5L36.5 12V32L20 41.5L3.5 32V12L20 2.5Z" stroke="#2B2118" stroke-width="3.2" stroke-linejoin="round"/></svg><span class="nav-hex-ico">🤖</span></span><span class="nav-label">Челленджи</span></button>
+        <button type="button" class="tab-btn mobile-sheet-btn" data-tab="memos"><span class="nav-hex" aria-hidden="true"><svg class="nav-hex-bg" viewBox="0 0 40 44" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 2.5L36.5 12V32L20 41.5L3.5 32V12L20 2.5Z" stroke="#2B2118" stroke-width="3.2" stroke-linejoin="round"/></svg><span class="nav-hex-ico">📌</span></span><span class="nav-label">Памятки</span></button>
+        <button type="button" class="tab-btn mobile-sheet-btn" data-tab="news"><span class="nav-hex" aria-hidden="true"><svg class="nav-hex-bg" viewBox="0 0 40 44" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 2.5L36.5 12V32L20 41.5L3.5 32V12L20 2.5Z" stroke="#2B2118" stroke-width="3.2" stroke-linejoin="round"/></svg><span class="nav-hex-ico">📰</span></span><span class="nav-label">Новости</span></button>
+    </div>
+  </div>
 
   <!-- Модальное окно «Где фармить ресурс» (быстрый вызов из трекера крафта) -->
   <div class="farm-modal" id="farmModal" aria-hidden="true">
