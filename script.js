@@ -163,6 +163,7 @@ const VALID_CHALLENGES = new Set(CHALLENGES.map((c) => c.id));
 
 let uiState = {
   tab: "gallery",
+  theme: "system",
   hiveId: "blue",
   helperHiveId: HELPER_HIVES[0].id,
   progSubTab: "roadmap",
@@ -188,6 +189,7 @@ try {
   const savedUi = JSON.parse(localStorage.getItem(UI_STATE_KEY) || "null");
   if (isPlainObject(savedUi)) {
     if (VALID_TABS.has(savedUi.tab)) uiState.tab = savedUi.tab;
+    if (["light", "dark", "system"].includes(savedUi.theme)) uiState.theme = savedUi.theme;
     if (VALID_HIVES.has(savedUi.hiveId)) uiState.hiveId = savedUi.hiveId;
     if (VALID_HELPER_HIVES.has(savedUi.helperHiveId)) uiState.helperHiveId = savedUi.helperHiveId;
     if (["roadmap", "early", "midlate", "switching"].includes(savedUi.progSubTab)) uiState.progSubTab = savedUi.progSubTab;
@@ -218,6 +220,67 @@ function saveUiState() {
     localStorage.setItem(UI_STATE_KEY, JSON.stringify(uiState));
   } catch (_) {}
 }
+
+// Переключение темы (светлая / тёмная / системная)
+const themeToggleBtn = document.getElementById("themeToggle");
+const themeColorMeta = document.querySelector('meta[name="theme-color"]');
+const themeMediaQuery = window.matchMedia
+  ? window.matchMedia("(prefers-color-scheme: dark)")
+  : null;
+const THEME_CYCLE = ["light", "dark", "system"];
+const THEME_META = {
+  light: { icon: "☀️", label: "Светлая тема" },
+  dark: { icon: "🌙", label: "Тёмная тема" },
+  system: { icon: "🖥️", label: "Системная тема" }
+};
+
+function applyTheme() {
+  const mode = THEME_META[uiState.theme] ? uiState.theme : "system";
+  const resolved =
+    mode === "system"
+      ? themeMediaQuery && themeMediaQuery.matches
+        ? "dark"
+        : "light"
+      : mode;
+
+  document.documentElement.setAttribute("data-theme", resolved);
+
+  if (themeColorMeta) {
+    themeColorMeta.setAttribute("content", resolved === "dark" ? "#0F172A" : "#FFB81C");
+  }
+
+  if (themeToggleBtn) {
+    const info = THEME_META[mode];
+    themeToggleBtn.textContent = info.icon;
+    themeToggleBtn.setAttribute("aria-label", `Тема: ${info.label.toLowerCase()}`);
+    themeToggleBtn.setAttribute("title", `${info.label} (нажми для смены)`);
+  }
+}
+
+if (themeToggleBtn) {
+  themeToggleBtn.addEventListener("click", () => {
+    const idx = THEME_CYCLE.indexOf(uiState.theme);
+    uiState.theme = THEME_CYCLE[(idx + 1) % THEME_CYCLE.length];
+    saveUiState();
+    applyTheme();
+  });
+}
+
+if (themeMediaQuery) {
+  const onSystemThemeChange = () => {
+    if (uiState.theme === "system") {
+      applyTheme();
+    }
+  };
+  if (typeof themeMediaQuery.addEventListener === "function") {
+    themeMediaQuery.addEventListener("change", onSystemThemeChange);
+  } else if (typeof themeMediaQuery.addListener === "function") {
+    themeMediaQuery.addListener(onSystemThemeChange);
+  }
+}
+
+applyTheme();
+
 
 let activeCategory = "Все";
 let activeHiveId = uiState.hiveId;
