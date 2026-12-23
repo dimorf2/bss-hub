@@ -1683,7 +1683,15 @@ const CRAFT_ITEMS = {
   strawberry: { name: "Strawberry", icon: "🍓" },
   blueberry: { name: "Blueberry", icon: "🫐" },
   pineapple: { name: "Pineapple", icon: "🍍" },
-  sunflower_seed: { name: "Sunflower Seed", icon: "🌻" }
+  sunflower_seed: { name: "Sunflower Seed", icon: "🌻" },
+  treat: { name: "Treat", icon: "🍪" },
+  gold_egg: { name: "Gold Egg", icon: "🥚" },
+  diamond_egg: { name: "Diamond Egg", icon: "💎" },
+  spirit_petal: { name: "Spirit Petal", icon: "🌸" },
+  comforting_vial: { name: "Comforting Vial", icon: "🧊" },
+  invigorating_vial: { name: "Invigorating Vial", icon: "❤️‍🔥" },
+  satisfying_vial: { name: "Satisfying Vial", icon: "🩷" },
+  refreshing_vial: { name: "Refreshing Vial", icon: "💧" }
 };
 
 // Рецепты Блендера (1 единица результата)
@@ -1723,12 +1731,263 @@ const BLENDER_TOPO_ORDER = [
   "glue"
 ];
 
-// Цели на крафт (эндгейм-гир и плантаторы)
+// Цели на крафт (маски, экипировка, инструменты и плантаторы)
 const CRAFT_GOALS = [
+  // === Маски ===
+  {
+    id: "honey_mask",
+    name: "Honey Mask",
+    icon: "🍯",
+    group: "masks",
+    category: "Маска • Универсальная",
+    theme: "accent",
+    requirementNote: "Покупается в Ace Shop (15 пчёл)",
+    materials: [
+      { id: "honey", qty: 100000000 },
+      { id: "treat", qty: 9999 },
+      { id: "oil", qty: 50 },
+      { id: "enzymes", qty: 25 },
+      { id: "gold_egg", qty: 5 }
+    ]
+  },
+  {
+    id: "bubble_mask",
+    name: "Bubble Mask",
+    icon: "🫧",
+    group: "masks",
+    category: "Маска • Синий улей",
+    theme: "blue",
+    requirementNote: "Покупается в Blue HQ",
+    materials: [
+      { id: "honey", qty: 100000000 },
+      { id: "blue_extract", qty: 50 },
+      { id: "blueberry", qty: 500 },
+      { id: "oil", qty: 25 },
+      { id: "glitter", qty: 15 }
+    ]
+  },
+  {
+    id: "fire_mask",
+    name: "Fire Mask",
+    icon: "🔥",
+    group: "masks",
+    category: "Маска • Красный улей",
+    theme: "red",
+    requirementNote: "Покупается в Red HQ",
+    materials: [
+      { id: "honey", qty: 100000000 },
+      { id: "red_extract", qty: 50 },
+      { id: "strawberry", qty: 500 },
+      { id: "enzymes", qty: 25 },
+      { id: "glue", qty: 15 }
+    ]
+  },
+  {
+    id: "diamond_mask",
+    name: "Diamond Mask",
+    icon: "💎",
+    group: "masks",
+    category: "Маска • Синий улей",
+    theme: "blue",
+    requirementNote: "Покупается в Diamond Mask Shop (30 пчёл)",
+    materials: [
+      { id: "honey", qty: 5000000000 },
+      { id: "blue_extract", qty: 250 },
+      { id: "oil", qty: 150 },
+      { id: "glitter", qty: 100 },
+      { id: "diamond_egg", qty: 5 },
+      { id: "comforting_vial", qty: 1 }
+    ]
+  },
+  {
+    id: "demon_mask",
+    name: "Demon Mask",
+    icon: "😈",
+    group: "masks",
+    category: "Маска • Красный улей",
+    theme: "red",
+    requirementNote: "Покупается в Demon Mask Shop (30 пчёл)",
+    materials: [
+      { id: "honey", qty: 5000000000 },
+      { id: "stinger", qty: 500 },
+      { id: "red_extract", qty: 250 },
+      { id: "enzymes", qty: 150 },
+      { id: "glue", qty: 100 },
+      { id: "invigorating_vial", qty: 1 }
+    ]
+  },
+  {
+    id: "gummy_mask",
+    name: "Gummy Mask",
+    icon: "🍬",
+    group: "masks",
+    category: "Маска • Белый улей",
+    theme: "white",
+    requirementNote: "Покупается в Gummy Bear's Lair",
+    materials: [
+      { id: "honey", qty: 5000000000 },
+      { id: "glue", qty: 250 },
+      { id: "oil", qty: 100 },
+      { id: "enzymes", qty: 100 },
+      { id: "glitter", qty: 100 },
+      { id: "satisfying_vial", qty: 1 }
+    ]
+  },
+
+  // === Экипировка (пояса, наплечники, рюкзак, ботинки) ===
+  {
+    id: "honeycomb_belt",
+    name: "Honeycomb Belt",
+    icon: "🐝",
+    group: "gear",
+    category: "Экипировка • Пояс",
+    theme: "accent",
+    requirementNote: "Покупается в Ace Shop (15 пчёл)",
+    materials: [
+      { id: "honey", qty: 75000000 },
+      { id: "enzymes", qty: 50 },
+      { id: "glue", qty: 50 },
+      { id: "oil", qty: 25 }
+    ]
+  },
+  {
+    id: "cobalt_guard",
+    name: "Cobalt Guard",
+    icon: "🛡️",
+    group: "gear",
+    category: "Экипировка • Наплечник",
+    theme: "blue",
+    requirementNote: "Покупается в Blue HQ",
+    materials: [
+      { id: "honey", qty: 200000000 },
+      { id: "blue_extract", qty: 100 },
+      { id: "stinger", qty: 100 },
+      { id: "enzymes", qty: 50 },
+      { id: "glitter", qty: 25 }
+    ]
+  },
+  {
+    id: "crimson_guard",
+    name: "Crimson Guard",
+    icon: "🛡️",
+    group: "gear",
+    category: "Экипировка • Наплечник",
+    theme: "red",
+    requirementNote: "Покупается в Red HQ",
+    materials: [
+      { id: "honey", qty: 200000000 },
+      { id: "red_extract", qty: 100 },
+      { id: "stinger", qty: 100 },
+      { id: "oil", qty: 50 },
+      { id: "glitter", qty: 25 }
+    ]
+  },
+  {
+    id: "petal_belt",
+    name: "Petal Belt",
+    icon: "🌸",
+    group: "gear",
+    category: "Экипировка • Пояс",
+    theme: "white",
+    requirementNote: "Покупается в Petal Shop (35 пчёл, нужен 1 Spirit Petal)",
+    materials: [
+      { id: "honey", qty: 15000000000 },
+      { id: "spirit_petal", qty: 1 },
+      { id: "star_jelly", qty: 25 },
+      { id: "glitter", qty: 50 },
+      { id: "glue", qty: 100 }
+    ]
+  },
+  {
+    id: "coconut_canister",
+    name: "Coconut Canister",
+    icon: "🎒",
+    group: "gear",
+    category: "Экипировка • Рюкзак",
+    theme: "accent",
+    requirementNote: "Покупается в Coconut Shop (35 пчёл)",
+    materials: [
+      { id: "honey", qty: 25000000000 },
+      { id: "coconut", qty: 250 },
+      { id: "tropical_drink", qty: 150 },
+      { id: "red_extract", qty: 150 },
+      { id: "blue_extract", qty: 150 },
+      { id: "refreshing_vial", qty: 2 }
+    ]
+  },
+  {
+    id: "coconut_clogs",
+    name: "Coconut Clogs",
+    icon: "🩴",
+    group: "gear",
+    category: "Экипировка • Ботинки",
+    theme: "accent",
+    requirementNote: "Покупаются в Coconut Shop (35 пчёл)",
+    materials: [
+      { id: "honey", qty: 10000000000 },
+      { id: "coconut", qty: 150 },
+      { id: "tropical_drink", qty: 50 },
+      { id: "glue", qty: 100 },
+      { id: "oil", qty: 100 },
+      { id: "refreshing_vial", qty: 1 }
+    ]
+  },
+  {
+    id: "gummy_boots",
+    name: "Gummy Boots",
+    icon: "🥾",
+    group: "gear",
+    category: "Экипировка • Ботинки",
+    theme: "white",
+    requirementNote: "Покупаются в Gummy Bear's Lair",
+    materials: [
+      { id: "honey", qty: 100000000000 },
+      { id: "glue", qty: 500 },
+      { id: "glitter", qty: 250 },
+      { id: "red_extract", qty: 250 },
+      { id: "blue_extract", qty: 250 }
+    ]
+  },
+  {
+    id: "coconut_belt",
+    name: "Coconut Belt",
+    icon: "🥥",
+    group: "gear",
+    category: "Экипировка • Пояс",
+    theme: "accent",
+    requirementNote: "Покупается в Coconut Shop",
+    materials: [
+      { id: "honey", qty: 7500000000000 },
+      { id: "coconut", qty: 500 },
+      { id: "tropical_drink", qty: 1500 },
+      { id: "purple_potion", qty: 200 },
+      { id: "hard_wax", qty: 200 },
+      { id: "turpentine", qty: 3 }
+    ]
+  },
+
+  // === Инструменты ===
+  {
+    id: "petal_wand",
+    name: "Petal Wand",
+    icon: "🪄",
+    group: "tools",
+    category: "Инструмент • Мид-гейм",
+    theme: "white",
+    requirementNote: "Покупается в Petal Shop (35 пчёл, нужен 1 Spirit Petal)",
+    materials: [
+      { id: "honey", qty: 1500000000 },
+      { id: "spirit_petal", qty: 1 },
+      { id: "star_jelly", qty: 10 },
+      { id: "glitter", qty: 25 },
+      { id: "enzymes", qty: 75 }
+    ]
+  },
   {
     id: "tide_popper",
     name: "Tide Popper",
     icon: "🌊",
+    group: "tools",
     category: "Инструмент • Синий улей",
     theme: "blue",
     requirementNote: "Требуется 250 квестов Bucko Bee для покупки",
@@ -1746,6 +2005,7 @@ const CRAFT_GOALS = [
     id: "dark_scythe",
     name: "Dark Scythe",
     icon: "🔥",
+    group: "tools",
     category: "Инструмент • Красный улей",
     theme: "red",
     requirementNote: "Требуется 250 квестов Riley Bee для покупки",
@@ -1763,6 +2023,7 @@ const CRAFT_GOALS = [
     id: "gummyballer",
     name: "Gummyballer",
     icon: "🍬",
+    group: "tools",
     category: "Инструмент • Белый улей",
     theme: "white",
     requirementNote: "Требуются Gummy Mask, Gummy Boots и Goo Grandmaster Badge",
@@ -1775,41 +2036,91 @@ const CRAFT_GOALS = [
       { id: "turpentine", qty: 5 }
     ]
   },
+
+  // === Плантаторы ===
   {
-    id: "coconut_belt",
-    name: "Coconut Belt",
-    icon: "🥥",
-    category: "Экипировка • Пояс",
-    theme: "accent",
-    requirementNote: "Покупается в Coconut Shop",
+    id: "candy_planter",
+    name: "Candy Planter",
+    icon: "🍭",
+    group: "planters",
+    category: "Плантатор • Ранний",
+    theme: "white",
+    requirementNote: "Покупается в Dapper Bear's Shop",
     materials: [
-      { id: "honey", qty: 7500000000000 },
-      { id: "coconut", qty: 500 },
-      { id: "tropical_drink", qty: 1500 },
-      { id: "purple_potion", qty: 200 },
-      { id: "hard_wax", qty: 200 },
-      { id: "turpentine", qty: 3 }
+      { id: "honey", qty: 5000000 },
+      { id: "gumdrops", qty: 100 },
+      { id: "magic_bean", qty: 5 },
+      { id: "soft_wax", qty: 5 }
     ]
   },
   {
-    id: "gummy_boots",
-    name: "Gummy Boots",
-    icon: "🥾",
-    category: "Экипировка • Ботинки",
-    theme: "white",
-    requirementNote: "Покупаются в Gummy Bear's Lair",
+    id: "blue_clay_planter",
+    name: "Blue Clay Planter",
+    icon: "🪴",
+    group: "planters",
+    category: "Плантатор • Синий",
+    theme: "blue",
+    requirementNote: "Покупается в Blue HQ",
     materials: [
-      { id: "honey", qty: 100000000000 },
-      { id: "glue", qty: 500 },
-      { id: "glitter", qty: 250 },
-      { id: "red_extract", qty: 250 },
-      { id: "blue_extract", qty: 250 }
+      { id: "honey", qty: 10000000 },
+      { id: "blue_extract", qty: 15 },
+      { id: "magic_bean", qty: 10 },
+      { id: "soft_wax", qty: 15 }
+    ]
+  },
+  {
+    id: "red_clay_planter",
+    name: "Red Clay Planter",
+    icon: "🪴",
+    group: "planters",
+    category: "Плантатор • Красный",
+    theme: "red",
+    requirementNote: "Покупается в Red HQ",
+    materials: [
+      { id: "honey", qty: 10000000 },
+      { id: "red_extract", qty: 15 },
+      { id: "magic_bean", qty: 10 },
+      { id: "soft_wax", qty: 15 }
+    ]
+  },
+  {
+    id: "tacky_planter",
+    name: "Tacky Planter",
+    icon: "🪴",
+    group: "planters",
+    category: "Плантатор • Мид-гейм",
+    theme: "accent",
+    requirementNote: "Покупается в Dapper Bear's Shop",
+    materials: [
+      { id: "honey", qty: 50000000 },
+      { id: "magic_bean", qty: 10 },
+      { id: "purple_potion", qty: 1 },
+      { id: "hard_wax", qty: 5 },
+      { id: "soft_wax", qty: 20 }
+    ]
+  },
+  {
+    id: "pesticide_planter",
+    name: "Pesticide Planter",
+    icon: "☣️",
+    group: "planters",
+    category: "Плантатор • Мид-гейм",
+    theme: "accent",
+    requirementNote: "Покупается в Dapper Bear's Shop",
+    materials: [
+      { id: "honey", qty: 750000000 },
+      { id: "magic_bean", qty: 25 },
+      { id: "neonberry", qty: 25 },
+      { id: "glue", qty: 15 },
+      { id: "caustic_wax", qty: 3 },
+      { id: "hard_wax", qty: 10 }
     ]
   },
   {
     id: "hydroponic_planter",
     name: "Hydroponic Planter",
     icon: "💧",
+    group: "planters",
     category: "Плантатор • Синий",
     theme: "blue",
     requirementNote: "Покупается в Blue HQ",
@@ -1825,6 +2136,7 @@ const CRAFT_GOALS = [
     id: "heat_treated_planter",
     name: "Heat-Treated Planter",
     icon: "🌡️",
+    group: "planters",
     category: "Плантатор • Красный",
     theme: "red",
     requirementNote: "Покупается в Red HQ",
@@ -1840,6 +2152,7 @@ const CRAFT_GOALS = [
     id: "petal_planter",
     name: "Petal Planter",
     icon: "🌸",
+    group: "planters",
     category: "Плантатор • Белый",
     theme: "white",
     requirementNote: "Покупается в Petal Shop (35 пчёл)",
@@ -1856,6 +2169,7 @@ const CRAFT_GOALS = [
     id: "planter_of_plenty",
     name: "Planter of Plenty",
     icon: "🏆",
+    group: "planters",
     category: "Плантатор • Эндгейм",
     theme: "accent",
     requirementNote: "Финальный эндгейм-плантатор (Dapper Bear's Shop)",

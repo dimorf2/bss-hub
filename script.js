@@ -1057,6 +1057,10 @@ function renderHiveView() {
         } else if (type === "craft") {
           craftState.subTab = "craft";
           craftState.goalId = target;
+          const targetGoal = CRAFT_GOALS.find((g) => g.id === target);
+          if (targetGoal && craftState.goalFilter !== "all" && craftState.goalFilter !== targetGoal.group) {
+            craftState.goalFilter = "all";
+          }
           saveCraftState();
           switchMainTab("calc");
           renderCalcSwitcher();
@@ -2121,12 +2125,14 @@ const CRAFT_ITEM_ORDER = [
   "tropical_drink", "red_extract", "blue_extract", "glue", "enzymes", "oil", "glitter",
   "star_jelly", "neonberry", "magic_bean", "honeysuckle", "bitterberry", "moon_charm",
   "coconut", "gumdrops", "strawberry", "blueberry", "pineapple", "sunflower_seed", "royal_jelly",
-  "stinger", "turpentine"
+  "stinger", "turpentine", "treat", "gold_egg", "diamond_egg", "spirit_petal",
+  "comforting_vial", "invigorating_vial", "satisfying_vial", "refreshing_vial"
 ];
 
 let craftState = {
   subTab: "bond",
   goalId: "tide_popper",
+  goalFilter: "all",
   blenderMode: "raw", // "raw" | "full" | "direct"
   useSurplus: true,
   honeyUnit: "T",
@@ -2153,6 +2159,7 @@ try {
     craftState = {
       subTab: ["bond", "craft"].includes(saved.subTab) ? saved.subTab : "bond",
       goalId: CRAFT_GOALS.some((g) => g.id === saved.goalId) ? saved.goalId : "tide_popper",
+      goalFilter: ["all", "masks", "gear", "tools", "planters"].includes(saved.goalFilter) ? saved.goalFilter : "all",
       blenderMode: ["raw", "full", "direct"].includes(saved.blenderMode) ? saved.blenderMode : "raw",
       useSurplus: typeof saved.useSurplus === "boolean" ? saved.useSurplus : true,
       honeyUnit: Object.prototype.hasOwnProperty.call(HONEY_UNITS, saved.honeyUnit) ? saved.honeyUnit : "T",
@@ -2227,7 +2234,7 @@ function getGoalProgress(goal) {
 function renderCalcSwitcher() {
   const pills = [
     { id: "bond", label: "🧮 Прокачка пчёл (Bee Bond)" },
-    { id: "craft", label: "🛠️ Трекер крафта (Эндгейм-гир)" }
+    { id: "craft", label: "🛠️ Трекер крафта (Гир и плантаторы)" }
   ];
 
   calcSwitcherEl.innerHTML = pills
@@ -2803,9 +2810,13 @@ function updateCraftProgressUI(goal, opts = {}) {
 function buildFullInventoryDrawerHtml() {
   const rawIds = [
     "strawberry", "blueberry", "pineapple", "sunflower_seed",
-    "gumdrops", "coconut", "honeysuckle", "bitterberry",
+    "treat", "gumdrops", "coconut", "honeysuckle", "bitterberry",
     "neonberry", "moon_charm", "magic_bean", "star_jelly",
     "royal_jelly", "stinger"
+  ];
+  const specialIds = [
+    "gold_egg", "diamond_egg", "spirit_petal",
+    "comforting_vial", "invigorating_vial", "satisfying_vial", "refreshing_vial"
   ];
   const craftIds = [
     "red_extract", "blue_extract", "enzymes", "oil", "glue",
@@ -2840,6 +2851,10 @@ function buildFullInventoryDrawerHtml() {
           <div class="full-inv-group-title">⚗️ Крафты Блендера</div>
           <div class="full-inv-grid">${renderGroup(craftIds)}</div>
         </div>
+        <div>
+          <div class="full-inv-group-title">🥚 Яйца, лепестки и фиалы</div>
+          <div class="full-inv-grid">${renderGroup(specialIds)}</div>
+        </div>
       </div>
     </details>
   `;
@@ -2849,7 +2864,30 @@ function renderCraftTrackerUI() {
   const goal = CRAFT_GOALS.find((g) => g.id === craftState.goalId) || CRAFT_GOALS[0];
   craftState.goalId = goal.id;
 
-  const cardsHtml = CRAFT_GOALS.map((g) => {
+  const filterDefs = [
+    { id: "all", label: `Все (${CRAFT_GOALS.length})` },
+    { id: "masks", label: `🎭 Маски (${CRAFT_GOALS.filter((g) => g.group === "masks").length})` },
+    { id: "gear", label: `🛡️ Экипировка (${CRAFT_GOALS.filter((g) => g.group === "gear").length})` },
+    { id: "tools", label: `⛏️ Инструменты (${CRAFT_GOALS.filter((g) => g.group === "tools").length})` },
+    { id: "planters", label: `🪴 Плантаторы (${CRAFT_GOALS.filter((g) => g.group === "planters").length})` }
+  ];
+
+  const goalFiltersHtml = filterDefs
+    .map(
+      (f) => `
+      <button type="button" class="filter-btn ${f.id === craftState.goalFilter ? "active" : ""}" data-craft-filter="${f.id}">
+        ${f.label}
+      </button>
+    `
+    )
+    .join("");
+
+  const visibleGoals =
+    craftState.goalFilter === "all"
+      ? CRAFT_GOALS
+      : CRAFT_GOALS.filter((g) => g.group === craftState.goalFilter);
+
+  const cardsHtml = visibleGoals.map((g) => {
     const prog = getGoalProgress(g);
     const isActive = g.id === goal.id;
     return `
@@ -2948,6 +2986,7 @@ function renderCraftTrackerUI() {
   craftViewEl.innerHTML = `
     <section class="hive-section">
       <h3>🎯 Выбери цель на крафт</h3>
+      <div class="filters" style="margin-bottom:14px;">${goalFiltersHtml}</div>
       <div class="craft-goals-grid">${cardsHtml}</div>
     </section>
 
@@ -3001,6 +3040,15 @@ function renderCraftTrackerUI() {
 
     ${buildFullInventoryDrawerHtml()}
   `;
+
+  // Фильтр категорий целей крафта
+  craftViewEl.querySelectorAll("button[data-craft-filter]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      craftState.goalFilter = btn.dataset.craftFilter;
+      saveCraftState();
+      renderCraftTrackerUI();
+    });
+  });
 
   // Переключение цели
   craftViewEl.querySelectorAll(".craft-goal-card").forEach((btn) => {
@@ -4460,6 +4508,10 @@ function openGlobalSearchResult(entry) {
   if (act.type === "craft_goal") {
     craftState.subTab = "craft";
     craftState.goalId = act.id;
+    const targetGoal = CRAFT_GOALS.find((g) => g.id === act.id);
+    if (targetGoal && craftState.goalFilter !== "all" && craftState.goalFilter !== targetGoal.group) {
+      craftState.goalFilter = "all";
+    }
     saveCraftState();
     switchMainTab("calc");
     renderCalcSwitcher();
