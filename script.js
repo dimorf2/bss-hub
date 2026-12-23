@@ -328,6 +328,87 @@ let startX = 0;
 let startY = 0;
 let lastPinchDist = null;
 
+// Плавное появление карточек и секций при скролле (IntersectionObserver)
+const REVEAL_SELECTOR =
+  ".card, .farm-card, .memo-card, .hive-section, .craft-goal-card, .news-post, .blender-card";
+const revealedKeys = new Set();
+const reducedMotionQuery = window.matchMedia
+  ? window.matchMedia("(prefers-reduced-motion: reduce)")
+  : null;
+
+function revealElement(el) {
+  if (!el.classList.contains("reveal") || el.classList.contains("is-visible")) return;
+
+  let cleaned = false;
+  let fallbackTimer = null;
+
+  const cleanup = () => {
+    if (cleaned) return;
+    cleaned = true;
+    el.removeEventListener("transitionend", onTransitionEnd);
+    if (fallbackTimer !== null) {
+      clearTimeout(fallbackTimer);
+      fallbackTimer = null;
+    }
+    el.classList.remove("reveal", "is-visible");
+  };
+
+  const onTransitionEnd = (e) => {
+    if (e.target !== el || e.propertyName !== "opacity") return;
+    cleanup();
+  };
+
+  el.addEventListener("transitionend", onTransitionEnd);
+  fallbackTimer = setTimeout(cleanup, 550);
+  el.classList.add("is-visible");
+}
+
+const revealObserver =
+  "IntersectionObserver" in window
+    ? new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (!entry.isIntersecting) continue;
+            revealObserver.unobserve(entry.target);
+            revealElement(entry.target);
+          }
+        },
+        { rootMargin: "0px 0px -8% 0px", threshold: 0 }
+      )
+    : null;
+
+function observeReveal(root, key) {
+  if (!root || !key) return;
+  if (!revealObserver || (reducedMotionQuery && reducedMotionQuery.matches)) return;
+  if (revealedKeys.has(key)) return;
+
+  const candidates = root.querySelectorAll(REVEAL_SELECTOR);
+  if (!candidates.length) return;
+
+  const targets = [];
+  for (const el of candidates) {
+    if (el.classList.contains("highlight-card")) continue;
+    let insideAnimated = false;
+    let p = el.parentElement;
+    while (p && p !== root) {
+      if (p.classList.contains("reveal") || p.matches(REVEAL_SELECTOR)) {
+        insideAnimated = true;
+        break;
+      }
+      p = p.parentElement;
+    }
+    if (insideAnimated) continue;
+    el.classList.add("reveal");
+    targets.push(el);
+  }
+
+  revealedKeys.add(key);
+
+  for (const el of targets) {
+    revealObserver.observe(el);
+  }
+}
+
 // 1. Быстрые ссылки
 quickLinksEl.innerHTML = QUICK_LINKS.map(
   (link) => `<a class="quick-link" href="${escapeAttr(link.url)}" target="_blank" rel="noopener noreferrer">${escapeAttr(link.title)}</a>`
@@ -508,6 +589,8 @@ function renderGallery(highlightImg = null) {
   galleryEl.querySelectorAll(".card").forEach((card) => {
     card.addEventListener("click", () => openLightbox(card.dataset.img, card.dataset.title));
   });
+
+  observeReveal(galleryEl, "gallery");
 }
 
 // 5. Ульи по цветам пыльцы + подраздел Hive Combos
@@ -927,6 +1010,7 @@ function renderHiveView() {
         window.scrollTo({ top: 0, behavior: "smooth" });
       });
     });
+    observeReveal(hiveViewEl, `hive:progression:${uiState.progSubTab}`);
     return;
   }
 
@@ -1020,6 +1104,7 @@ function renderHiveView() {
         openLightbox(helper.image, helper.title);
       });
     }
+    observeReveal(hiveViewEl, `hive:helpers:${helper.id}`);
     return;
   }
 
@@ -1067,6 +1152,7 @@ function renderHiveView() {
         </section>
       </div>
     `;
+    observeReveal(hiveViewEl, "hive:combos");
     return;
   }
 
@@ -1145,6 +1231,8 @@ function renderHiveView() {
   document.getElementById("hiveImgTrigger").addEventListener("click", () => {
     openLightbox(hive.image, hive.title);
   });
+
+  observeReveal(hiveViewEl, `hive:${hive.id}`);
 }
 
 // 6. Ротация буста
@@ -1279,6 +1367,8 @@ function renderBoostView() {
     saveBoostChecks();
     renderBoostView();
   });
+
+  observeReveal(boostViewEl, `boost:${boost.id}`);
 }
 
 // 7. Челленджи (RBC и Retro Swarm)
@@ -1333,6 +1423,8 @@ function renderChallengeView() {
       <div class="two-col-grid">${blocksHtml}</div>
     </div>
   `;
+
+  observeReveal(challengeViewEl, `challenge:${ch.id}`);
 }
 
 
@@ -1548,6 +1640,8 @@ function renderFarmGrid(highlightId = null) {
       openLightbox(btn.dataset.openImg, btn.dataset.openTitle);
     });
   });
+
+  observeReveal(farmGridEl, "farm");
 }
 
 let lastFarmModalFocus = null;
@@ -3020,6 +3114,7 @@ function renderCraftTrackerUI() {
   });
 
   updateCraftProgressUI(goal);
+  observeReveal(craftViewEl, "craft");
 }
 
 // 9. Памятки
@@ -3034,6 +3129,8 @@ function renderMemos(highlightIdx = null) {
     </article>
   `
   ).join("");
+
+  observeReveal(memosEl, "memos");
 }
 
 
@@ -3420,6 +3517,8 @@ function renderNewsView() {
       copyTextToClipboard(btn.dataset.copyCode, btn);
     });
   });
+
+  observeReveal(newsViewEl, "news");
 }
 
 

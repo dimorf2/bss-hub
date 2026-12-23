@@ -4310,3 +4310,25 @@ html[data-theme="dark"] .mobile-more-sheet {
     box-shadow: 0 -4px 16px rgba(2, 6, 23, 0.55);
   }
 }
+
+/* =========================================================
+   ПЛАВНОЕ ПОЯВЛЕНИЕ КАРТОЧЕК И СЕКЦИЙ ПРИ СКРОЛЛЕ
+   ========================================================= */
+.reveal {
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity .35s ease, transform .35s ease;
+}
+
+.reveal.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
