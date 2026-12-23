@@ -3,6 +3,7 @@ const filtersEl = document.getElementById("categoryFilters");
 const galleryEl = document.getElementById("galleryGrid");
 const memosEl = document.getElementById("memosGrid");
 const newsViewEl = document.getElementById("newsView");
+const nextViewEl = document.getElementById("nextView");
 const searchInput = document.getElementById("searchInput");
 const globalSearchEl = document.getElementById("globalSearch");
 const globalSearchInput = document.getElementById("globalSearchInput");
@@ -12,7 +13,7 @@ const mobileMoreBtn = document.getElementById("mobileMoreBtn");
 const mobileMoreSheet = document.getElementById("mobileMoreSheet");
 const mobileMoreBackdrop = document.getElementById("mobileMoreBackdrop");
 const mobileMoreClose = document.getElementById("mobileMoreClose");
-const MOBILE_MORE_TABS = new Set(["boost", "challenges", "memos", "news"]);
+const MOBILE_MORE_TABS = new Set(["boost", "challenges", "memos", "news", "next"]);
 
 const hiveSwitcherEl = document.getElementById("hiveSwitcher");
 const hiveViewEl = document.getElementById("hiveView");
@@ -155,7 +156,7 @@ function parseNonNegativeBigInt(raw) {
 
 // Состояние интерфейса (вкладка, выбранный улей, буст, челлендж и параметры Bee Bond)
 const UI_STATE_KEY = "bss_hub_ui_v1";
-const VALID_TABS = new Set(["gallery", "hives", "boost", "challenges", "farm", "calc", "memos", "news"]);
+const VALID_TABS = new Set(["gallery", "hives", "boost", "challenges", "farm", "calc", "memos", "news", "next"]);
 const VALID_HIVES = new Set([...HIVES.map((h) => h.id), "progression", "helpers", "combos"]);
 const VALID_HELPER_HIVES = new Set(HELPER_HIVES.map((h) => h.id));
 const VALID_BOOSTS = new Set(BOOST_ROTATIONS.map((b) => b.id));
@@ -182,6 +183,16 @@ let uiState = {
     moonPct: 10,
     puppyOn: true,
     extraPct: 0
+  },
+  progress: {
+    hive: "blue",
+    targetHive: "",
+    bees: 35,
+    hasBubbleMask: false,
+    hasSSA: false,
+    hasDarkScythe: false,
+    hasGummyballer: false,
+    giftedMythics: 0
   }
 };
 
@@ -210,6 +221,21 @@ try {
         moonPct: Math.max(0, Math.min(10, parseInt(b.moonPct, 10) || 0)),
         puppyOn: typeof b.puppyOn === "boolean" ? b.puppyOn : true,
         extraPct: Math.max(0, Math.min(200, parseInt(b.extraPct, 10) || 0))
+      };
+    }
+    if (isPlainObject(savedUi.progress)) {
+      const pr = savedUi.progress;
+      const parsedBees = parseInt(pr.bees, 10);
+      const parsedMythics = parseInt(pr.giftedMythics, 10);
+      uiState.progress = {
+        hive: ["blue", "red", "white"].includes(pr.hive) ? pr.hive : "blue",
+        targetHive: ["", "blue", "red", "white"].includes(pr.targetHive) ? pr.targetHive : "",
+        bees: Number.isFinite(parsedBees) ? Math.max(1, Math.min(50, parsedBees)) : 35,
+        hasBubbleMask: typeof pr.hasBubbleMask === "boolean" ? pr.hasBubbleMask : false,
+        hasSSA: typeof pr.hasSSA === "boolean" ? pr.hasSSA : false,
+        hasDarkScythe: typeof pr.hasDarkScythe === "boolean" ? pr.hasDarkScythe : false,
+        hasGummyballer: typeof pr.hasGummyballer === "boolean" ? pr.hasGummyballer : false,
+        giftedMythics: Number.isFinite(parsedMythics) ? Math.max(0, Math.min(50, parsedMythics)) : 0
       };
     }
   }
@@ -445,6 +471,8 @@ function ensureTabRendered(tabId) {
     renderMemos();
   } else if (tabId === "news") {
     initNewsTab();
+  } else if (tabId === "next") {
+    renderNextStepUI();
   }
 }
 
@@ -3521,6 +3549,243 @@ function renderNewsView() {
   observeReveal(newsViewEl, "news");
 }
 
+
+// 9.6. Вкладка «Что дальше?» (персональные рекомендации по uiState.progress)
+function matchesNextStepWhen(when, progress) {
+  if (!isPlainObject(when)) return false;
+  if (when.hive !== undefined && progress.hive !== when.hive) return false;
+  if (when.targetHive !== undefined && progress.targetHive !== when.targetHive) return false;
+  if (when.minBees !== undefined && progress.bees < when.minBees) return false;
+  if (when.maxBees !== undefined && progress.bees > when.maxBees) return false;
+  if (when.hasBubbleMask !== undefined && progress.hasBubbleMask !== when.hasBubbleMask) return false;
+  if (when.hasSSA !== undefined && progress.hasSSA !== when.hasSSA) return false;
+  if (when.hasDarkScythe !== undefined && progress.hasDarkScythe !== when.hasDarkScythe) return false;
+  if (when.hasGummyballer !== undefined && progress.hasGummyballer !== when.hasGummyballer) return false;
+  if (when.minGiftedMythics !== undefined && progress.giftedMythics < when.minGiftedMythics) return false;
+  if (when.maxGiftedMythics !== undefined && progress.giftedMythics > when.maxGiftedMythics) return false;
+  return true;
+}
+
+function countNextStepConditions(when) {
+  if (!isPlainObject(when)) return 0;
+  return Object.keys(when).filter((k) => when[k] !== undefined).length;
+}
+
+function computeNextSteps(progress) {
+  const isSwitch = Boolean(progress.targetHive && progress.targetHive !== progress.hive);
+  const matched = [];
+
+  NEXT_STEP_RULES.forEach((rule, idx) => {
+    if (!matchesNextStepWhen(rule.when, progress)) return;
+    const isSwitchRule = Boolean(
+      isSwitch && rule.when && rule.when.targetHive === progress.targetHive
+    );
+    matched.push({
+      rule,
+      idx,
+      isSwitchRule,
+      condCount: countNextStepConditions(rule.when)
+    });
+  });
+
+  matched.sort((a, b) => {
+    if (isSwitch && a.isSwitchRule !== b.isSwitchRule) {
+      return a.isSwitchRule ? -1 : 1;
+    }
+    if (b.condCount !== a.condCount) {
+      return b.condCount - a.condCount;
+    }
+    return a.idx - b.idx;
+  });
+
+  return matched.slice(0, 3).map((m) => m.rule);
+}
+
+function openNextStepLink(link) {
+  if (!link || !link.tab) return;
+  const targetTab = VALID_TABS.has(link.tab) ? link.tab : "hives";
+  const wasRendered = renderedTabs.has(targetTab);
+
+  if (targetTab === "hives") {
+    if (link.hiveId && VALID_HIVES.has(link.hiveId)) {
+      activeHiveId = link.hiveId;
+      uiState.hiveId = link.hiveId;
+    }
+    if (link.subTab && ["roadmap", "early", "midlate", "switching"].includes(link.subTab)) {
+      uiState.progSubTab = link.subTab;
+    }
+    if (link.routeId && HIVE_SWITCHING_GUIDE.routes.some((r) => r.id === link.routeId)) {
+      uiState.switchRouteId = link.routeId;
+    }
+    saveUiState();
+  }
+
+  switchMainTab(targetTab);
+
+  if (targetTab === "hives" && wasRendered) {
+    renderHiveSwitcher();
+    renderHiveView();
+  }
+
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function renderNextStepResults(progress) {
+  const resultEl = document.getElementById("nextResult");
+  if (!resultEl) return;
+
+  const steps = computeNextSteps(progress);
+  const isSwitch = Boolean(progress.targetHive && progress.targetHive !== progress.hive);
+
+  if (!steps.length) {
+    resultEl.innerHTML = `
+      <div class="hive-note" style="margin-top:0;">
+        Для твоих текущих параметров в гайдах прогрессии и смены цвета нет отдельного шага. Если планируешь сменить цвет улья — выбери его в поле <strong>«Хочу перейти в улей»</strong>, либо открой билд своего улья во вкладке <strong>«Ульи»</strong>.
+      </div>
+    `;
+    return;
+  }
+
+  resultEl.innerHTML = steps
+    .map((rule, idx) => {
+      const isPrimary = idx === 0;
+      const isSwitchRule = Boolean(
+        isSwitch && rule.when && rule.when.targetHive === progress.targetHive
+      );
+      const badgeLabel = isPrimary
+        ? isSwitchRule
+          ? "🎯 Приоритет • Переход"
+          : "🎯 Главный шаг"
+        : `Шаг ${idx + 1}`;
+
+      return `
+        <article class="kpi-card ${isPrimary ? "primary" : ""} next-card">
+          <span class="next-priority-badge">${escapeAttr(badgeLabel)}</span>
+          <h4>${escapeAttr(rule.title)}</h4>
+          <p>${escapeAttr(rule.text)}</p>
+          ${
+            rule.link
+              ? `
+            <div class="calc-actions">
+              <button type="button" class="small-btn" data-next-idx="${idx}">📖 Открыть гайд →</button>
+            </div>
+          `
+              : ""
+          }
+        </article>
+      `;
+    })
+    .join("");
+
+  resultEl.querySelectorAll("button[data-next-idx]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const rule = steps[Number(btn.dataset.nextIdx)];
+      if (rule && rule.link) {
+        openNextStepLink(rule.link);
+      }
+    });
+  });
+}
+
+function renderNextStepUI() {
+  if (!nextViewEl) return;
+  const p = uiState.progress;
+
+  nextViewEl.innerHTML = `
+    <div class="hive-details">
+      <section class="hive-section">
+        <h3>🐝 Твой текущий прогресс</h3>
+        <form class="next-form" id="nextStepForm">
+          <div class="field">
+            <label for="nextHive">Текущий улей</label>
+            <select id="nextHive">
+              <option value="blue" ${p.hive === "blue" ? "selected" : ""}>🔵 Синий улей</option>
+              <option value="red" ${p.hive === "red" ? "selected" : ""}>🔴 Красный улей</option>
+              <option value="white" ${p.hive === "white" ? "selected" : ""}>⚪ Белый улей</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="nextTargetHive">Хочу перейти в улей</label>
+            <select id="nextTargetHive">
+              <option value="" ${p.targetHive === "" ? "selected" : ""}>Не планирую переход</option>
+              <option value="blue" ${p.targetHive === "blue" ? "selected" : ""}>🔵 Синий улей</option>
+              <option value="red" ${p.targetHive === "red" ? "selected" : ""}>🔴 Красный улей</option>
+              <option value="white" ${p.targetHive === "white" ? "selected" : ""}>⚪ Белый улей</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="nextBees">Количество пчёл (1–50)</label>
+            <input type="number" id="nextBees" min="1" max="50" value="${p.bees}">
+          </div>
+
+          <div class="field">
+            <label for="nextGiftedMythics">Одарённых мификов (0–50)</label>
+            <input type="number" id="nextGiftedMythics" min="0" max="50" value="${p.giftedMythics}">
+          </div>
+
+          <div class="bonus-box">
+            <div class="bonus-row">
+              <label><input type="checkbox" id="nextBubbleMask" ${p.hasBubbleMask ? "checked" : ""}> 🫧 Есть Bubble Mask</label>
+            </div>
+            <div class="bonus-row">
+              <label><input type="checkbox" id="nextSSA" ${p.hasSSA ? "checked" : ""}> ⭐ Есть SSA (Supreme Star Amulet)</label>
+            </div>
+            <div class="bonus-row">
+              <label><input type="checkbox" id="nextDarkScythe" ${p.hasDarkScythe ? "checked" : ""}> 🔥 Есть Dark Scythe</label>
+            </div>
+            <div class="bonus-row">
+              <label><input type="checkbox" id="nextGummyballer" ${p.hasGummyballer ? "checked" : ""}> 🍬 Есть Gummyballer</label>
+            </div>
+          </div>
+
+          <div class="calc-actions">
+            <button type="submit" class="small-btn" id="nextCalcBtn">🧭 Рассчитать</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="hive-section">
+        <h3>📋 Рекомендованные шаги</h3>
+        <div id="nextResult"></div>
+      </section>
+    </div>
+  `;
+
+  const formEl = document.getElementById("nextStepForm");
+  if (formEl) {
+    formEl.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const hiveVal = document.getElementById("nextHive").value;
+      const targetVal = document.getElementById("nextTargetHive").value;
+      const rawBees = parseInt(document.getElementById("nextBees").value, 10);
+      const rawMythics = parseInt(document.getElementById("nextGiftedMythics").value, 10);
+
+      const beesVal = Number.isFinite(rawBees) ? Math.max(1, Math.min(50, rawBees)) : 35;
+      const mythicsVal = Number.isFinite(rawMythics) ? Math.max(0, Math.min(50, rawMythics)) : 0;
+
+      document.getElementById("nextBees").value = beesVal;
+      document.getElementById("nextGiftedMythics").value = mythicsVal;
+
+      uiState.progress = {
+        hive: ["blue", "red", "white"].includes(hiveVal) ? hiveVal : "blue",
+        targetHive: ["", "blue", "red", "white"].includes(targetVal) ? targetVal : "",
+        bees: beesVal,
+        hasBubbleMask: document.getElementById("nextBubbleMask").checked,
+        hasSSA: document.getElementById("nextSSA").checked,
+        hasDarkScythe: document.getElementById("nextDarkScythe").checked,
+        hasGummyballer: document.getElementById("nextGummyballer").checked,
+        giftedMythics: mythicsVal
+      };
+      saveUiState();
+      renderNextStepResults(uiState.progress);
+    });
+  }
+
+  renderNextStepResults(uiState.progress);
+  observeReveal(nextViewEl, "next");
+}
 
 // 9.7. Общий поиск в шапке (Шпаргалки, Ульи, Буст, Челленджи, Фарм, Крафт, Памятки)
 let globalSearchIndex = null;
