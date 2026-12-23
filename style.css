@@ -4898,21 +4898,21 @@ html[data-season="newyear"] .header::before {
     linear-gradient(180deg, rgba(250, 204, 21, 0.16) 0%, transparent 42%);
 }
 
-/* Новогодняя гирлянда по нижнему краю шапки:
+/* Новогодняя гирлянда по верхнему краю шапки:
    .header::after — статичный тонкий провод;
    .header-top::before — нечётные лампочки; .header-top::after — чётные (сдвиг на полцикла) */
 html[data-season="newyear"] .header::after {
   content: "";
   position: absolute;
-  bottom: 0;
+  top: 1px;
   left: 16px;
   right: 16px;
-  height: 12px;
+  height: 10px;
   z-index: -1;
   pointer-events: none;
   background-image:
-    linear-gradient(180deg, transparent 2px, rgba(26, 38, 57, 0.55) 2px 3.5px, transparent 3.5px);
-  background-size: 100% 12px;
+    linear-gradient(180deg, transparent 1.2px, rgba(26, 38, 57, 0.55) 1.2px 2.6px, transparent 2.6px);
+  background-size: 100% 10px;
   background-repeat: no-repeat;
 }
 
@@ -4920,21 +4920,21 @@ html[data-season="newyear"] .header-top::before,
 html[data-season="newyear"] .header-top::after {
   content: "";
   position: absolute;
-  bottom: 0;
+  top: 1px;
   left: 16px;
   right: 16px;
-  height: 12px;
+  height: 10px;
   z-index: -1;
   pointer-events: none;
   /* Порядок цветов: красный (12px), золотой (36px), зелёный (60px), синий (84px), белый (108px).
      Нечётные позиции в тайле 240px: 12 (красный), 60 (зелёный), 108 (белый), 156 (золотой), 204 (синий). */
   background-image:
-    radial-gradient(circle at 12px 6.5px, #FCA5A5 0 1px, #DC2626 1px 3.4px, rgba(220, 38, 38, 0.32) 4.8px, transparent 5.6px),
-    radial-gradient(circle at 60px 6.5px, #BBF7D0 0 1px, #16A34A 1px 3.4px, rgba(22, 163, 74, 0.30) 4.8px, transparent 5.6px),
-    radial-gradient(circle at 108px 6.5px, #FFFFFF 0 2.5px, #475569 2.5px 3.7px, rgba(148, 163, 184, 0.32) 5px, transparent 5.8px),
-    radial-gradient(circle at 156px 6.5px, #FEF08A 0 1.2px, #EAB308 1.2px 3.4px, rgba(234, 179, 8, 0.36) 4.8px, transparent 5.6px),
-    radial-gradient(circle at 204px 6.5px, #BFDBFE 0 1px, #2563EB 1px 3.4px, rgba(37, 99, 235, 0.32) 4.8px, transparent 5.6px);
-  background-size: 240px 12px;
+    radial-gradient(circle at 12px 5.2px, #FCA5A5 0 0.9px, #DC2626 0.9px 2.8px, rgba(220, 38, 38, 0.30) 3.9px, transparent 4.5px),
+    radial-gradient(circle at 60px 5.2px, #BBF7D0 0 0.9px, #16A34A 0.9px 2.8px, rgba(22, 163, 74, 0.28) 3.9px, transparent 4.5px),
+    radial-gradient(circle at 108px 5.2px, #FFFFFF 0 2.1px, #475569 2.1px 3.1px, rgba(148, 163, 184, 0.30) 4.1px, transparent 4.7px),
+    radial-gradient(circle at 156px 5.2px, #FEF08A 0 1px, #EAB308 1px 2.8px, rgba(234, 179, 8, 0.34) 3.9px, transparent 4.5px),
+    radial-gradient(circle at 204px 5.2px, #BFDBFE 0 0.9px, #2563EB 0.9px 2.8px, rgba(37, 99, 235, 0.30) 3.9px, transparent 4.5px);
+  background-size: 240px 10px;
   background-position: 0 0;
   background-repeat: repeat-x;
 }
@@ -5172,18 +5172,18 @@ html[data-theme="dark"][data-season="newyear"] .header::before {
 
 html[data-theme="dark"][data-season="newyear"] .header::after {
   background-image:
-    linear-gradient(180deg, transparent 2px, rgba(203, 213, 225, 0.45) 2px 3.5px, transparent 3.5px);
+    linear-gradient(180deg, transparent 1.2px, rgba(203, 213, 225, 0.45) 1.2px 2.6px, transparent 2.6px);
 }
 
 html[data-theme="dark"][data-season="newyear"] .header-top::before,
 html[data-theme="dark"][data-season="newyear"] .header-top::after {
   opacity: 0.78;
   background-image:
-    radial-gradient(circle at 12px 6.5px, #FCA5A5 0 1px, #EF4444 1px 3.4px, rgba(239, 68, 68, 0.42) 5px, transparent 5.8px),
-    radial-gradient(circle at 60px 6.5px, #BBF7D0 0 1px, #22C55E 1px 3.4px, rgba(34, 197, 94, 0.38) 5px, transparent 5.8px),
-    radial-gradient(circle at 108px 6.5px, #F8FAFC 0 2.6px, #94A3B8 2.6px 3.7px, rgba(226, 232, 240, 0.34) 5.2px, transparent 6px),
-    radial-gradient(circle at 156px 6.5px, #FEF08A 0 1.2px, #FACC15 1.2px 3.4px, rgba(250, 204, 21, 0.42) 5px, transparent 5.8px),
-    radial-gradient(circle at 204px 6.5px, #BFDBFE 0 1px, #3B82F6 1px 3.4px, rgba(59, 130, 246, 0.42) 5px, transparent 5.8px);
+    radial-gradient(circle at 12px 5.2px, #FCA5A5 0 0.9px, #EF4444 0.9px 2.8px, rgba(239, 68, 68, 0.38) 4px, transparent 4.6px),
+    radial-gradient(circle at 60px 5.2px, #BBF7D0 0 0.9px, #22C55E 0.9px 2.8px, rgba(34, 197, 94, 0.34) 4px, transparent 4.6px),
+    radial-gradient(circle at 108px 5.2px, #F8FAFC 0 2.1px, #94A3B8 2.1px 3.1px, rgba(226, 232, 240, 0.32) 4.1px, transparent 4.7px),
+    radial-gradient(circle at 156px 5.2px, #FEF08A 0 1px, #FACC15 1px 2.8px, rgba(250, 204, 21, 0.38) 4px, transparent 4.6px),
+    radial-gradient(circle at 204px 5.2px, #BFDBFE 0 0.9px, #3B82F6 0.9px 2.8px, rgba(59, 130, 246, 0.38) 4px, transparent 4.6px);
 }
 
 /* Хэллоуин: убираем светлый туман внизу, приглушаем сетку и паутину */
@@ -5282,16 +5282,16 @@ html[data-theme="dark"][data-season="easter"] body::after {
   html[data-season="newyear"] .header::after {
     left: 12px;
     right: 12px;
-    bottom: 0;
-    height: 11px;
+    top: 1px;
+    height: 10px;
   }
 
   html[data-season="newyear"] .header-top::before,
   html[data-season="newyear"] .header-top::after {
     left: 0;
     right: 0;
-    bottom: -10px;
-    height: 11px;
+    top: -9px;
+    height: 10px;
   }
 
   html[data-season="halloween"] body::after,

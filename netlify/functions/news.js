@@ -261,6 +261,45 @@ function cleanWikitext(raw) {
   return s.trim();
 }
 
+function sanitizePromoCode(raw) {
+  let str = String(raw || "").trim();
+  const notes = [];
+
+  const semiIdx = str.indexOf(";");
+  if (semiIdx !== -1) {
+    const afterSemi = str.slice(semiIdx + 1);
+    for (const part of afterSemi.split(";")) {
+      const cleaned = part.trim().replace(/^\(([^()]+)\)$/, "$1").trim();
+      if (cleaned) notes.push(cleaned);
+    }
+    str = str.slice(0, semiIdx).trim();
+  }
+
+  str = str.replace(/\(([^()]*)\)/g, (_, inner) => {
+    const t = inner.trim();
+    if (t) notes.push(t);
+    return " ";
+  });
+  str = str.replace(/\(([^()]*)$/, (_, inner) => {
+    const t = inner.trim();
+    if (t) notes.push(t);
+    return " ";
+  });
+
+  const code = str
+    .replace(/[ \t]+/g, " ")
+    .replace(/^["'`«»]+|["'`«»]+$/g, "")
+    .replace(/[\s;,:]+$/g, "")
+    .trim();
+
+  const note = notes
+    .map((n) => n.replace(/^\(+|\)+$/g, "").trim())
+    .filter(Boolean)
+    .join("; ");
+
+  return { code, note };
+}
+
 function parseWikiCodes(wikitext) {
   if (!wikitext) return [];
   let activePart = wikitext;
@@ -302,19 +341,27 @@ function parseWikiCodes(wikitext) {
     }
 
     if (cells.length < 2) continue;
-    const rawCode = cleanWikitext(cells[0]).replace(/^["'`]+|["'`]+$/g, "").trim();
-    const reward = cleanWikitext(cells.slice(1, 3).join(" — "));
+    const { code: cleanCode, note: codeNote } = sanitizePromoCode(cleanWikitext(cells[0]));
+    let reward = cleanWikitext(cells.slice(1, 3).join(" — "));
 
-    if (!rawCode || rawCode.length < 2 || rawCode.length > 36) continue;
-    if (/^(code|codes|reward|rewards|notes|status|active|expired|requirements?)$/i.test(rawCode)) continue;
-    if (rawCode.includes("http") || rawCode.split(/\s+/).length > 3) continue;
+    if (!cleanCode || cleanCode.length < 2 || cleanCode.length > 36) continue;
+    if (/^(code|codes|reward|rewards|notes|status|active|expired|requirements?)$/i.test(cleanCode)) continue;
+    if (cleanCode.includes("http") || cleanCode.split(/\s+/).length > 3) continue;
 
-    const key = rawCode.toLowerCase();
+    if (codeNote) {
+      if (!reward) {
+        reward = codeNote;
+      } else if (!reward.toLowerCase().includes(codeNote.toLowerCase())) {
+        reward = `${reward} (${codeNote})`;
+      }
+    }
+
+    const key = cleanCode.toLowerCase();
     if (seen.has(key)) continue;
     seen.add(key);
 
     codes.push({
-      code: rawCode,
+      code: cleanCode,
       reward: reward || "Награда уточняется на BSS Wiki",
       source: "wiki"
     });

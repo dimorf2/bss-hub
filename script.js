@@ -3196,6 +3196,45 @@ try {
   }
 } catch (_) {}
 
+function sanitizePromoCodeClient(raw) {
+  let str = String(raw || "").trim();
+  const notes = [];
+
+  const semiIdx = str.indexOf(";");
+  if (semiIdx !== -1) {
+    const afterSemi = str.slice(semiIdx + 1);
+    for (const part of afterSemi.split(";")) {
+      const cleaned = part.trim().replace(/^\(([^()]+)\)$/, "$1").trim();
+      if (cleaned) notes.push(cleaned);
+    }
+    str = str.slice(0, semiIdx).trim();
+  }
+
+  str = str.replace(/\(([^()]*)\)/g, (_, inner) => {
+    const t = inner.trim();
+    if (t) notes.push(t);
+    return " ";
+  });
+  str = str.replace(/\(([^()]*)$/, (_, inner) => {
+    const t = inner.trim();
+    if (t) notes.push(t);
+    return " ";
+  });
+
+  const code = str
+    .replace(/[ \t]+/g, " ")
+    .replace(/^["'`«»]+|["'`«»]+$/g, "")
+    .replace(/[\s;,:]+$/g, "")
+    .trim();
+
+  const note = notes
+    .map((n) => n.replace(/^\(+|\)+$/g, "").trim())
+    .filter(Boolean)
+    .join("; ");
+
+  return { code, note };
+}
+
 function safeExternalUrl(url) {
   const str = String(url || "").trim();
   return /^https:\/\//i.test(str) ? str : "";
@@ -3417,12 +3456,17 @@ function renderNewsView() {
   if (allCodes.length && (uiState.newsSource === "all" || uiState.newsSource === "wiki")) {
     const codeCards = allCodes
       .map((c) => {
-        const reward = isRu && c.rewardRu ? c.rewardRu : c.reward;
+        const { code: cleanCode, note: codeNote } = sanitizePromoCodeClient(c.code);
+        const displayCode = cleanCode || String(c.code || "").trim();
+        let reward = (isRu && c.rewardRu ? c.rewardRu : c.reward) || "";
+        if (codeNote && !reward.toLowerCase().includes(codeNote.toLowerCase())) {
+          reward = reward ? `${reward} (${codeNote})` : codeNote;
+        }
         return `
           <div class="news-code-card">
             <div class="news-code-top">
-              <span class="news-code-val">${escapeAttr(c.code)}</span>
-              <button type="button" class="small-btn" data-copy-code="${escapeAttr(c.code)}">📋 Копировать</button>
+              <span class="news-code-val">${escapeAttr(displayCode)}</span>
+              <button type="button" class="small-btn" data-copy-code="${escapeAttr(displayCode)}">📋 Копировать</button>
             </div>
             <div class="news-code-reward">${escapeAttr(reward)}</div>
           </div>
