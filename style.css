@@ -4333,3 +4333,483 @@ html[data-theme="dark"] .mobile-more-sheet {
   }
 }
 
+/* =========================================================
+   СЕЛЕКТ СЕЗОННОЙ ТЕМЫ (#seasonSelect)
+   ========================================================= */
+.season-select {
+  flex: 0 0 auto;
+  height: 40px;
+  max-width: 174px;
+  padding: 0 10px;
+  border-radius: 12px;
+  border: 2.5px solid var(--outline);
+  background: var(--cream-card);
+  color: var(--ink);
+  font-family: var(--font-heading);
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--outline);
+  outline: none;
+  transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.12s ease;
+}
+
+.season-select:hover {
+  background: var(--cream-hover);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 0 var(--outline);
+}
+
+.season-select:focus-visible {
+  outline: 3px solid var(--hive-blue);
+  outline-offset: 2px;
+}
+
+.season-select option {
+  background: var(--cream-card);
+  color: var(--ink);
+}
+
+@media (max-width: 860px) {
+  .season-select {
+    height: 36px;
+    border-radius: 11px;
+    font-size: 0.8rem;
+    padding: 0 8px;
+    max-width: 158px;
+  }
+}
+
+@media (max-width: 520px) {
+  .season-select {
+    order: 2;
+    margin-left: auto;
+    max-width: 152px;
+    font-size: 0.78rem;
+    padding: 0 6px;
+  }
+
+  .theme-toggle-btn {
+    order: 3;
+    margin-left: 0;
+  }
+
+  .global-search {
+    order: 4;
+  }
+
+  .quick-links {
+    order: 5;
+  }
+}
+
+@media (max-width: 390px) {
+  .season-select {
+    max-width: 138px;
+    font-size: 0.75rem;
+  }
+}
+
+/* =========================================================
+   СЕЗОННЫЕ И ПРАЗДНИЧНЫЕ ПАЛИТРЫ — СВЕТЛЫЙ РЕЖИМ
+   (не переопределяем --hive-* и .theme-*; карточки всегда светлые)
+   ========================================================= */
+
+/* Зима — сине-белая */
+html[data-season="winter"]:not([data-theme="dark"]) {
+  --sky: #CFE8FF;
+  --sky-top: #B7DCFF;
+  --sky-bottom: #EEF7FF;
+  --cream: #F5FAFF;
+  --cream-card: #FFFFFF;
+  --cream-hover: #DFEEFF;
+  --cream-deep: #D6E6F7;
+  --cream-border: #B3CBE3;
+  --honey: #5FA8FF;
+  --honey-light: #88C1FF;
+  --honey-dark: #1352A2;
+  --ink: #182C42;
+  --ink-muted: #3F5C7A;
+  --outline: var(--ink);
+  --on-honey: #10253D;
+  --bg: var(--cream-card);
+  --surface: var(--cream);
+  --surface-hover: var(--cream-hover);
+  --border: var(--outline);
+  --text: var(--ink);
+  --text-muted: var(--ink-muted);
+  --accent: var(--honey);
+  --accent-dark: var(--honey-dark);
+}
+
+/* Весна — мятно-кремовая с розовым */
+html[data-season="spring"]:not([data-theme="dark"]) {
+  --sky: #C8F0DF;
+  --sky-top: #B2E8D2;
+  --sky-bottom: #EAFBF3;
+  --cream: #FFF9F2;
+  --cream-card: #FFFDF9;
+  --cream-hover: #FFE3EE;
+  --cream-deep: #DDF4E8;
+  --cream-border: #BFD8CB;
+  --honey: #F48FB1;
+  --honey-light: #F9AFC8;
+  --honey-dark: #9E2A5B;
+  --ink: #262A24;
+  --ink-muted: #4B5D52;
+  --outline: var(--ink);
+  --on-honey: #2E1320;
+  --bg: var(--cream-card);
+  --surface: var(--cream);
+  --surface-hover: var(--cream-hover);
+  --border: var(--outline);
+  --text: var(--ink);
+  --text-muted: var(--ink-muted);
+  --accent: var(--honey);
+  --accent-dark: var(--honey-dark);
+}
+
+/* Лето — голубая, песочная, коралловая */
+html[data-season="summer"]:not([data-theme="dark"]) {
+  --sky: #8BD3F5;
+  --sky-top: #67C2F0;
+  --sky-bottom: #FCECC9;
+  --cream: #FFF5DF;
+  --cream-card: #FFFDF6;
+  --cream-hover: #FFE0D1;
+  --cream-deep: #F4DFB8;
+  --cream-border: #DFC495;
+  --honey: #FF7B5C;
+  --honey-light: #FF9A82;
+  --honey-dark: #A63018;
+  --ink: #2B2118;
+  --ink-muted: #5F4838;
+  --outline: var(--ink);
+  --on-honey: #2C130C;
+  --bg: var(--cream-card);
+  --surface: var(--cream);
+  --surface-hover: var(--cream-hover);
+  --border: var(--outline);
+  --text: var(--ink);
+  --text-muted: var(--ink-muted);
+  --accent: var(--honey);
+  --accent-dark: var(--honey-dark);
+}
+
+/* Осень — бежево-коричневая с оранжевым */
+html[data-season="autumn"]:not([data-theme="dark"]) {
+  --sky: #F0CFA6;
+  --sky-top: #E5B883;
+  --sky-bottom: #FAE7CE;
+  --cream: #FDF3E3;
+  --cream-card: #FFFBF3;
+  --cream-hover: #FFE1BD;
+  --cream-deep: #EED7BA;
+  --cream-border: #D3B48E;
+  --honey: #F58220;
+  --honey-light: #FFA04D;
+  --honey-dark: #9C4200;
+  --ink: #312014;
+  --ink-muted: #634530;
+  --outline: var(--ink);
+  --on-honey: #2B1607;
+  --bg: var(--cream-card);
+  --surface: var(--cream);
+  --surface-hover: var(--cream-hover);
+  --border: var(--outline);
+  --text: var(--ink);
+  --text-muted: var(--ink-muted);
+  --accent: var(--honey);
+  --accent-dark: var(--honey-dark);
+}
+
+/* Новый год — сине-белая с красно-золотым */
+html[data-season="newyear"]:not([data-theme="dark"]) {
+  --sky: #D6E9FF;
+  --sky-top: #9FC7F2;
+  --sky-bottom: #F4F9FF;
+  --cream: #F9FCFF;
+  --cream-card: #FFFFFF;
+  --cream-hover: #FFE7E7;
+  --cream-deep: #E2ECF8;
+  --cream-border: #BDD0E6;
+  --honey: #B91C1C;
+  --honey-light: #991B1B;
+  --honey-dark: #991B1B;
+  --ink: #1A2639;
+  --ink-muted: #43556F;
+  --outline: var(--ink);
+  --on-honey: #FFFFFF;
+  --bg: var(--cream-card);
+  --surface: var(--cream);
+  --surface-hover: var(--cream-hover);
+  --border: var(--outline);
+  --text: var(--ink);
+  --text-muted: var(--ink-muted);
+  --accent: var(--honey);
+  --accent-dark: var(--honey-dark);
+}
+
+/* Хэллоуин — тёмно-фиолетовый ТОЛЬКО фон страницы, карточки светлые, акцент оранжевый */
+html[data-season="halloween"]:not([data-theme="dark"]) {
+  --sky: #2A1742;
+  --sky-top: #1B0D2E;
+  --sky-bottom: #3C215E;
+  --cream: #FFF6EC;
+  --cream-card: #FFFBF5;
+  --cream-hover: #FFE5CC;
+  --cream-deep: #EEDBC8;
+  --cream-border: #CFB49D;
+  --honey: #FF7A18;
+  --honey-light: #FF9B4B;
+  --honey-dark: #9E3B00;
+  --ink: #241633;
+  --ink-muted: #57416B;
+  --outline: var(--ink);
+  --on-honey: #241103;
+  --bg: var(--cream-card);
+  --surface: var(--cream);
+  --surface-hover: var(--cream-hover);
+  --border: var(--outline);
+  --text: var(--ink);
+  --text-muted: var(--ink-muted);
+  --accent: var(--honey);
+  --accent-dark: var(--honey-dark);
+}
+
+/* Пасха — мятная, розово-жёлтая */
+html[data-season="easter"]:not([data-theme="dark"]) {
+  --sky: #CCF2E4;
+  --sky-top: #B5EAD7;
+  --sky-bottom: #FFF1C9;
+  --cream: #FFFBF0;
+  --cream-card: #FFFFFF;
+  --cream-hover: #FFE6F0;
+  --cream-deep: #E4F2DA;
+  --cream-border: #C7D8BC;
+  --honey: #F7D154;
+  --honey-light: #FFE17D;
+  --honey-dark: #8A4B00;
+  --ink: #28232E;
+  --ink-muted: #544B5E;
+  --outline: var(--ink);
+  --on-honey: #2B2012;
+  --bg: var(--cream-card);
+  --surface: var(--cream);
+  --surface-hover: var(--cream-hover);
+  --border: var(--outline);
+  --text: var(--ink);
+  --text-muted: var(--ink-muted);
+  --accent: var(--honey);
+  --accent-dark: var(--honey-dark);
+}
+
+/* =========================================================
+   СЕЗОННЫЕ И ПРАЗДНИЧНЫЕ ПАЛИТРЫ — ТЁМНЫЙ РЕЖИМ
+   (меняются только фон страницы и акцент; текст и карточки как в тёмном режиме)
+   ========================================================= */
+html[data-theme="dark"][data-season="winter"] {
+  --sky: #0D1E33;
+  --sky-top: #081526;
+  --sky-bottom: #142C47;
+  --honey: #67B8FF;
+  --honey-light: #8ECDFF;
+  --honey-dark: #7CC4FF;
+  --on-honey: #0B1B2E;
+  --accent: var(--honey);
+  --accent-dark: var(--honey-dark);
+}
+
+html[data-theme="dark"][data-season="spring"] {
+  --sky: #102622;
+  --sky-top: #0A1B18;
+  --sky-bottom: #1A3530;
+  --honey: #F48FB1;
+  --honey-light: #F9AFC8;
+  --honey-dark: #F8A8C4;
+  --on-honey: #2B111C;
+  --accent: var(--honey);
+  --accent-dark: var(--honey-dark);
+}
+
+html[data-theme="dark"][data-season="summer"] {
+  --sky: #0F2636;
+  --sky-top: #091B28;
+  --sky-bottom: #29231B;
+  --honey: #FF8566;
+  --honey-light: #FFA28A;
+  --honey-dark: #FF9E80;
+  --on-honey: #2B1209;
+  --accent: var(--honey);
+  --accent-dark: var(--honey-dark);
+}
+
+html[data-theme="dark"][data-season="autumn"] {
+  --sky: #231912;
+  --sky-top: #19110C;
+  --sky-bottom: #302116;
+  --honey: #F59638;
+  --honey-light: #FFAF5C;
+  --honey-dark: #FDBA74;
+  --on-honey: #261405;
+  --accent: var(--honey);
+  --accent-dark: var(--honey-dark);
+}
+
+html[data-theme="dark"][data-season="newyear"] {
+  --sky: #101E33;
+  --sky-top: #0B1526;
+  --sky-bottom: #231823;
+  --honey: #C62828;
+  --honey-light: #B71C1C;
+  --honey-dark: #FBBF24;
+  --on-honey: #FFFFFF;
+  --accent: var(--honey);
+  --accent-dark: var(--honey-dark);
+}
+
+html[data-theme="dark"][data-season="newyear"] .logo-hex-bg path[stroke] {
+  stroke: #2B2118;
+}
+
+html[data-theme="dark"][data-season="halloween"] {
+  --sky: #1A0F2B;
+  --sky-top: #11091F;
+  --sky-bottom: #27143D;
+  --honey: #FF8A2B;
+  --honey-light: #FFA459;
+  --honey-dark: #FDBA74;
+  --on-honey: #241103;
+  --accent: var(--honey);
+  --accent-dark: var(--honey-dark);
+}
+
+html[data-theme="dark"][data-season="easter"] {
+  --sky: #142624;
+  --sky-top: #0E1C1A;
+  --sky-bottom: #28231D;
+  --honey: #F7D154;
+  --honey-light: #FFE17D;
+  --honey-dark: #FDE047;
+  --on-honey: #261E0D;
+  --accent: var(--honey);
+  --accent-dark: var(--honey-dark);
+}
+
+/* =========================================================
+   ЛЁГКИЙ СЕЗОННЫЙ ДЕКОР (pointer-events: none, не перекрывает контент)
+   ========================================================= */
+html[data-season] .header::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 18px;
+  right: 18px;
+  height: 4px;
+  border-radius: 0 0 6px 6px;
+  pointer-events: none;
+}
+
+@media (max-width: 860px) {
+  html[data-season] .header::after {
+    left: 0;
+    right: 0;
+    border-radius: 0;
+  }
+}
+
+/* Зима: мягкие точки снега + ледяная полоска */
+html[data-season="winter"] body {
+  background-image:
+    radial-gradient(circle, rgba(255, 255, 255, 0.55) 2px, transparent 2.5px),
+    radial-gradient(circle, rgba(255, 255, 255, 0.35) 1.5px, transparent 2px),
+    linear-gradient(180deg, var(--sky-top) 0%, var(--sky) 46%, var(--sky-bottom) 100%);
+  background-size: 96px 96px, 64px 64px, 100% 100%;
+  background-position: 0 0, 32px 24px, 0 0;
+}
+
+html[data-season="winter"] .header::after {
+  background-image: linear-gradient(90deg, #93C5FD, #FFFFFF, #60A5FA, #FFFFFF, #93C5FD);
+}
+
+/* Весна: мягкий цветочный горошек + мятно-розовая полоска */
+html[data-season="spring"] body {
+  background-image:
+    radial-gradient(circle, rgba(244, 143, 177, 0.28) 3px, transparent 3.5px),
+    radial-gradient(circle, rgba(255, 255, 255, 0.4) 2px, transparent 2.5px),
+    linear-gradient(180deg, var(--sky-top) 0%, var(--sky) 46%, var(--sky-bottom) 100%);
+  background-size: 112px 112px, 76px 76px, 100% 100%;
+  background-position: 14px 18px, 44px 12px, 0 0;
+}
+
+html[data-season="spring"] .header::after {
+  background-image: linear-gradient(90deg, #6EE7B7, #F9A8D4, #FDE68A, #F9A8D4, #6EE7B7);
+}
+
+/* Лето: солнечные лучи сверху + кораллово-песочная полоска */
+html[data-season="summer"] body {
+  background-image:
+    radial-gradient(circle at 92% 6%, rgba(255, 232, 133, 0.42) 0%, rgba(255, 232, 133, 0) 34%),
+    linear-gradient(180deg, var(--sky-top) 0%, var(--sky) 46%, var(--sky-bottom) 100%);
+  background-size: 100% 100%, 100% 100%;
+}
+
+html[data-season="summer"] .header::after {
+  background-image: linear-gradient(90deg, #38BDF8, #FDE68A, #FF7B5C, #FDE68A, #38BDF8);
+}
+
+/* Осень: тёплые конфетти-пятнышки + оранжево-медная полоска */
+html[data-season="autumn"] body {
+  background-image:
+    radial-gradient(circle, rgba(234, 88, 12, 0.16) 3.5px, transparent 4px),
+    radial-gradient(circle, rgba(217, 119, 6, 0.16) 2.5px, transparent 3px),
+    linear-gradient(180deg, var(--sky-top) 0%, var(--sky) 46%, var(--sky-bottom) 100%);
+  background-size: 120px 120px, 84px 84px, 100% 100%;
+  background-position: 10px 20px, 42px 8px, 0 0;
+}
+
+html[data-season="autumn"] .header::after {
+  background-image: linear-gradient(90deg, #9A3412, #F58220, #FBBF24, #EA580C, #9A3412);
+}
+
+/* Новый год: снежинки + красно-золотая лента */
+html[data-season="newyear"] body {
+  background-image:
+    radial-gradient(circle, rgba(255, 255, 255, 0.55) 2.2px, transparent 2.8px),
+    radial-gradient(circle, rgba(250, 204, 21, 0.35) 1.6px, transparent 2.2px),
+    linear-gradient(180deg, var(--sky-top) 0%, var(--sky) 46%, var(--sky-bottom) 100%);
+  background-size: 92px 92px, 116px 116px, 100% 100%;
+  background-position: 0 0, 48px 34px, 0 0;
+}
+
+html[data-season="newyear"] .header::after {
+  background-image: repeating-linear-gradient(90deg, #B91C1C 0 22px, #FBBF24 22px 34px, #FFFFFF 34px 44px);
+}
+
+/* Хэллоуин: мягкое свечение тыквы и звёздочки + фиолетово-оранжевая полоска */
+html[data-season="halloween"] body {
+  background-image:
+    radial-gradient(circle at 88% 8%, rgba(255, 122, 24, 0.24) 0%, rgba(255, 122, 24, 0) 32%),
+    radial-gradient(circle, rgba(255, 196, 122, 0.26) 1.6px, transparent 2.2px),
+    linear-gradient(180deg, var(--sky-top) 0%, var(--sky) 46%, var(--sky-bottom) 100%);
+  background-size: 100% 100%, 104px 104px, 100% 100%;
+  background-position: 0 0, 22px 30px, 0 0;
+}
+
+html[data-season="halloween"] .header::after {
+  background-image: repeating-linear-gradient(90deg, #FF7A18 0 24px, #6D28D9 24px 48px);
+}
+
+/* Пасха: пастельный узор + мятно-розово-жёлтая полоска */
+html[data-season="easter"] body {
+  background-image:
+    radial-gradient(circle, rgba(244, 114, 182, 0.22) 3px, transparent 3.5px),
+    radial-gradient(circle, rgba(250, 204, 21, 0.26) 2.5px, transparent 3px),
+    linear-gradient(180deg, var(--sky-top) 0%, var(--sky) 46%, var(--sky-bottom) 100%);
+  background-size: 100px 100px, 80px 80px, 100% 100%;
+  background-position: 12px 14px, 46px 38px, 0 0;
+}
+
+html[data-season="easter"] .header::after {
+  background-image: linear-gradient(90deg, #6EE7B7, #F9A8D4, #FDE047, #C4B5FD, #6EE7B7);
+}

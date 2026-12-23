@@ -156,6 +156,7 @@ function parseNonNegativeBigInt(raw) {
 // Состояние интерфейса (вкладка, выбранный улей, буст, челлендж и параметры Bee Bond)
 const UI_STATE_KEY = "bss_hub_ui_v1";
 const VALID_TABS = new Set(["gallery", "hives", "boost", "challenges", "farm", "calc", "memos", "news"]);
+const VALID_SEASON_THEMES = new Set(["auto", ...(Array.isArray(THEMES) ? THEMES.map((t) => t.id) : [])]);
 const VALID_HIVES = new Set([...HIVES.map((h) => h.id), "progression", "helpers", "combos"]);
 const VALID_HELPER_HIVES = new Set(HELPER_HIVES.map((h) => h.id));
 const VALID_BOOSTS = new Set(BOOST_ROTATIONS.map((b) => b.id));
@@ -164,6 +165,7 @@ const VALID_CHALLENGES = new Set(CHALLENGES.map((c) => c.id));
 let uiState = {
   tab: "gallery",
   theme: "system",
+  seasonTheme: "auto",
   hiveId: "blue",
   helperHiveId: HELPER_HIVES[0].id,
   progSubTab: "roadmap",
@@ -190,6 +192,7 @@ try {
   if (isPlainObject(savedUi)) {
     if (VALID_TABS.has(savedUi.tab)) uiState.tab = savedUi.tab;
     if (["light", "dark", "system"].includes(savedUi.theme)) uiState.theme = savedUi.theme;
+    if (VALID_SEASON_THEMES.has(savedUi.seasonTheme)) uiState.seasonTheme = savedUi.seasonTheme;
     if (VALID_HIVES.has(savedUi.hiveId)) uiState.hiveId = savedUi.hiveId;
     if (VALID_HELPER_HIVES.has(savedUi.helperHiveId)) uiState.helperHiveId = savedUi.helperHiveId;
     if (["roadmap", "early", "midlate", "switching"].includes(savedUi.progSubTab)) uiState.progSubTab = savedUi.progSubTab;
@@ -280,6 +283,49 @@ if (themeMediaQuery) {
 }
 
 applyTheme();
+
+// Сезонные и праздничные палитры (#seasonSelect)
+const seasonSelectEl = document.getElementById("seasonSelect");
+
+function populateSeasonSelect() {
+  if (!seasonSelectEl || !Array.isArray(THEMES)) return;
+  const opts = [{ value: "auto", label: "Авто (по дате)" }];
+  for (const t of THEMES) {
+    if (t && t.id && t.label) {
+      opts.push({ value: t.id, label: t.label });
+    }
+  }
+  seasonSelectEl.innerHTML = opts
+    .map((o) => `<option value="${escapeAttr(o.value)}">${escapeAttr(o.label)}</option>`)
+    .join("");
+  seasonSelectEl.value = VALID_SEASON_THEMES.has(uiState.seasonTheme)
+    ? uiState.seasonTheme
+    : "auto";
+}
+
+function refreshSeasonTheme() {
+  if (typeof applySeasonTheme === "function") {
+    applySeasonTheme(uiState.seasonTheme);
+  }
+}
+
+populateSeasonSelect();
+refreshSeasonTheme();
+
+if (seasonSelectEl) {
+  seasonSelectEl.addEventListener("change", () => {
+    const val = seasonSelectEl.value;
+    uiState.seasonTheme = VALID_SEASON_THEMES.has(val) ? val : "auto";
+    saveUiState();
+    refreshSeasonTheme();
+  });
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") {
+    refreshSeasonTheme();
+  }
+});
 
 
 let activeCategory = "Все";
