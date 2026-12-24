@@ -1,10 +1,20 @@
 const quickLinksEl = document.getElementById("quickLinks");
+const mobileMoreLinksEl = document.getElementById("mobileMoreLinks");
 const filtersEl = document.getElementById("categoryFilters");
 const galleryEl = document.getElementById("galleryGrid");
+const todayBoxEl = document.getElementById("todayBox");
+const galleryFavoritesEl = document.getElementById("galleryFavorites");
+const galleryFavHintEl = document.getElementById("galleryFavHint");
+const backToTopBtn = document.getElementById("backToTopBtn");
 const memosEl = document.getElementById("memosGrid");
 const newsViewEl = document.getElementById("newsView");
+const timersViewEl = document.getElementById("timersView");
 const beesmasSwitcherEl = document.getElementById("beesmasSwitcher");
 const beesmasViewEl = document.getElementById("beesmasView");
+const beesmasModeBarEl = document.getElementById("beesmasModeBar");
+const beesmasBannerEl = document.getElementById("beesmasBanner");
+const beesmasBannerOpenBtn = document.getElementById("beesmasBannerOpen");
+const beesmasBannerCloseBtn = document.getElementById("beesmasBannerClose");
 const npcSearchInput = document.getElementById("npcSearchInput");
 const npcClearBtn = document.getElementById("npcClearBtn");
 const npcFiltersEl = document.getElementById("npcFilters");
@@ -18,7 +28,15 @@ const mobileMoreBtn = document.getElementById("mobileMoreBtn");
 const mobileMoreSheet = document.getElementById("mobileMoreSheet");
 const mobileMoreBackdrop = document.getElementById("mobileMoreBackdrop");
 const mobileMoreClose = document.getElementById("mobileMoreClose");
-const MOBILE_MORE_TABS = new Set(["boost", "challenges", "memos", "beesmas", "npcs", "news"]);
+const MOBILE_MORE_TABS = new Set(["boost", "challenges", "memos", "timers", "beesmas", "npcs", "news"]);
+const mobileBottomNavEl = document.querySelector(".mobile-bottom-nav");
+const mobileMoreGridEl = document.querySelector("#mobileMoreSheet .mobile-more-grid");
+const mobileProgressGroupEl = mobileMoreGridEl ? mobileMoreGridEl.querySelector('.mobile-more-group[data-mobile-group="progress"]') : null;
+const mobileNowGroupEl = mobileMoreGridEl ? mobileMoreGridEl.querySelector('.mobile-more-group[data-mobile-group="now"]') : null;
+const mobileCalcNavBtn = mobileBottomNavEl ? mobileBottomNavEl.querySelector('.tab-btn[data-tab="calc"]') : null;
+const mobileBeesmasSheetBtn = mobileMoreGridEl ? mobileMoreGridEl.querySelector('.tab-btn[data-tab="beesmas"]') : null;
+const mobileNpcsSheetBtn = mobileMoreGridEl ? mobileMoreGridEl.querySelector('.tab-btn[data-tab="npcs"]') : null;
+const mobileNewsSheetBtn = mobileMoreGridEl ? mobileMoreGridEl.querySelector('.tab-btn[data-tab="news"]') : null;
 
 const hiveSwitcherEl = document.getElementById("hiveSwitcher");
 const hiveViewEl = document.getElementById("hiveView");
@@ -159,9 +177,12 @@ function parseNonNegativeBigInt(raw) {
   }
 }
 
+// Флаг блокировки сохранения старого состояния из памяти перед перезагрузкой после импорта
+let isProgressReloading = false;
+
 // Состояние интерфейса (вкладка, выбранный улей, буст, челлендж и параметры Bee Bond)
 const UI_STATE_KEY = "bss_hub_ui_v1";
-const VALID_TABS = new Set(["gallery", "hives", "boost", "challenges", "farm", "calc", "memos", "beesmas", "npcs", "news"]);
+const VALID_TABS = new Set(["gallery", "hives", "boost", "challenges", "farm", "calc", "memos", "timers", "beesmas", "npcs", "news"]);
 const VALID_SEASON_THEMES = new Set(["auto", ...(Array.isArray(THEMES) ? THEMES.map((t) => t.id) : [])]);
 const VALID_HIVES = new Set([...HIVES.map((h) => h.id), "progression", "helpers", "combos"]);
 const VALID_HELPER_HIVES = new Set(HELPER_HIVES.map((h) => h.id));
@@ -181,6 +202,8 @@ let uiState = {
   farmSubTab: "resources",
   beesmasSubTab: "prep",
   beesmasGiftColor: "all",
+  beesmasMode: "auto",
+  beesmasBannerDismissed: "",
   npcFilter: "all",
   newsLang: "ru",
   newsSource: "all",
@@ -211,6 +234,8 @@ try {
     if (["resources", "guide"].includes(savedUi.farmSubTab)) uiState.farmSubTab = savedUi.farmSubTab;
     if (["prep", "gifts", "flowers"].includes(savedUi.beesmasSubTab)) uiState.beesmasSubTab = savedUi.beesmasSubTab;
     if (["all", "blue", "red", "white"].includes(savedUi.beesmasGiftColor)) uiState.beesmasGiftColor = savedUi.beesmasGiftColor;
+    if (["auto", "on", "off"].includes(savedUi.beesmasMode)) uiState.beesmasMode = savedUi.beesmasMode;
+    if (typeof savedUi.beesmasBannerDismissed === "string") uiState.beesmasBannerDismissed = savedUi.beesmasBannerDismissed.slice(0, 40);
     if (["all", "story", "infinite", "special"].includes(savedUi.npcFilter)) uiState.npcFilter = savedUi.npcFilter;
     if (["ru", "orig"].includes(savedUi.newsLang)) uiState.newsLang = savedUi.newsLang;
     if (["all", "roblox", "wiki"].includes(savedUi.newsSource)) uiState.newsSource = savedUi.newsSource;
@@ -231,6 +256,7 @@ try {
 } catch (_) {}
 
 function saveUiState() {
+  if (isProgressReloading) return;
   try {
     localStorage.setItem(UI_STATE_KEY, JSON.stringify(uiState));
   } catch (_) {}
@@ -336,7 +362,9 @@ if (seasonSelectEl) {
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") {
     refreshSeasonTheme();
+    applyBeesmasMode();
   }
+  syncTimersLoop();
 });
 
 
@@ -369,6 +397,7 @@ try {
 }
 
 function saveBoostChecks() {
+  if (isProgressReloading) return;
   try {
     localStorage.setItem(BOOST_CHECK_KEY, JSON.stringify(boostChecks));
   } catch (_) {}
@@ -467,10 +496,16 @@ function observeReveal(root, key) {
   }
 }
 
-// 1. Быстрые ссылки
+// 1. Быстрые ссылки (шапка на ПК + шторка «Ещё» на телефоне, обычные внешние ссылки без .tab-btn)
 quickLinksEl.innerHTML = QUICK_LINKS.map(
   (link) => `<a class="quick-link" href="${escapeAttr(link.url)}" target="_blank" rel="noopener noreferrer">${escapeAttr(link.title)}</a>`
 ).join("");
+
+if (mobileMoreLinksEl) {
+  mobileMoreLinksEl.innerHTML = QUICK_LINKS.map(
+    (link) => `<a class="mobile-sheet-link" href="${escapeAttr(link.url)}" target="_blank" rel="noopener noreferrer"><span>${escapeAttr(link.title)}</span><span class="mobile-sheet-link-ext" aria-hidden="true">↗</span></a>`
+  ).join("");
+}
 
 // 2. Вкладки (с отложенным рендером при первом открытии и сохранением активной вкладки)
 const renderedTabs = new Set();
@@ -501,6 +536,8 @@ function ensureTabRendered(tabId) {
     renderCraftTrackerUI();
   } else if (tabId === "memos") {
     renderMemos();
+  } else if (tabId === "timers") {
+    renderTimersView();
   } else if (tabId === "beesmas") {
     renderBeesmasSwitcher();
     renderBeesmasView();
@@ -514,21 +551,51 @@ function ensureTabRendered(tabId) {
 
 function scrollActiveTabIntoView(activeBtn, smooth = true) {
   if (!activeBtn) return;
-  const tabsEl = activeBtn.parentElement;
-  if (!tabsEl || tabsEl.scrollWidth <= tabsEl.clientWidth + 1) return;
-  const tabsRect = tabsEl.getBoundingClientRect();
-  const btnRect = activeBtn.getBoundingClientRect();
-  const btnCenterInScroll = (btnRect.left - tabsRect.left) + tabsEl.scrollLeft + btnRect.width / 2;
-  const targetLeft = btnCenterInScroll - tabsEl.clientWidth / 2;
-  const maxScroll = Math.max(0, tabsEl.scrollWidth - tabsEl.clientWidth);
-  const clampedLeft = Math.max(0, Math.min(maxScroll, targetLeft));
-  if (typeof tabsEl.scrollTo === "function") {
-    tabsEl.scrollTo({
-      left: clampedLeft,
-      behavior: smooth ? "smooth" : "auto"
-    });
-  } else {
-    tabsEl.scrollLeft = clampedLeft;
+  const container =
+    activeBtn.closest(".sidebar") ||
+    activeBtn.closest(".tabs") ||
+    activeBtn.parentElement;
+  if (!container) return;
+
+  const allowSmooth =
+    smooth &&
+    (typeof getPreferredScrollBehavior !== "function" ||
+      getPreferredScrollBehavior() === "smooth");
+
+  // Вертикальная прокрутка внутри боковой панели (на экранах с небольшой высотой)
+  if (container.clientHeight > 0 && container.scrollHeight > container.clientHeight + 1) {
+    const cRect = container.getBoundingClientRect();
+    const bRect = activeBtn.getBoundingClientRect();
+    const pad = 12;
+    if (bRect.top < cRect.top + pad || bRect.bottom > cRect.bottom - pad) {
+      const targetTop =
+        bRect.top - cRect.top + container.scrollTop - (container.clientHeight - bRect.height) / 2;
+      const maxTop = Math.max(0, container.scrollHeight - container.clientHeight);
+      const clampedTop = Math.max(0, Math.min(maxTop, targetTop));
+      if (typeof container.scrollTo === "function") {
+        container.scrollTo({ top: clampedTop, behavior: allowSmooth ? "smooth" : "auto" });
+      } else {
+        container.scrollTop = clampedTop;
+      }
+    }
+  }
+
+  // Горизонтальная прокрутка (если контейнер прокручивается по ширине)
+  if (container.clientWidth > 0 && container.scrollWidth > container.clientWidth + 1) {
+    const cRect = container.getBoundingClientRect();
+    const bRect = activeBtn.getBoundingClientRect();
+    const btnCenterInScroll = (bRect.left - cRect.left) + container.scrollLeft + bRect.width / 2;
+    const targetLeft = btnCenterInScroll - container.clientWidth / 2;
+    const maxScroll = Math.max(0, container.scrollWidth - container.clientWidth);
+    const clampedLeft = Math.max(0, Math.min(maxScroll, targetLeft));
+    if (typeof container.scrollTo === "function") {
+      container.scrollTo({
+        left: clampedLeft,
+        behavior: allowSmooth ? "smooth" : "auto"
+      });
+    } else {
+      container.scrollLeft = clampedLeft;
+    }
   }
 }
 
@@ -581,12 +648,17 @@ function switchMainTab(tabId, persist = true) {
   document.querySelectorAll(".tab-content").forEach((c) => {
     c.classList.toggle("active", c.id === `tab-${safeTab}`);
   });
+  if (safeTab === "gallery" && typeof renderTodayBox === "function") {
+    renderTodayBox();
+  }
+  syncTimersLoop();
   if (activeBtn) {
     requestAnimationFrame(() => scrollActiveTabIntoView(activeBtn, persist));
   }
   if (persist) {
     uiState.tab = safeTab;
     saveUiState();
+    updateHash(false);
   }
 }
 
@@ -618,10 +690,158 @@ function renderFilters() {
   });
 }
 
-// 4. Галерея
+// 4. Галерея и Избранное (шпаргалки)
+const FAVORITES_STORAGE_KEY = "bss_hub_favorites_v1";
+const FAVORITES_MAX_ITEMS = 4;
+const GUIDE_BY_ID = new Map(GUIDES.map((g) => [g.image, g]));
+
+let favoriteGuides = [];
+let favHintTimerId = null;
+
+try {
+  const savedFavs = JSON.parse(localStorage.getItem(FAVORITES_STORAGE_KEY) || "null");
+  if (Array.isArray(savedFavs)) {
+    const seenFavs = new Set();
+    for (const rawId of savedFavs) {
+      if (typeof rawId !== "string") continue;
+      if (!GUIDE_BY_ID.has(rawId) || seenFavs.has(rawId)) continue;
+      seenFavs.add(rawId);
+      favoriteGuides.push(rawId);
+      if (favoriteGuides.length >= FAVORITES_MAX_ITEMS) break;
+    }
+  }
+} catch (_) {
+  favoriteGuides = [];
+}
+
+function saveFavoriteGuides() {
+  if (isProgressReloading) return;
+  try {
+    localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(favoriteGuides));
+  } catch (_) {}
+}
+
+function showFavoriteLimitHint(message) {
+  if (!galleryFavHintEl) return;
+  if (favHintTimerId !== null) {
+    clearTimeout(favHintTimerId);
+    favHintTimerId = null;
+  }
+  galleryFavHintEl.textContent = String(message || "");
+  galleryFavHintEl.hidden = !message;
+  if (message) {
+    favHintTimerId = setTimeout(() => {
+      if (galleryFavHintEl) {
+        galleryFavHintEl.hidden = true;
+        galleryFavHintEl.textContent = "";
+      }
+      favHintTimerId = null;
+    }, 3500);
+  }
+}
+
+function toggleFavoriteGuide(guideId) {
+  if (!GUIDE_BY_ID.has(guideId)) return;
+  const idx = favoriteGuides.indexOf(guideId);
+  if (idx !== -1) {
+    favoriteGuides.splice(idx, 1);
+    saveFavoriteGuides();
+    showFavoriteLimitHint("");
+    renderGallery();
+    return;
+  }
+  if (favoriteGuides.length >= FAVORITES_MAX_ITEMS) {
+    showFavoriteLimitHint("В избранном может быть не больше 4 шпаргалок — уберите звёздочку с одной из них.");
+    return;
+  }
+  favoriteGuides.push(guideId);
+  saveFavoriteGuides();
+  showFavoriteLimitHint("");
+  renderGallery();
+}
+
+function renderGalleryFavorites() {
+  if (!galleryFavoritesEl) return;
+  const query = searchInput ? searchInput.value.trim() : "";
+  const isFiltered = activeCategory !== "Все" || query.length > 0;
+  const validItems = favoriteGuides
+    .map((id) => GUIDE_BY_ID.get(id))
+    .filter(Boolean)
+    .slice(0, FAVORITES_MAX_ITEMS);
+
+  if (isFiltered || !validItems.length) {
+    galleryFavoritesEl.hidden = true;
+    galleryFavoritesEl.replaceChildren();
+    return;
+  }
+
+  const head = document.createElement("div");
+  head.className = "favorites-head";
+
+  const title = document.createElement("h2");
+  title.className = "favorites-title";
+  title.textContent = `⭐ Избранное (${validItems.length}/${FAVORITES_MAX_ITEMS})`;
+  head.appendChild(title);
+
+  const grid = document.createElement("div");
+  grid.className = "favorites-grid";
+
+  for (const g of validItems) {
+    const card = document.createElement("article");
+    card.className = "fav-card";
+    card.dataset.img = g.image;
+    card.dataset.title = g.title;
+
+    const thumb = document.createElement("div");
+    thumb.className = "fav-card-thumb";
+    const img = document.createElement("img");
+    img.src = g.image;
+    img.alt = g.title;
+    img.loading = "lazy";
+    thumb.appendChild(img);
+
+    const body = document.createElement("div");
+    body.className = "fav-card-body";
+    const tag = document.createElement("span");
+    tag.className = "fav-card-tag";
+    tag.textContent = g.category;
+    const name = document.createElement("span");
+    name.className = "fav-card-title";
+    name.textContent = g.title;
+    body.appendChild(tag);
+    body.appendChild(name);
+
+    const unstarBtn = document.createElement("button");
+    unstarBtn.type = "button";
+    unstarBtn.className = "fav-remove-btn";
+    unstarBtn.textContent = "★";
+    unstarBtn.setAttribute("aria-label", `Убрать из избранного: ${g.title}`);
+    unstarBtn.title = "Убрать из избранного";
+    unstarBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      toggleFavoriteGuide(g.image);
+    });
+
+    card.addEventListener("click", (e) => {
+      if (e.target.closest(".fav-remove-btn")) return;
+      openLightbox(g.image, g.title);
+    });
+
+    card.appendChild(thumb);
+    card.appendChild(body);
+    card.appendChild(unstarBtn);
+    grid.appendChild(card);
+  }
+
+  galleryFavoritesEl.replaceChildren(head, grid);
+  galleryFavoritesEl.hidden = false;
+}
+
 function renderGallery(highlightImg = null) {
   const targetImg = typeof highlightImg === "string" ? highlightImg : null;
   const query = searchInput.value.trim().toLowerCase();
+  renderGalleryFavorites();
+
   const filtered = GUIDES.filter((g) => {
     const matchCat = activeCategory === "Все" || g.category === activeCategory;
     const matchText =
@@ -636,12 +856,18 @@ function renderGallery(highlightImg = null) {
     return;
   }
 
+  const favSet = new Set(favoriteGuides);
   galleryEl.innerHTML = filtered
-    .map(
-      (g) => `
+    .map((g) => {
+      const isFav = favSet.has(g.image);
+      const favLabel = isFav
+        ? `Убрать из избранного: ${g.title}`
+        : `Добавить в избранное: ${g.title}`;
+      return `
       <article class="card ${targetImg === g.image ? "highlight-card" : ""}" data-img="${escapeAttr(g.image)}" data-title="${escapeAttr(g.title)}">
         <div class="card-img-wrap">
           <img src="${escapeAttr(g.image)}" alt="${escapeAttr(g.title)}" loading="lazy">
+          <button type="button" class="card-fav-btn ${isFav ? "active" : ""}" data-fav-toggle="${escapeAttr(g.image)}" aria-pressed="${isFav ? "true" : "false"}" aria-label="${escapeAttr(favLabel)}" title="${escapeAttr(favLabel)}">${isFav ? "★" : "☆"}</button>
         </div>
         <div class="card-body">
           <span class="card-tag">${escapeAttr(g.category)}</span>
@@ -650,12 +876,22 @@ function renderGallery(highlightImg = null) {
           ${renderVerifiedTag(g.verifiedAt, "verified-date-card")}
         </div>
       </article>
-    `
-    )
+    `;
+    })
     .join("");
 
+  galleryEl.querySelectorAll("button[data-fav-toggle]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      toggleFavoriteGuide(btn.dataset.favToggle);
+    });
+  });
+
   galleryEl.querySelectorAll(".card").forEach((card) => {
-    card.addEventListener("click", () => openLightbox(card.dataset.img, card.dataset.title));
+    card.addEventListener("click", (e) => {
+      if (e.target.closest(".card-fav-btn")) return;
+      openLightbox(card.dataset.img, card.dataset.title);
+    });
   });
 
   observeReveal(galleryEl, "gallery");
@@ -687,6 +923,7 @@ function renderHiveSwitcher() {
       saveUiState();
       renderHiveSwitcher();
       renderHiveView();
+      updateHash(false);
     });
   });
 }
@@ -1003,6 +1240,7 @@ function renderHiveView() {
         uiState.progSubTab = btn.dataset.progSub;
         saveUiState();
         renderHiveView();
+        updateHash(false);
       });
     });
 
@@ -1021,6 +1259,7 @@ function renderHiveView() {
         saveUiState();
         renderHiveSwitcher();
         renderHiveView();
+        updateHash(false);
         window.scrollTo({ top: 0, behavior: "smooth" });
       });
     }
@@ -1031,6 +1270,7 @@ function renderHiveView() {
         uiState.progSubTab = "switching";
         saveUiState();
         renderHiveView();
+        updateHash(false);
         window.scrollTo({ top: 0, behavior: "smooth" });
       });
     }
@@ -1040,6 +1280,7 @@ function renderHiveView() {
         uiState.switchRouteId = btn.dataset.switchRoute;
         saveUiState();
         renderHiveView();
+        updateHash(false);
       });
     });
 
@@ -1053,6 +1294,7 @@ function renderHiveView() {
           saveUiState();
           renderHiveSwitcher();
           renderHiveView();
+          updateHash(false);
         } else if (type === "helper") {
           activeHiveId = "helpers";
           uiState.hiveId = "helpers";
@@ -1060,6 +1302,7 @@ function renderHiveView() {
           saveUiState();
           renderHiveSwitcher();
           renderHiveView();
+          updateHash(false);
         } else if (type === "challenge") {
           activeChallengeId = target;
           uiState.challengeId = target;
@@ -1082,6 +1325,7 @@ function renderHiveView() {
         window.scrollTo({ top: 0, behavior: "smooth" });
       });
     });
+    initCollapsibleBlocks(hiveViewEl, ".hive-section");
     observeReveal(hiveViewEl, `hive:progression:${uiState.progSubTab}`);
     return;
   }
@@ -1167,6 +1411,7 @@ function renderHiveView() {
         uiState.helperHiveId = btn.dataset.helperId;
         saveUiState();
         renderHiveView();
+        updateHash(false);
       });
     });
 
@@ -1181,17 +1426,24 @@ function renderHiveView() {
   }
 
   if (activeHiveId === "combos") {
-    const combosCards = HIVE_COMBOS.savedCombos
-      .map(
-        (c) => `
-        <div class="combo-card">
-          <h4>${c.name}</h4>
-          <p><strong>Улей:</strong> ${c.hive} • <strong>Фигура:</strong> ${c.pattern}</p>
-          <p>${c.effect}</p>
-        </div>
-      `
-      )
-      .join("");
+    const savedList = Array.isArray(HIVE_COMBOS.savedCombos) ? HIVE_COMBOS.savedCombos : [];
+    const combosContentHtml = savedList.length
+      ? `
+          <div class="combo-grid">
+            ${savedList
+              .map(
+                (c) => `
+              <div class="combo-card">
+                <h4>${c.name}</h4>
+                <p><strong>Улей:</strong> ${c.hive} • <strong>Фигура:</strong> ${c.pattern}</p>
+                <p>${c.effect}</p>
+              </div>
+            `
+              )
+              .join("")}
+          </div>
+        `
+      : `<div class="hive-note" style="margin-top:0;">🧩 Связки для синего, красного и белого ульев появятся после релиза</div>`;
 
     hiveViewEl.innerHTML = `
       <div class="hive-details theme-combos">
@@ -1219,8 +1471,7 @@ function renderHiveView() {
 
         <section class="hive-section">
           <h3>📌 Проверенные комбо (после релиза)</h3>
-          <p class="card-desc" style="margin-bottom:12px;">После выхода обновления и финального ребаланса здесь появятся проверенные связки для синего, красного и белого ульев.</p>
-          <div class="combo-grid">${combosCards}</div>
+          ${combosContentHtml}
         </section>
       </div>
     `;
@@ -1324,6 +1575,7 @@ function renderBoostSwitcher() {
       saveUiState();
       renderBoostSwitcher();
       renderBoostView();
+      updateHash(false);
     });
   });
 }
@@ -1460,6 +1712,7 @@ function renderChallengeSwitcher() {
       saveUiState();
       renderChallengeSwitcher();
       renderChallengeView();
+      updateHash(false);
     });
   });
 }
@@ -1527,6 +1780,7 @@ function renderFarmSwitcher() {
       uiState.farmSubTab = btn.dataset.id;
       saveUiState();
       renderFarmSwitcher();
+      updateHash(false);
     });
   });
 }
@@ -1610,6 +1864,8 @@ function renderWaxPuffGuide() {
       openLightbox(btn.dataset.guideImg, btn.dataset.guideTitle);
     });
   });
+
+  initCollapsibleBlocks(farmGuideViewEl, ".hive-section");
 }
 
 
@@ -1713,6 +1969,7 @@ function renderFarmGrid(highlightId = null) {
     });
   });
 
+  initCollapsibleBlocks(farmGridEl, ".farm-card");
   observeReveal(farmGridEl, "farm");
 }
 
@@ -2163,9 +2420,13 @@ try {
         cleanInv[k] = k === "honey" ? sanitizeHoney(v) : sanitizeInt(v);
       }
     }
+    const validMilestoneKeys = new Set(
+      CRAFT_GOALS.filter((g) => g && g.milestone && g.milestone.key).map((g) => g.milestone.key)
+    );
     const cleanMs = {};
     if (isPlainObject(saved.milestones)) {
       for (const [k, v] of Object.entries(saved.milestones)) {
+        if (!validMilestoneKeys.has(k)) continue;
         cleanMs[k] = sanitizeInt(v, 100000);
       }
     }
@@ -2183,6 +2444,7 @@ try {
 } catch (_) {}
 
 function saveCraftState() {
+  if (isProgressReloading) return;
   try {
     localStorage.setItem(CRAFT_STATE_KEY, JSON.stringify(craftState));
   } catch (_) {}
@@ -2268,6 +2530,7 @@ function renderCalcSwitcher() {
       craftState.subTab = btn.dataset.id;
       saveCraftState();
       renderCalcSwitcher();
+      updateHash(false);
     });
   });
 }
@@ -3069,6 +3332,7 @@ function renderCraftTrackerUI() {
       craftState.goalId = btn.dataset.goalId;
       saveCraftState();
       renderCraftTrackerUI();
+      updateHash(false);
     });
   });
 
@@ -3178,7 +3442,7 @@ function renderCraftTrackerUI() {
     });
   });
 
-  // Полный склад (все 28 ресурсов)
+  // Полный склад ресурсов
   craftViewEl.querySelectorAll("input[data-full-inv]").forEach((inp) => {
     inp.addEventListener("input", () => {
       const id = inp.dataset.fullInv;
@@ -3246,18 +3510,396 @@ function renderMemos(highlightIdx = null) {
   `
   ).join("");
 
+  initCollapsibleBlocks(memosEl, ".memo-card");
+  const memosTabEl = document.getElementById("tab-memos");
+  if (memosTabEl) {
+    initCollapsibleBlocks(memosTabEl, "#progressTransferBox");
+  }
   observeReveal(memosEl, "memos");
 }
 
 
+// 9.1. Вкладка «Таймеры пасеки»
+const TIMERS_STORAGE_KEY = "bss_hub_timers_v1";
+const VALID_COOLDOWN_TIMER_IDS = new Set(
+  typeof TIMERS !== "undefined" && Array.isArray(TIMERS)
+    ? TIMERS.filter((t) => t && t.type === "cooldown").map((t) => t.id)
+    : []
+);
+
+let timersState = {
+  giftedVicious: false,
+  marks: {}
+};
+
+try {
+  const savedTimers = JSON.parse(localStorage.getItem(TIMERS_STORAGE_KEY) || "null");
+  if (isPlainObject(savedTimers)) {
+    if (typeof savedTimers.giftedVicious === "boolean") {
+      timersState.giftedVicious = savedTimers.giftedVicious;
+    }
+    if (isPlainObject(savedTimers.marks)) {
+      const cleanMarks = {};
+      for (const [id, ts] of Object.entries(savedTimers.marks)) {
+        if (!VALID_COOLDOWN_TIMER_IDS.has(id)) continue;
+        if (typeof ts === "number" && Number.isFinite(ts) && ts > 0) {
+          cleanMarks[id] = Math.floor(ts);
+        }
+      }
+      timersState.marks = cleanMarks;
+    }
+  }
+} catch (_) {}
+
+function saveTimersState() {
+  if (isProgressReloading) return;
+  try {
+    localStorage.setItem(TIMERS_STORAGE_KEY, JSON.stringify(timersState));
+  } catch (_) {}
+}
+
+let timersIntervalId = null;
+
+function formatTimerDuration(ms) {
+  const totalSec = Math.max(0, Math.ceil(ms / 1000));
+  const pad2 = (n) => String(n).padStart(2, "0");
+  if (totalSec < 3600) {
+    const mins = Math.floor(totalSec / 60);
+    const secs = totalSec % 60;
+    return `${pad2(mins)}:${pad2(secs)}`;
+  }
+  if (totalSec < 86400) {
+    const hours = Math.floor(totalSec / 3600);
+    const mins = Math.floor((totalSec % 3600) / 60);
+    const secs = totalSec % 60;
+    return `${pad2(hours)}:${pad2(mins)}:${pad2(secs)}`;
+  }
+  const days = Math.floor(totalSec / 86400);
+  const hours = Math.floor((totalSec % 86400) / 3600);
+  const mins = Math.floor((totalSec % 3600) / 60);
+  return `${days}д ${pad2(hours)}:${pad2(mins)}`;
+}
+
+function getEffectiveCooldownMs(timer) {
+  const baseMs = Math.max(0, Number(timer.durationMin) || 0) * 60000;
+  if (timer.viciousBonus && timersState.giftedVicious) {
+    return Math.round(baseMs * 0.85);
+  }
+  return baseMs;
+}
+
+function formatCooldownLengthLabel(ms) {
+  const totalMin = Math.round(ms / 60000);
+  if (totalMin < 60) return `${totalMin} мин`;
+  const days = Math.floor(totalMin / 1440);
+  const remMin = totalMin % 1440;
+  const hours = Math.floor(remMin / 60);
+  const mins = remMin % 60;
+  if (days > 0) {
+    if (hours === 0 && mins === 0) return `${days}д`;
+    if (mins === 0) return `${days}д ${hours}ч`;
+    return `${days}д ${hours}ч ${mins}м`;
+  }
+  return mins === 0 ? `${hours}ч` : `${hours}ч ${mins}м`;
+}
+
+function getClockTimerState(timer, nowMs) {
+  const d = new Date(nowMs);
+  const msInHour =
+    (d.getMinutes() * 60 + d.getSeconds()) * 1000 + d.getMilliseconds();
+  const minsList = Array.isArray(timer.minutes) ? timer.minutes : [];
+  const activeMs =
+    typeof timer.activeMin === "number" && timer.activeMin > 0
+      ? timer.activeMin * 60000
+      : 0;
+
+  if (activeMs > 0) {
+    for (const m of minsList) {
+      const elapsed = (msInHour - m * 60000 + 3600000) % 3600000;
+      if (elapsed < activeMs) {
+        const left = activeMs - elapsed;
+        return {
+          state: "active",
+          badge: "Сейчас",
+          value: formatTimerDuration(left),
+          sub: "Активен — осталось до исчезновения",
+          urgency: 0,
+          sortMs: 0
+        };
+      }
+    }
+  }
+
+  let minDelta = Infinity;
+  let nextMin = 0;
+  for (const m of minsList) {
+    const delta = (m * 60000 - msInHour + 3600000) % 3600000;
+    if (delta < minDelta) {
+      minDelta = delta;
+      nextMin = m;
+    }
+  }
+
+  if (!Number.isFinite(minDelta)) {
+    return { state: "idle", badge: "—", value: "—", sub: "", urgency: 2, sortMs: Infinity };
+  }
+
+  const nextMinStr = String(nextMin).padStart(2, "0");
+  if (minDelta < 5 * 60000) {
+    return {
+      state: "soon",
+      badge: "Скоро",
+      value: formatTimerDuration(minDelta),
+      sub: `Спавн в xx:${nextMinStr}`,
+      urgency: 1,
+      sortMs: minDelta
+    };
+  }
+
+  return {
+    state: "waiting",
+    badge: `в xx:${nextMinStr}`,
+    value: formatTimerDuration(minDelta),
+    sub: "До следующего спавна",
+    urgency: 1,
+    sortMs: minDelta
+  };
+}
+
+function getCooldownTimerState(timer, nowMs) {
+  const effectiveMs = getEffectiveCooldownMs(timer);
+  const cdText = formatCooldownLengthLabel(effectiveMs);
+  const markTs = timersState.marks[timer.id];
+
+  if (!markTs) {
+    return {
+      state: "idle",
+      badge: "Не отмечено",
+      value: "Не отмечено",
+      sub:
+        timer.viciousBonus && timersState.giftedVicious
+          ? `КД: ${cdText} (-15% от Vicious)`
+          : `КД: ${cdText}`,
+      hasMark: false,
+      urgency: 2,
+      sortMs: Infinity
+    };
+  }
+
+  const remainMs = markTs + effectiveMs - nowMs;
+  if (remainMs <= 0) {
+    return {
+      state: "ready",
+      badge: "Готово",
+      value: "Готово",
+      sub: `Откат ${cdText} завершён`,
+      hasMark: true,
+      urgency: 0,
+      sortMs: 0
+    };
+  }
+
+  return {
+    state: "counting",
+    badge: "Откат",
+    value: formatTimerDuration(remainMs),
+    sub:
+      timer.viciousBonus && timersState.giftedVicious
+        ? `КД: ${cdText} (-15% от Vicious)`
+        : `КД: ${cdText}`,
+    hasMark: true,
+    urgency: 1,
+    sortMs: remainMs
+  };
+}
+
+function updateTimersDisplay() {
+  if (!timersViewEl || typeof TIMERS === "undefined") return;
+  const nowMs = Date.now();
+
+  for (const timer of TIMERS) {
+    const card = timersViewEl.querySelector(`.timer-card[data-timer-id="${timer.id}"]`);
+    if (!card) continue;
+
+    const info =
+      timer.type === "clock"
+        ? getClockTimerState(timer, nowMs)
+        : getCooldownTimerState(timer, nowMs);
+
+    card.dataset.state = info.state;
+
+    const badgeEl = card.querySelector("[data-timer-badge]");
+    if (badgeEl) badgeEl.textContent = info.badge;
+
+    const valEl = card.querySelector("[data-timer-value]");
+    if (valEl) valEl.textContent = info.value;
+
+    const subEl = card.querySelector("[data-timer-sub]");
+    if (subEl) subEl.textContent = info.sub;
+
+    if (timer.type === "cooldown") {
+      const resetBtn = card.querySelector("[data-timer-reset]");
+      if (resetBtn) resetBtn.disabled = !info.hasMark;
+    }
+  }
+}
+
+function isTimersTabActive() {
+  const sec = document.getElementById("tab-timers");
+  return Boolean(sec && sec.classList.contains("active"));
+}
+
+function tickActiveTimers() {
+  if (isTimersTabActive() && renderedTabs.has("timers")) {
+    updateTimersDisplay();
+  }
+  if (typeof isTodayBoxTimersVisible === "function" && isTodayBoxTimersVisible()) {
+    updateTodayTimersDisplay();
+  }
+}
+
+function syncTimersLoop() {
+  const needTimersTab = isTimersTabActive() && renderedTabs.has("timers");
+  const needTodayBox =
+    typeof isTodayBoxTimersVisible === "function" && isTodayBoxTimersVisible();
+  const shouldRun =
+    document.visibilityState === "visible" &&
+    (needTimersTab || needTodayBox);
+
+  if (shouldRun) {
+    tickActiveTimers();
+    if (timersIntervalId === null) {
+      timersIntervalId = setInterval(tickActiveTimers, 1000);
+    }
+  } else if (timersIntervalId !== null) {
+    clearInterval(timersIntervalId);
+    timersIntervalId = null;
+  }
+}
+
+function buildTimerCardHtml(timer) {
+  const isCooldown = timer.type === "cooldown";
+  const viciousTag =
+    isCooldown && timer.viciousBonus
+      ? `<span class="timer-vicious-tag" title="Сокращается на 15% с Gifted Vicious Bee">🗡️ -15%</span>`
+      : "";
+
+  return `
+    <article class="timer-card" data-timer-id="${escapeAttr(timer.id)}" data-state="idle">
+      <div class="timer-card-head">
+        <div class="timer-card-title">
+          <span aria-hidden="true">${escapeAttr(timer.icon)}</span>
+          <span>${escapeAttr(timer.label)}</span>
+          ${viciousTag}
+        </div>
+        <span class="timer-status-badge" data-timer-badge>—</span>
+      </div>
+      <div class="timer-value" data-timer-value>—</div>
+      <div class="timer-sub" data-timer-sub></div>
+      ${timer.note ? `<p class="timer-note">${escapeAttr(timer.note)}</p>` : ""}
+      ${
+        isCooldown
+          ? `
+        <div class="timer-actions">
+          <button type="button" class="small-btn timer-btn timer-btn-mark" data-timer-mark="${escapeAttr(timer.id)}">✓ Отметить</button>
+          <button type="button" class="small-btn timer-btn timer-btn-reset" data-timer-reset="${escapeAttr(timer.id)}">Сбросить</button>
+        </div>
+      `
+          : ""
+      }
+    </article>
+  `;
+}
+
+function renderTimersView() {
+  if (!timersViewEl || typeof TIMERS === "undefined") return;
+
+  const clockTimers = TIMERS.filter((t) => t.type === "clock");
+  const bossTimers = TIMERS.filter((t) => t.type === "cooldown" && t.viciousBonus);
+  const otherTimers = TIMERS.filter((t) => t.type === "cooldown" && !t.viciousBonus);
+
+  timersViewEl.innerHTML = `
+    <div class="hive-details">
+      <section class="hive-section">
+        <div class="timers-toolbar">
+          <label class="timers-vicious-toggle">
+            <input type="checkbox" id="timersGiftedVicious" ${timersState.giftedVicious ? "checked" : ""}>
+            <span>🗡️ У меня Gifted Vicious Bee <strong>(-15% к респавну мобов и боссов)</strong></span>
+          </label>
+        </div>
+      </section>
+
+      <section class="hive-section">
+        <h3>🕒 По часам (серверные спавны)</h3>
+        <div class="timers-grid">
+          ${clockTimers.map(buildTimerCardHtml).join("")}
+        </div>
+      </section>
+
+      <section class="hive-section">
+        <h3>👾 Боссы и мобы (от отметки)</h3>
+        <div class="timers-grid">
+          ${bossTimers.map(buildTimerCardHtml).join("")}
+        </div>
+      </section>
+
+      <section class="hive-section">
+        <h3>🪴 Активности, диспенсеры и плантаторы</h3>
+        <div class="timers-grid">
+          ${otherTimers.map(buildTimerCardHtml).join("")}
+        </div>
+      </section>
+    </div>
+  `;
+
+  const viciousCb = document.getElementById("timersGiftedVicious");
+  if (viciousCb) {
+    viciousCb.addEventListener("change", () => {
+      timersState.giftedVicious = viciousCb.checked;
+      saveTimersState();
+      updateTimersDisplay();
+    });
+  }
+
+  timersViewEl.querySelectorAll("button[data-timer-mark]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const id = btn.dataset.timerMark;
+      if (!VALID_COOLDOWN_TIMER_IDS.has(id)) return;
+      timersState.marks[id] = Date.now();
+      saveTimersState();
+      updateTimersDisplay();
+    });
+  });
+
+  timersViewEl.querySelectorAll("button[data-timer-reset]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const id = btn.dataset.timerReset;
+      if (!Object.prototype.hasOwnProperty.call(timersState.marks, id)) return;
+      delete timersState.marks[id];
+      saveTimersState();
+      updateTimersDisplay();
+    });
+  });
+
+  updateTimersDisplay();
+  observeReveal(timersViewEl, "timers");
+}
+
 // 9.2. Вкладка «Бисмас» (подготовка, очерёдность подарков по пыльце и цветочки)
 const BEESMAS_CHECK_KEY = "bss_hub_beesmas_checks_v1";
 let beesmasChecks = {};
+const VALID_BEESMAS_CHECK_IDS = new Set(
+  typeof BEESMAS_GUIDE !== "undefined" && BEESMAS_GUIDE && BEESMAS_GUIDE.prep && Array.isArray(BEESMAS_GUIDE.prep.checklist)
+    ? BEESMAS_GUIDE.prep.checklist.map((item) => item.id)
+    : []
+);
 try {
   const parsedBeesmasChecks = JSON.parse(localStorage.getItem(BEESMAS_CHECK_KEY) || "{}");
   if (isPlainObject(parsedBeesmasChecks)) {
     for (const [k, v] of Object.entries(parsedBeesmasChecks)) {
-      if (typeof v === "boolean") beesmasChecks[k] = v;
+      if (VALID_BEESMAS_CHECK_IDS.has(k) && typeof v === "boolean") {
+        beesmasChecks[k] = v;
+      }
     }
   }
 } catch (_) {
@@ -3265,12 +3907,161 @@ try {
 }
 
 function saveBeesmasChecks() {
+  if (isProgressReloading) return;
   try {
     localStorage.setItem(BEESMAS_CHECK_KEY, JSON.stringify(beesmasChecks));
   } catch (_) {}
 }
 
+function getBeesmasSeasonKey() {
+  const ev = typeof BEESMAS_GUIDE !== "undefined" && BEESMAS_GUIDE && BEESMAS_GUIDE.event;
+  if (!ev || !ev.from || !ev.to) return "";
+  return `${String(ev.from).trim()}..${String(ev.to).trim()}`;
+}
+
+function formatIsoRuShort(iso) {
+  const m = String(iso || "").trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  return m ? `${m[3]}.${m[2]}.${m[1]}` : String(iso || "");
+}
+
+function isBeesmasActive(date) {
+  const mode = ["auto", "on", "off"].includes(uiState.beesmasMode) ? uiState.beesmasMode : "auto";
+  if (mode === "on") return true;
+  if (mode === "off") return false;
+  const ev = typeof BEESMAS_GUIDE !== "undefined" && BEESMAS_GUIDE && BEESMAS_GUIDE.event;
+  if (!ev || !ev.from || !ev.to) return false;
+  const d = date instanceof Date ? date : new Date();
+  const yyyy = String(d.getFullYear());
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const dd = String(d.getDate()).padStart(2, "0");
+  const iso = `${yyyy}-${mm}-${dd}`;
+  return iso >= String(ev.from).trim() && iso <= String(ev.to).trim();
+}
+
+function renderBeesmasModeBar(date) {
+  if (!beesmasModeBarEl) return;
+  const mode = ["auto", "on", "off"].includes(uiState.beesmasMode) ? uiState.beesmasMode : "auto";
+  const active = isBeesmasActive(date);
+  const ev = typeof BEESMAS_GUIDE !== "undefined" && BEESMAS_GUIDE && BEESMAS_GUIDE.event;
+  const rangeText =
+    ev && ev.from && ev.to
+      ? `${formatIsoRuShort(ev.from)} – ${formatIsoRuShort(ev.to)}`
+      : "";
+
+  beesmasModeBarEl.innerHTML = `
+    <div class="beesmas-mode-info">
+      <span class="beesmas-mode-title">Режим «Бисмас идёт»</span>
+      <span class="beesmas-mode-status ${active ? "is-on" : ""}">${active ? "🎄 Активен" : "⏸️ Не активен"}</span>
+      ${mode === "auto" && rangeText ? `<span class="beesmas-mode-dates">Авто: ${escapeAttr(rangeText)}</span>` : ""}
+    </div>
+    <div class="news-lang-group" role="group" aria-label="Режим Бисмас идёт">
+      <button type="button" class="news-lang-btn ${mode === "auto" ? "active" : ""}" data-beesmas-mode="auto">Авто</button>
+      <button type="button" class="news-lang-btn ${mode === "on" ? "active" : ""}" data-beesmas-mode="on">Вкл</button>
+      <button type="button" class="news-lang-btn ${mode === "off" ? "active" : ""}" data-beesmas-mode="off">Выкл</button>
+    </div>
+  `;
+
+  beesmasModeBarEl.querySelectorAll("button[data-beesmas-mode]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const next = btn.dataset.beesmasMode;
+      if (!["auto", "on", "off"].includes(next)) return;
+      uiState.beesmasMode = next;
+      saveUiState();
+      applyBeesmasMode();
+    });
+  });
+}
+
+function applyBeesmasMode(date) {
+  const active = isBeesmasActive(date);
+  const seasonKey = getBeesmasSeasonKey();
+  const isDismissed = Boolean(seasonKey && uiState.beesmasBannerDismissed === seasonKey);
+
+  if (beesmasBannerEl) {
+    beesmasBannerEl.hidden = !active || isDismissed;
+  }
+
+  if (mobileBottomNavEl && mobileMoreGridEl && mobileCalcNavBtn && mobileBeesmasSheetBtn) {
+    const calcLabel = mobileCalcNavBtn.querySelector(".nav-label");
+    const beesmasLabel = mobileBeesmasSheetBtn.querySelector(".nav-label");
+    const progressTarget = mobileProgressGroupEl || mobileMoreGridEl;
+    const nowTarget = mobileNowGroupEl || mobileMoreGridEl;
+
+    if (active) {
+      if (mobileBeesmasSheetBtn.parentElement !== mobileBottomNavEl) {
+        mobileBeesmasSheetBtn.classList.remove("mobile-sheet-btn");
+        mobileBeesmasSheetBtn.classList.add("mobile-nav-btn");
+        if (beesmasLabel) beesmasLabel.textContent = "Бисмас";
+        mobileBottomNavEl.insertBefore(mobileBeesmasSheetBtn, mobileMoreBtn || null);
+      }
+      if (mobileCalcNavBtn.parentElement !== progressTarget) {
+        mobileCalcNavBtn.classList.remove("mobile-nav-btn");
+        mobileCalcNavBtn.classList.add("mobile-sheet-btn");
+        if (calcLabel) calcLabel.textContent = "Калькулятор";
+        const refBeforeCalc =
+          mobileNpcsSheetBtn && mobileNpcsSheetBtn.parentElement === progressTarget
+            ? mobileNpcsSheetBtn
+            : null;
+        progressTarget.insertBefore(mobileCalcNavBtn, refBeforeCalc);
+      }
+      MOBILE_MORE_TABS.delete("beesmas");
+      MOBILE_MORE_TABS.add("calc");
+    } else {
+      if (mobileCalcNavBtn.parentElement !== mobileBottomNavEl) {
+        mobileCalcNavBtn.classList.remove("mobile-sheet-btn");
+        mobileCalcNavBtn.classList.add("mobile-nav-btn");
+        if (calcLabel) calcLabel.textContent = "Кальк.";
+        mobileBottomNavEl.insertBefore(mobileCalcNavBtn, mobileMoreBtn || null);
+      }
+      if (mobileBeesmasSheetBtn.parentElement !== nowTarget) {
+        mobileBeesmasSheetBtn.classList.remove("mobile-nav-btn");
+        mobileBeesmasSheetBtn.classList.add("mobile-sheet-btn");
+        if (beesmasLabel) beesmasLabel.textContent = "Бисмас";
+        const refBeforeBeesmas =
+          mobileNewsSheetBtn && mobileNewsSheetBtn.parentElement === nowTarget
+            ? mobileNewsSheetBtn
+            : null;
+        nowTarget.insertBefore(mobileBeesmasSheetBtn, refBeforeBeesmas);
+      }
+      MOBILE_MORE_TABS.delete("calc");
+      MOBILE_MORE_TABS.add("beesmas");
+    }
+
+    mobileMoreGridEl.querySelectorAll(".mobile-more-group").forEach((group) => {
+      group.hidden = !group.querySelector(".tab-btn");
+    });
+  }
+
+  const currentTab = VALID_TABS.has(uiState.tab) ? uiState.tab : "gallery";
+  document.querySelectorAll(".tab-btn").forEach((b) => {
+    b.classList.toggle("active", b.dataset.tab === currentTab);
+  });
+  if (mobileMoreBtn) {
+    mobileMoreBtn.classList.toggle("active", MOBILE_MORE_TABS.has(currentTab));
+  }
+
+  renderBeesmasModeBar(date);
+  return active;
+}
+
+if (beesmasBannerOpenBtn) {
+  beesmasBannerOpenBtn.addEventListener("click", () => {
+    switchMainTab("beesmas");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+}
+
+if (beesmasBannerCloseBtn) {
+  beesmasBannerCloseBtn.addEventListener("click", () => {
+    const seasonKey = getBeesmasSeasonKey();
+    uiState.beesmasBannerDismissed = seasonKey || "dismissed";
+    saveUiState();
+    applyBeesmasMode();
+  });
+}
+
 function renderBeesmasSwitcher() {
+  renderBeesmasModeBar();
   if (!beesmasSwitcherEl) return;
   const pills = [
     { id: "prep", label: "🎒 Как подготовиться" },
@@ -3294,6 +4085,7 @@ function renderBeesmasSwitcher() {
       saveUiState();
       renderBeesmasSwitcher();
       renderBeesmasView();
+      updateHash(false);
     });
   });
 }
@@ -3490,11 +4282,20 @@ function renderBeesmasView() {
 // 9.3. Вкладка «NPC и квесты» (вехи наград, трекер прогресса и синхронизация с трекером крафта)
 const NPC_QUEST_KEY = "bss_hub_npc_quests_v1";
 let npcQuestCounts = {};
+const VALID_NPC_MAX_MAP = new Map(
+  typeof NPC_QUESTS !== "undefined" && Array.isArray(NPC_QUESTS)
+    ? NPC_QUESTS.filter((n) => n && n.id && !n.craftMilestoneKey && (n.totalQuests || n.targetTrack)).map((n) => [
+        n.id,
+        n.maxTrack || 100000
+      ])
+    : []
+);
 try {
   const savedNpc = JSON.parse(localStorage.getItem(NPC_QUEST_KEY) || "{}");
   if (isPlainObject(savedNpc)) {
     for (const [k, v] of Object.entries(savedNpc)) {
-      npcQuestCounts[k] = sanitizeInt(v, 100000);
+      if (!VALID_NPC_MAX_MAP.has(k)) continue;
+      npcQuestCounts[k] = sanitizeInt(v, VALID_NPC_MAX_MAP.get(k));
     }
   }
 } catch (_) {
@@ -3502,6 +4303,7 @@ try {
 }
 
 function saveNpcQuestCounts() {
+  if (isProgressReloading) return;
   try {
     localStorage.setItem(NPC_QUEST_KEY, JSON.stringify(npcQuestCounts));
   } catch (_) {}
@@ -3617,6 +4419,13 @@ function openNpcInternalLink(link) {
     saveUiState();
     switchMainTab("farm");
     renderFarmSwitcher();
+    if (link.section && farmGuideViewEl) {
+      const sec = farmGuideViewEl.querySelector(`[data-guide-section="${link.section}"]`);
+      if (sec) {
+        scrollAndHighlightEl(sec);
+        return;
+      }
+    }
   } else if (link.type === "beesmas") {
     uiState.beesmasSubTab = link.subTab || "prep";
     saveUiState();
@@ -3855,6 +4664,115 @@ let newsLoading = false;
 let newsError = null;
 let newsDescExpanded = false;
 
+const CODES_STORAGE_KEY = "bss_hub_codes_v1";
+const CODE_NEW_TTL_MS = 3 * 24 * 60 * 60 * 1000; // 3 дня
+let codesState = {};
+
+try {
+  const savedCodes = JSON.parse(localStorage.getItem(CODES_STORAGE_KEY) || "null");
+  if (isPlainObject(savedCodes)) {
+    for (const [k, v] of Object.entries(savedCodes)) {
+      const key = String(k || "").trim();
+      if (!key || !isPlainObject(v)) continue;
+      const used = Boolean(v.used);
+      const firstSeen =
+        typeof v.firstSeen === "number" && Number.isFinite(v.firstSeen) && v.firstSeen > 0
+          ? Math.floor(v.firstSeen)
+          : null;
+      codesState[key] = { used, firstSeen };
+    }
+  }
+} catch (_) {
+  codesState = {};
+}
+
+function saveCodesState() {
+  if (isProgressReloading) return;
+  try {
+    localStorage.setItem(CODES_STORAGE_KEY, JSON.stringify(codesState));
+  } catch (_) {}
+}
+
+function findCodesStateKey(cleanCode) {
+  if (!cleanCode) return null;
+  if (Object.prototype.hasOwnProperty.call(codesState, cleanCode)) return cleanCode;
+  const lower = cleanCode.toLowerCase();
+  for (const k of Object.keys(codesState)) {
+    if (k.toLowerCase() === lower) return k;
+  }
+  return null;
+}
+
+function isPromoCodeUsed(cleanCode) {
+  const k = findCodesStateKey(cleanCode);
+  return Boolean(k && codesState[k] && codesState[k].used);
+}
+
+function isPromoCodeNew(cleanCode, nowMs = Date.now()) {
+  const k = findCodesStateKey(cleanCode);
+  if (!k) return false;
+  const entry = codesState[k];
+  if (!entry || entry.used) return false;
+  return (
+    typeof entry.firstSeen === "number" &&
+    entry.firstSeen > 0 &&
+    nowMs - entry.firstSeen < CODE_NEW_TTL_MS
+  );
+}
+
+function syncPromoCodesState(rawCodesList) {
+  if (!Array.isArray(rawCodesList) || !rawCodesList.length) return;
+  const cleanedCodes = [];
+  const seen = new Set();
+  for (const item of rawCodesList) {
+    if (!item || typeof item.code !== "string") continue;
+    const { code: cleanCode } = sanitizePromoCodeClient(item.code);
+    if (!cleanCode) continue;
+    const lower = cleanCode.toLowerCase();
+    if (seen.has(lower)) continue;
+    seen.add(lower);
+    cleanedCodes.push(cleanCode);
+  }
+  // Пустой список после очистки не стирает записи и не считается первым запуском
+  if (!cleanedCodes.length) return;
+
+  const isFirstRun = Object.keys(codesState).length === 0;
+  const nowMs = Date.now();
+  let changed = false;
+
+  for (const cleanCode of cleanedCodes) {
+    const existingKey = findCodesStateKey(cleanCode);
+    if (!existingKey) {
+      codesState[cleanCode] = {
+        used: false,
+        firstSeen: isFirstRun ? null : nowMs
+      };
+      changed = true;
+    }
+  }
+
+  if (changed) {
+    saveCodesState();
+  }
+}
+
+function togglePromoCodeUsed(cleanCode) {
+  if (!cleanCode) return;
+  const key = findCodesStateKey(cleanCode) || cleanCode;
+  const prev = codesState[key] || { used: false, firstSeen: null };
+  const nextUsed = !prev.used;
+  codesState[key] = {
+    used: nextUsed,
+    // Метка «новый» пропадает после «Уже ввёл»
+    firstSeen: nextUsed ? null : prev.firstSeen
+  };
+  saveCodesState();
+  renderNewsView();
+  if (typeof renderTodayBox === "function") {
+    renderTodayBox();
+  }
+}
+
 try {
   const cachedNews = JSON.parse(localStorage.getItem(NEWS_CACHE_KEY) || "null");
   if (isPlainObject(cachedNews) && cachedNews.fetchedAt) {
@@ -3996,6 +4914,9 @@ async function fetchLiveNews(force = false) {
       throw new Error("Получен некорректный ответ от функции новостей.");
     }
     newsData = payload;
+    if (Array.isArray(payload.codes) && payload.codes.length > 0) {
+      syncPromoCodesState(payload.codes);
+    }
     try {
       localStorage.setItem(NEWS_CACHE_KEY, JSON.stringify(payload));
     } catch (storageErr) {
@@ -4011,6 +4932,9 @@ async function fetchLiveNews(force = false) {
   } finally {
     newsLoading = false;
     renderNewsView();
+    if (typeof renderTodayBox === "function") {
+      renderTodayBox();
+    }
   }
 }
 
@@ -4120,6 +5044,7 @@ function renderNewsView() {
 
   let codesHtml = "";
   if (allCodes.length && (uiState.newsSource === "all" || uiState.newsSource === "wiki")) {
+    const nowForCodes = Date.now();
     const codeCards = allCodes
       .map((c) => {
         const { code: cleanCode, note: codeNote } = sanitizePromoCodeClient(c.code);
@@ -4128,11 +5053,19 @@ function renderNewsView() {
         if (codeNote && !reward.toLowerCase().includes(codeNote.toLowerCase())) {
           reward = reward ? `${reward} (${codeNote})` : codeNote;
         }
+        const used = isPromoCodeUsed(displayCode);
+        const isNew = isPromoCodeNew(displayCode, nowForCodes);
         return `
-          <div class="news-code-card">
+          <div class="news-code-card ${used ? "is-used" : ""}">
             <div class="news-code-top">
-              <span class="news-code-val">${escapeAttr(displayCode)}</span>
-              <button type="button" class="small-btn" data-copy-code="${escapeAttr(displayCode)}">📋 Копировать</button>
+              <div class="news-code-head">
+                <span class="news-code-val">${escapeAttr(displayCode)}</span>
+                ${isNew ? `<span class="news-code-new-badge">Новый</span>` : ""}
+              </div>
+              <div class="news-code-actions">
+                <button type="button" class="small-btn" data-copy-code="${escapeAttr(displayCode)}">📋 Копировать</button>
+                <button type="button" class="small-btn news-code-used-btn ${used ? "active" : ""}" data-toggle-used-code="${escapeAttr(displayCode)}" aria-pressed="${used ? "true" : "false"}">${used ? "✓ Уже ввёл" : "Уже ввёл"}</button>
+              </div>
             </div>
             <div class="news-code-reward">${escapeAttr(reward)}</div>
           </div>
@@ -4271,6 +5204,12 @@ function renderNewsView() {
   newsViewEl.querySelectorAll("button[data-copy-code]").forEach((btn) => {
     btn.addEventListener("click", () => {
       copyTextToClipboard(btn.dataset.copyCode, btn);
+    });
+  });
+
+  newsViewEl.querySelectorAll("button[data-toggle-used-code]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      togglePromoCodeUsed(btn.dataset.toggleUsedCode);
     });
   });
 
@@ -4764,11 +5703,26 @@ function closeGlobalSearchDropdown() {
   globalSearchActiveIdx = -1;
 }
 
+function getPreferredScrollBehavior() {
+  try {
+    if (
+      window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      return "auto";
+    }
+  } catch (_) {}
+  return "smooth";
+}
+
 function scrollAndHighlightEl(el) {
   if (!el) return;
+  if (typeof expandCollapsibleFor === "function") {
+    expandCollapsibleFor(el);
+  }
   el.classList.add("highlight-card");
   requestAnimationFrame(() => {
-    el.scrollIntoView({ behavior: "smooth", block: "center" });
+    el.scrollIntoView({ behavior: getPreferredScrollBehavior(), block: "center" });
   });
   setTimeout(() => {
     el.classList.remove("highlight-card");
@@ -4830,7 +5784,10 @@ function openGlobalSearchResult(entry) {
     renderHiveView();
     const pills = hiveViewEl.querySelector(".switch-route-pills");
     if (pills) {
-      requestAnimationFrame(() => pills.scrollIntoView({ behavior: "smooth", block: "start" }));
+      if (typeof expandCollapsibleFor === "function") expandCollapsibleFor(pills);
+      requestAnimationFrame(() =>
+        pills.scrollIntoView({ behavior: getPreferredScrollBehavior(), block: "start" })
+      );
     } else {
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
@@ -5131,7 +6088,8 @@ function openLightbox(src, title) {
   if (closeBtn) closeBtn.focus();
 }
 
-function closeLightbox() {
+function closeLightbox(restoreFocus = true) {
+  if (!lightbox.classList.contains("open")) return;
   lightbox.classList.remove("open");
   lightbox.setAttribute("aria-hidden", "true");
   if (!farmModal.classList.contains("open")) {
@@ -5139,7 +6097,7 @@ function closeLightbox() {
   }
   isDragging = false;
   viewport.classList.remove("dragging");
-  if (lastLightboxFocus && typeof lastLightboxFocus.focus === "function") {
+  if (restoreFocus && lastLightboxFocus && typeof lastLightboxFocus.focus === "function") {
     try {
       lastLightboxFocus.focus();
     } catch (_) {}
@@ -5302,5 +6260,1253 @@ document.addEventListener("keydown", (e) => {
 
 searchInput.addEventListener("input", renderGallery);
 
-// Запуск (рендерим только активную вкладку, остальные — при первом открытии)
-switchMainTab(uiState.tab, false);
+// 11. Hash-роутинг (#раздел/подраздел, Назад/Вперёд, прямые ссылки)
+const VALID_PROG_SUBS = new Set(["roadmap", "early", "midlate", "switching"]);
+const VALID_SWITCH_ROUTES = new Set(HIVE_SWITCHING_GUIDE.routes.map((r) => r.id));
+const VALID_FARM_SUBS = new Set(["resources", "guide"]);
+const VALID_CALC_SUBS = new Set(["bond", "craft"]);
+const VALID_CRAFT_GOALS = new Set(CRAFT_GOALS.map((g) => g.id));
+const VALID_BEESMAS_SUBS = new Set(["prep", "gifts", "flowers"]);
+const DEFAULT_CRAFT_GOAL_ID = VALID_CRAFT_GOALS.has("tide_popper")
+  ? "tide_popper"
+  : CRAFT_GOALS[0].id;
+
+let isApplyingHash = false;
+let lastHandledHash = "";
+
+function decodeHashSegment(seg) {
+  try {
+    return decodeURIComponent(seg).trim();
+  } catch (_) {
+    return String(seg || "").trim();
+  }
+}
+
+function buildHashFromState() {
+  const tab = VALID_TABS.has(uiState.tab) ? uiState.tab : "gallery";
+
+  if (tab === "hives") {
+    const hiveId = VALID_HIVES.has(uiState.hiveId) ? uiState.hiveId : "blue";
+    if (hiveId === "progression") {
+      const progSub = VALID_PROG_SUBS.has(uiState.progSubTab) ? uiState.progSubTab : "roadmap";
+      if (progSub === "switching") {
+        const routeId = VALID_SWITCH_ROUTES.has(uiState.switchRouteId)
+          ? uiState.switchRouteId
+          : HIVE_SWITCHING_GUIDE.routes[0].id;
+        return `#hives/progression/switching/${routeId}`;
+      }
+      return `#hives/progression/${progSub}`;
+    }
+    if (hiveId === "helpers") {
+      const helperId = VALID_HELPER_HIVES.has(uiState.helperHiveId)
+        ? uiState.helperHiveId
+        : HELPER_HIVES[0].id;
+      return `#hives/helpers/${helperId}`;
+    }
+    return `#hives/${hiveId}`;
+  }
+
+  if (tab === "boost") {
+    const boostId = VALID_BOOSTS.has(uiState.boostId) ? uiState.boostId : BOOST_ROTATIONS[0].id;
+    return `#boost/${boostId}`;
+  }
+
+  if (tab === "challenges") {
+    const chId = VALID_CHALLENGES.has(uiState.challengeId) ? uiState.challengeId : CHALLENGES[0].id;
+    return `#challenges/${chId}`;
+  }
+
+  if (tab === "farm") {
+    const farmSub = VALID_FARM_SUBS.has(uiState.farmSubTab) ? uiState.farmSubTab : "resources";
+    return `#farm/${farmSub}`;
+  }
+
+  if (tab === "calc") {
+    const calcSub = VALID_CALC_SUBS.has(craftState.subTab) ? craftState.subTab : "bond";
+    if (calcSub === "craft") {
+      const goalId = VALID_CRAFT_GOALS.has(craftState.goalId)
+        ? craftState.goalId
+        : DEFAULT_CRAFT_GOAL_ID;
+      return `#calc/craft/${goalId}`;
+    }
+    return "#calc/bond";
+  }
+
+  if (tab === "beesmas") {
+    const bmSub = VALID_BEESMAS_SUBS.has(uiState.beesmasSubTab) ? uiState.beesmasSubTab : "prep";
+    return `#beesmas/${bmSub}`;
+  }
+
+  return `#${tab}`;
+}
+
+function updateHash(replace = false) {
+  if (isApplyingHash) return;
+  const nextHash = buildHashFromState();
+  const currentHash = window.location.hash || "";
+  if (nextHash === currentHash) {
+    lastHandledHash = currentHash;
+    return;
+  }
+  lastHandledHash = nextHash;
+  try {
+    if (replace) {
+      history.replaceState(null, "", nextHash);
+    } else {
+      history.pushState(null, "", nextHash);
+    }
+  } catch (_) {
+    try {
+      if (replace) {
+        window.location.replace(nextHash);
+      } else {
+        window.location.hash = nextHash;
+      }
+    } catch (__) {}
+  }
+  lastHandledHash = window.location.hash || nextHash;
+  if (typeof recordRecentHash === "function") {
+    recordRecentHash(lastHandledHash);
+  }
+}
+
+function closeOpenOverlays() {
+  if (lightbox && lightbox.classList.contains("open")) {
+    closeLightbox(false);
+  }
+  if (farmModal && farmModal.classList.contains("open")) {
+    closeFarmModal(false);
+  }
+  if (mobileMoreSheet && !mobileMoreSheet.hidden) {
+    closeMobileMore();
+  }
+  if (globalSearchResultsEl && !globalSearchResultsEl.hidden) {
+    closeGlobalSearchDropdown();
+  }
+}
+
+function applyHashToState(hash) {
+  isApplyingHash = true;
+  try {
+    const cleaned = String(hash || "").replace(/^#+/, "").replace(/^\/+|\/+$/g, "");
+    const parts = cleaned
+      ? cleaned.split("/").map(decodeHashSegment).filter(Boolean)
+      : [];
+
+    const rawTab = parts[0] || "";
+    const tab = VALID_TABS.has(rawTab) ? rawTab : "gallery";
+    uiState.tab = tab;
+
+    let craftChanged = false;
+
+    if (tab === "hives") {
+      const hiveSeg = parts[1] || "";
+      const hiveId = VALID_HIVES.has(hiveSeg) ? hiveSeg : "blue";
+      uiState.hiveId = hiveId;
+      activeHiveId = hiveId;
+
+      if (hiveId === "progression") {
+        const progSeg = parts[2] || "";
+        const progSub = VALID_PROG_SUBS.has(progSeg) ? progSeg : "roadmap";
+        uiState.progSubTab = progSub;
+        if (progSub === "switching") {
+          const routeSeg = parts[3] || "";
+          uiState.switchRouteId = VALID_SWITCH_ROUTES.has(routeSeg)
+            ? routeSeg
+            : HIVE_SWITCHING_GUIDE.routes[0].id;
+        }
+      } else if (hiveId === "helpers") {
+        const helperSeg = parts[2] || "";
+        uiState.helperHiveId = VALID_HELPER_HIVES.has(helperSeg)
+          ? helperSeg
+          : HELPER_HIVES[0].id;
+      }
+    } else if (tab === "boost") {
+      const boostSeg = parts[1] || "";
+      const boostId = VALID_BOOSTS.has(boostSeg) ? boostSeg : BOOST_ROTATIONS[0].id;
+      uiState.boostId = boostId;
+      activeBoostId = boostId;
+    } else if (tab === "challenges") {
+      const chSeg = parts[1] || "";
+      const chId = VALID_CHALLENGES.has(chSeg) ? chSeg : CHALLENGES[0].id;
+      uiState.challengeId = chId;
+      activeChallengeId = chId;
+    } else if (tab === "farm") {
+      const farmSeg = parts[1] || "";
+      uiState.farmSubTab = VALID_FARM_SUBS.has(farmSeg) ? farmSeg : "resources";
+    } else if (tab === "calc") {
+      const calcSeg = parts[1] || "";
+      const calcSub = VALID_CALC_SUBS.has(calcSeg) ? calcSeg : "bond";
+      craftState.subTab = calcSub;
+      if (calcSub === "craft") {
+        const goalSeg = parts[2] || "";
+        const goalId = VALID_CRAFT_GOALS.has(goalSeg) ? goalSeg : DEFAULT_CRAFT_GOAL_ID;
+        craftState.goalId = goalId;
+        const targetGoal = CRAFT_GOALS.find((g) => g.id === goalId);
+        if (targetGoal && craftState.goalFilter !== "all" && craftState.goalFilter !== targetGoal.group) {
+          craftState.goalFilter = "all";
+        }
+      }
+      craftChanged = true;
+    } else if (tab === "beesmas") {
+      const bmSeg = parts[1] || "";
+      uiState.beesmasSubTab = VALID_BEESMAS_SUBS.has(bmSeg) ? bmSeg : "prep";
+    }
+
+    saveUiState();
+    if (craftChanged) {
+      saveCraftState();
+    }
+
+    const wasRenderedBefore = renderedTabs.has(tab);
+    switchMainTab(tab, false);
+
+    // Уже отрендеренный раздел перерисовываем вместе с подсветкой переключателя подраздела
+    if (wasRenderedBefore) {
+      if (tab === "hives") {
+        renderHiveSwitcher();
+        renderHiveView();
+      } else if (tab === "boost") {
+        renderBoostSwitcher();
+        renderBoostView();
+      } else if (tab === "challenges") {
+        renderChallengeSwitcher();
+        renderChallengeView();
+      } else if (tab === "farm") {
+        renderFarmSwitcher();
+      } else if (tab === "calc") {
+        renderCalcSwitcher();
+        if (craftState.subTab === "craft") {
+          renderCraftTrackerUI();
+        }
+      } else if (tab === "beesmas") {
+        renderBeesmasSwitcher();
+        renderBeesmasView();
+      } else if (tab === "memos") {
+        const memosTabEl = document.getElementById("tab-memos");
+        if (memosTabEl && typeof expandAllCollapsiblesIn === "function") {
+          expandAllCollapsiblesIn(memosTabEl);
+        }
+      }
+      if (tab === "farm" && typeof expandAllCollapsiblesIn === "function") {
+        const farmTabEl = document.getElementById("tab-farm");
+        if (farmTabEl) expandAllCollapsiblesIn(farmTabEl);
+      }
+    }
+  } finally {
+    isApplyingHash = false;
+  }
+}
+
+function handleHashNavigation() {
+  const rawHash = window.location.hash || "";
+  if (rawHash === lastHandledHash) return;
+  closeOpenOverlays();
+  applyHashToState(rawHash);
+  const canonicalHash = buildHashFromState();
+  if (canonicalHash !== (window.location.hash || "")) {
+    try {
+      history.replaceState(null, "", canonicalHash);
+    } catch (_) {}
+  }
+  lastHandledHash = window.location.hash || canonicalHash;
+  if (typeof recordRecentHash === "function") {
+    recordRecentHash(lastHandledHash);
+  }
+}
+
+window.addEventListener("popstate", handleHashNavigation);
+window.addEventListener("hashchange", handleHashNavigation);
+
+// 12. Экспорт и импорт прогресса (перенос между устройствами и бэкап)
+const PROGRESS_EXPORT_APP = "bss-hub";
+const PROGRESS_EXPORT_VERSION = 1;
+const PROGRESS_MAX_BYTES = 1024 * 1024; // 1 МБ
+// Явный список переносимых ключей прогресса (bss_hub_news_cache_v1 сюда не входит)
+const PROGRESS_STORAGE_KEYS = [
+  "bss_hub_ui_v1",
+  "bss_hub_boost_checks_v1",
+  "bss_hub_craft_tracker_v1",
+  "bss_hub_beesmas_checks_v1",
+  "bss_hub_npc_quests_v1",
+  "bss_hub_timers_v1",
+  "bss_hub_recent_v1",
+  "bss_hub_codes_v1",
+  "bss_hub_favorites_v1"
+];
+const PROGRESS_ARRAY_KEYS = new Set(["bss_hub_favorites_v1"]);
+const PROGRESS_STORAGE_KEY_SET = new Set(PROGRESS_STORAGE_KEYS);
+
+const progressExportFileBtn = document.getElementById("progressExportFileBtn");
+const progressExportCodeBtn = document.getElementById("progressExportCodeBtn");
+const progressExportCodeWrap = document.getElementById("progressExportCodeWrap");
+const progressExportCodeInput = document.getElementById("progressExportCodeInput");
+const progressImportFileBtn = document.getElementById("progressImportFileBtn");
+const progressFileInput = document.getElementById("progressFileInput");
+const progressImportCodeInput = document.getElementById("progressImportCodeInput");
+const progressImportCodeBtn = document.getElementById("progressImportCodeBtn");
+const progressStatusEl = document.getElementById("progressStatus");
+
+function showProgressStatus(message, kind = "info") {
+  if (!progressStatusEl) return;
+  progressStatusEl.textContent = String(message || "");
+  progressStatusEl.dataset.kind = kind;
+  progressStatusEl.hidden = !message;
+}
+
+function encodeUtf8ToBase64(text) {
+  const bytes = new TextEncoder().encode(String(text || ""));
+  let binary = "";
+  const chunkSize = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    const slice = bytes.subarray(i, i + chunkSize);
+    binary += String.fromCharCode.apply(null, slice);
+  }
+  return btoa(binary);
+}
+
+function decodeBase64ToUtf8(rawCode) {
+  const cleaned = String(rawCode || "").replace(/\s+/g, "");
+  if (!cleaned) {
+    throw new Error("Поле кода пустое. Вставь код переноса и попробуй снова.");
+  }
+  const maxB64Len = Math.ceil((PROGRESS_MAX_BYTES * 4) / 3) + 4;
+  if (cleaned.length > maxB64Len) {
+    throw new Error("Код слишком большой: превышен лимит 1 МБ.");
+  }
+  if (!/^[A-Za-z0-9+\/]+={0,2}$/.test(cleaned) || cleaned.length % 4 !== 0) {
+    throw new Error("Код повреждён или имеет неверный формат Base64.");
+  }
+  let binary = "";
+  try {
+    binary = atob(cleaned);
+  } catch (_) {
+    throw new Error("Не удалось расшифровать код переноса (ошибка Base64).");
+  }
+  if (binary.length > PROGRESS_MAX_BYTES) {
+    throw new Error("Размер данных в коде превышает допустимый лимит 1 МБ.");
+  }
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch (_) {
+    throw new Error("Код повреждён: некорректная кодировка UTF-8.");
+  }
+}
+
+function formatLocalDateYmd(date) {
+  const d = date instanceof Date ? date : new Date();
+  const yyyy = String(d.getFullYear());
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const dd = String(d.getDate()).padStart(2, "0");
+  return `${yyyy}-${mm}-${dd}`;
+}
+
+function formatExportedAtLabel(iso) {
+  if (typeof iso !== "string" || !iso.trim()) return "не указана";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "не указана";
+  return d.toLocaleString("ru-RU", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit"
+  });
+}
+
+function buildProgressExportPayload() {
+  const data = {};
+  for (const key of PROGRESS_STORAGE_KEYS) {
+    let raw = null;
+    try {
+      raw = localStorage.getItem(key);
+    } catch (_) {
+      throw new Error("Не удалось прочитать localStorage браузера.");
+    }
+    if (raw === null) continue;
+    try {
+      const parsed = JSON.parse(raw);
+      const isExpectedShape = PROGRESS_ARRAY_KEYS.has(key)
+        ? Array.isArray(parsed)
+        : isPlainObject(parsed);
+      if (isExpectedShape) {
+        data[key] = parsed;
+      }
+    } catch (_) {}
+  }
+
+  return {
+    app: PROGRESS_EXPORT_APP,
+    version: PROGRESS_EXPORT_VERSION,
+    exportedAt: new Date().toISOString(),
+    data
+  };
+}
+
+function parseAndValidateProgressJson(jsonText) {
+  if (typeof jsonText !== "string" || !jsonText.trim()) {
+    throw new Error("Файл или код пуст.");
+  }
+  const byteLen = new TextEncoder().encode(jsonText).length;
+  if (byteLen > PROGRESS_MAX_BYTES) {
+    throw new Error("Размер файла превышает допустимый лимит 1 МБ.");
+  }
+
+  let parsed;
+  try {
+    parsed = JSON.parse(jsonText);
+  } catch (_) {
+    throw new Error("Некорректный JSON: файл или код повреждён.");
+  }
+
+  if (!isPlainObject(parsed)) {
+    throw new Error("Неверная структура файла сохранения.");
+  }
+  if (parsed.app !== PROGRESS_EXPORT_APP) {
+    throw new Error("Этот файл не относится к BSS Hub (неверное поле app).");
+  }
+  if (parsed.version !== PROGRESS_EXPORT_VERSION) {
+    throw new Error("Неподдерживаемая версия формата сохранения (ожидается version: 1).");
+  }
+  if (!isPlainObject(parsed.data)) {
+    throw new Error("Поле data отсутствует или имеет неверный формат.");
+  }
+
+  const keys = Object.keys(parsed.data);
+  const serializedEntries = Object.create(null);
+
+  for (const key of keys) {
+    if (!Object.prototype.hasOwnProperty.call(parsed.data, key)) continue;
+    if (!PROGRESS_STORAGE_KEY_SET.has(key)) {
+      throw new Error(`Обнаружен недопустимый ключ в сохранении: ${key}`);
+    }
+    const val = parsed.data[key];
+    const expectsArray = PROGRESS_ARRAY_KEYS.has(key);
+    let normalizedVal = null;
+
+    if (typeof val === "string") {
+      try {
+        const inner = JSON.parse(val);
+        const validInner = expectsArray ? Array.isArray(inner) : isPlainObject(inner);
+        if (!validInner) {
+          throw new Error("invalid-shape");
+        }
+        normalizedVal = inner;
+      } catch (_) {
+        throw new Error(`Некорректный JSON в ключе ${key}.`);
+      }
+    } else if (expectsArray ? Array.isArray(val) : isPlainObject(val)) {
+      normalizedVal = val;
+    } else {
+      throw new Error(`Недопустимое значение в ключе ${key}.`);
+    }
+
+    let serialized = "";
+    try {
+      serialized = JSON.stringify(normalizedVal);
+      JSON.parse(serialized);
+    } catch (_) {
+      throw new Error(`Не удалось сериализовать значение для ключа ${key}.`);
+    }
+
+    serializedEntries[key] = serialized;
+  }
+
+  return {
+    exportedAt: typeof parsed.exportedAt === "string" ? parsed.exportedAt : "",
+    entries: serializedEntries,
+    keyCount: keys.length
+  };
+}
+
+function applyImportedProgress(jsonText) {
+  let validated;
+  try {
+    validated = parseAndValidateProgressJson(jsonText);
+  } catch (err) {
+    showProgressStatus(`Ошибка импорта: ${err && err.message ? err.message : "неверный формат."}`, "error");
+    return;
+  }
+
+  const dateLabel = formatExportedAtLabel(validated.exportedAt);
+  const confirmed = window.confirm(
+    `Заменить текущий прогресс?\nДата сохранения: ${dateLabel}`
+  );
+  if (!confirmed) {
+    showProgressStatus("Импорт отменён — текущий прогресс не изменён.", "info");
+    return;
+  }
+
+  // Сохраняем резервную копию прежних значений для отката при ошибке записи
+  const backup = Object.create(null);
+  try {
+    for (const key of PROGRESS_STORAGE_KEYS) {
+      backup[key] = localStorage.getItem(key);
+    }
+  } catch (_) {
+    showProgressStatus("Ошибка: хранилище браузера (localStorage) недоступно.", "error");
+    return;
+  }
+
+  try {
+    for (const key of PROGRESS_STORAGE_KEYS) {
+      if (Object.prototype.hasOwnProperty.call(validated.entries, key)) {
+        localStorage.setItem(key, validated.entries[key]);
+      } else {
+        localStorage.removeItem(key);
+      }
+    }
+  } catch (_) {
+    // Откат к прежним значениям при любой ошибке записи
+    for (const key of PROGRESS_STORAGE_KEYS) {
+      try {
+        if (backup[key] === null) {
+          localStorage.removeItem(key);
+        } else {
+          localStorage.setItem(key, backup[key]);
+        }
+      } catch (__) {}
+    }
+    showProgressStatus(
+      "Не удалось записать данные в localStorage. Прежний прогресс восстановлен.",
+      "error"
+    );
+    return;
+  }
+
+  isProgressReloading = true;
+  window.location.reload();
+}
+
+function showManualExportCode(code, message) {
+  if (progressExportCodeWrap && progressExportCodeInput) {
+    progressExportCodeInput.value = code;
+    progressExportCodeWrap.hidden = false;
+    try {
+      progressExportCodeInput.focus();
+      progressExportCodeInput.select();
+    } catch (_) {}
+  }
+  showProgressStatus(message, "info");
+}
+
+if (progressExportFileBtn) {
+  progressExportFileBtn.addEventListener("click", () => {
+    try {
+      const payload = buildProgressExportPayload();
+      const jsonStr = JSON.stringify(payload, null, 2);
+      const blob = new Blob([jsonStr], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      const filename = `bss-hub-progress-${formatLocalDateYmd(new Date())}.json`;
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showProgressStatus(`Файл ${filename} скачан.`, "success");
+    } catch (err) {
+      showProgressStatus(
+        `Не удалось сохранить файл: ${err && err.message ? err.message : "ошибка экспорта."}`,
+        "error"
+      );
+    }
+  });
+}
+
+if (progressExportCodeBtn) {
+  progressExportCodeBtn.addEventListener("click", () => {
+    let code = "";
+    try {
+      const payload = buildProgressExportPayload();
+      const jsonStr = JSON.stringify(payload);
+      code = encodeUtf8ToBase64(jsonStr);
+    } catch (err) {
+      showProgressStatus(
+        `Не удалось сформировать код: ${err && err.message ? err.message : "ошибка кодирования."}`,
+        "error"
+      );
+      return;
+    }
+
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      navigator.clipboard
+        .writeText(code)
+        .then(() => {
+          if (progressExportCodeWrap) progressExportCodeWrap.hidden = true;
+          showProgressStatus("Код прогресса скопирован в буфер обмена.", "success");
+        })
+        .catch(() => {
+          showManualExportCode(
+            code,
+            "Буфер обмена недоступен — скопируй код вручную из поля ниже."
+          );
+        });
+    } else {
+      showManualExportCode(
+        code,
+        "Буфер обмена недоступен — скопируй код вручную из поля ниже."
+      );
+    }
+  });
+}
+
+if (progressImportFileBtn && progressFileInput) {
+  progressImportFileBtn.addEventListener("click", () => {
+    progressFileInput.value = "";
+    progressFileInput.click();
+  });
+
+  progressFileInput.addEventListener("change", () => {
+    const file = progressFileInput.files && progressFileInput.files[0];
+    progressFileInput.value = "";
+    if (!file) return;
+    if (file.size > PROGRESS_MAX_BYTES) {
+      showProgressStatus("Ошибка импорта: файл больше допустимого лимита 1 МБ.", "error");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      applyImportedProgress(typeof reader.result === "string" ? reader.result : "");
+    };
+    reader.onerror = () => {
+      showProgressStatus("Ошибка: не удалось прочитать выбранный файл.", "error");
+    };
+    reader.readAsText(file, "utf-8");
+  });
+}
+
+if (progressImportCodeBtn && progressImportCodeInput) {
+  progressImportCodeBtn.addEventListener("click", () => {
+    let jsonText = "";
+    try {
+      jsonText = decodeBase64ToUtf8(progressImportCodeInput.value);
+    } catch (err) {
+      showProgressStatus(
+        `Ошибка импорта: ${err && err.message ? err.message : "неверный код."}`,
+        "error"
+      );
+      return;
+    }
+    applyImportedProgress(jsonText);
+  });
+}
+
+// 13. Блок «Сегодня» на главной (#todayBox), недавние разделы и регистрация Service Worker (PWA)
+const RECENT_STORAGE_KEY = "bss_hub_recent_v1";
+const RECENT_MAX_ITEMS = 4;
+
+let recentRoutes = [];
+let todayRenderedTimerIds = [];
+let todayBoxInViewport = true;
+
+function normalizeValidRecentHash(rawHash) {
+  const cleaned = String(rawHash || "").replace(/^#+/, "").replace(/^\/+|\/+$/g, "");
+  if (!cleaned) return null;
+  const parts = cleaned.split("/").map(decodeHashSegment).filter(Boolean);
+  if (!parts.length) return null;
+
+  const tab = parts[0];
+  if (!VALID_TABS.has(tab) || tab === "gallery") return null;
+
+  if (tab === "hives") {
+    const hiveSeg = parts[1] || "blue";
+    if (!VALID_HIVES.has(hiveSeg)) return null;
+    if (hiveSeg === "progression") {
+      const progSeg = parts[2] || "roadmap";
+      if (!VALID_PROG_SUBS.has(progSeg)) return null;
+      if (progSeg === "switching") {
+        const routeSeg = parts[3] || HIVE_SWITCHING_GUIDE.routes[0].id;
+        if (!VALID_SWITCH_ROUTES.has(routeSeg)) return null;
+        return `#hives/progression/switching/${routeSeg}`;
+      }
+      return `#hives/progression/${progSeg}`;
+    }
+    if (hiveSeg === "helpers") {
+      const helperSeg = parts[2] || HELPER_HIVES[0].id;
+      if (!VALID_HELPER_HIVES.has(helperSeg)) return null;
+      return `#hives/helpers/${helperSeg}`;
+    }
+    return `#hives/${hiveSeg}`;
+  }
+
+  if (tab === "boost") {
+    const boostSeg = parts[1] || BOOST_ROTATIONS[0].id;
+    return VALID_BOOSTS.has(boostSeg) ? `#boost/${boostSeg}` : null;
+  }
+
+  if (tab === "challenges") {
+    const chSeg = parts[1] || CHALLENGES[0].id;
+    return VALID_CHALLENGES.has(chSeg) ? `#challenges/${chSeg}` : null;
+  }
+
+  if (tab === "farm") {
+    const farmSeg = parts[1] || "resources";
+    return VALID_FARM_SUBS.has(farmSeg) ? `#farm/${farmSeg}` : null;
+  }
+
+  if (tab === "calc") {
+    const calcSeg = parts[1] || "bond";
+    if (!VALID_CALC_SUBS.has(calcSeg)) return null;
+    if (calcSeg === "craft") {
+      const goalSeg = parts[2] || DEFAULT_CRAFT_GOAL_ID;
+      return VALID_CRAFT_GOALS.has(goalSeg) ? `#calc/craft/${goalSeg}` : null;
+    }
+    return "#calc/bond";
+  }
+
+  if (tab === "beesmas") {
+    const bmSeg = parts[1] || "prep";
+    return VALID_BEESMAS_SUBS.has(bmSeg) ? `#beesmas/${bmSeg}` : null;
+  }
+
+  return `#${tab}`;
+}
+
+function getLabelForHash(hash) {
+  const cleaned = String(hash || "").replace(/^#+/, "");
+  const parts = cleaned.split("/");
+  const tab = parts[0];
+
+  if (tab === "hives") {
+    const sub = parts[1];
+    if (sub === "progression") {
+      const progSub = parts[2];
+      if (progSub === "switching") {
+        const route = HIVE_SWITCHING_GUIDE.routes.find((r) => r.id === parts[3]);
+        return route ? `🔄 ${route.label}` : "🔄 Смена цвета";
+      }
+      if (progSub === "early") return "📈 Ульи 0–45 пчёл";
+      if (progSub === "midlate") return "📈 Мид/лейт синий";
+      return "📈 План развития";
+    }
+    if (sub === "helpers") {
+      const h = HELPER_HIVES.find((x) => x.id === parts[2]);
+      return h ? h.label : "🤖 Хелпер-альты";
+    }
+    if (sub === "combos") return "✨ Комбо (PTR)";
+    const hive = HIVES.find((h) => h.id === sub);
+    return hive ? hive.label : "🐝 Ульи";
+  }
+
+  if (tab === "boost") {
+    const b = BOOST_ROTATIONS.find((x) => x.id === parts[1]);
+    return b ? b.label : "⚡ Буст";
+  }
+
+  if (tab === "challenges") {
+    const c = CHALLENGES.find((x) => x.id === parts[1]);
+    return c ? c.label : "🤖 Челленджи";
+  }
+
+  if (tab === "farm") {
+    return parts[1] === "guide" ? "🕯️ Ваксы и грибы" : "🍄 Фарм ресурсов";
+  }
+
+  if (tab === "calc") {
+    if (parts[1] === "craft") {
+      const g = CRAFT_GOALS.find((x) => x.id === parts[2]);
+      return g ? `${g.icon} ${g.name}` : "🛠️ Трекер крафта";
+    }
+    return "🧮 Калькулятор Bee Bond";
+  }
+
+  if (tab === "memos") return "📌 Памятки";
+  if (tab === "timers") return "⏱️ Таймеры пасеки";
+  if (tab === "beesmas") {
+    if (parts[1] === "gifts") return "🎁 Бисмас: Подарки";
+    if (parts[1] === "flowers") return "🌸 Бисмас: Цветочки";
+    return "🎄 Бисмас: Подготовка";
+  }
+  if (tab === "npcs") return "🐻 NPC и квесты";
+  if (tab === "news") return "📰 Новости Onett";
+  return tab || "";
+}
+
+try {
+  const savedRecent = JSON.parse(localStorage.getItem(RECENT_STORAGE_KEY) || "null");
+  const rawList = Array.isArray(savedRecent)
+    ? savedRecent
+    : isPlainObject(savedRecent) && Array.isArray(savedRecent.items)
+      ? savedRecent.items
+      : [];
+  const seenRecent = new Set();
+  for (const item of rawList) {
+    const norm = normalizeValidRecentHash(typeof item === "string" ? item : item && item.hash);
+    if (!norm || seenRecent.has(norm)) continue;
+    seenRecent.add(norm);
+    recentRoutes.push(norm);
+    if (recentRoutes.length >= RECENT_MAX_ITEMS) break;
+  }
+} catch (_) {
+  recentRoutes = [];
+}
+
+function saveRecentRoutes() {
+  if (isProgressReloading) return;
+  try {
+    localStorage.setItem(RECENT_STORAGE_KEY, JSON.stringify({ items: recentRoutes }));
+  } catch (_) {}
+}
+
+function recordRecentHash(rawHash) {
+  const norm = normalizeValidRecentHash(rawHash);
+  if (!norm) return;
+  if (recentRoutes[0] === norm) return;
+  recentRoutes = [norm, ...recentRoutes.filter((h) => h !== norm)].slice(0, RECENT_MAX_ITEMS);
+  saveRecentRoutes();
+}
+
+function getTodayTimers(nowMs) {
+  if (typeof TIMERS === "undefined" || !Array.isArray(TIMERS)) return [];
+  const list = [];
+  TIMERS.forEach((timer, idx) => {
+    if (!timer) return;
+    if (timer.type === "clock") {
+      const info = getClockTimerState(timer, nowMs);
+      if (info && info.state !== "idle") {
+        list.push({ timer, info, idx });
+      }
+    } else if (timer.type === "cooldown") {
+      const info = getCooldownTimerState(timer, nowMs);
+      if (info && info.hasMark) {
+        list.push({ timer, info, idx });
+      }
+    }
+  });
+
+  list.sort(
+    (a, b) =>
+      (a.info.urgency - b.info.urgency) ||
+      (a.info.sortMs - b.info.sortMs) ||
+      (a.idx - b.idx)
+  );
+  return list.slice(0, 3);
+}
+
+function getTodayActiveCodes() {
+  if (!newsData || !Array.isArray(newsData.codes)) return [];
+  const isRu = uiState.newsLang === "ru";
+  const out = [];
+  const seen = new Set();
+
+  for (const item of newsData.codes) {
+    if (!item || typeof item.code !== "string") continue;
+    const { code: cleanCode, note: codeNote } = sanitizePromoCodeClient(item.code);
+    if (!cleanCode) continue;
+    if (isPromoCodeUsed(cleanCode)) continue;
+    const key = cleanCode.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+
+    let reward = String((isRu && item.rewardRu ? item.rewardRu : item.reward) || "").trim();
+    if (codeNote && !reward.toLowerCase().includes(codeNote.toLowerCase())) {
+      reward = reward ? `${reward} (${codeNote})` : codeNote;
+    }
+
+    out.push({ code: cleanCode, reward });
+    if (out.length >= 3) break;
+  }
+
+  return out;
+}
+
+function isGalleryTabActive() {
+  const sec = document.getElementById("tab-gallery");
+  return Boolean(sec && sec.classList.contains("active"));
+}
+
+function isTodayBoxTimersVisible() {
+  return Boolean(
+    todayBoxEl &&
+      !todayBoxEl.hidden &&
+      isGalleryTabActive() &&
+      todayBoxInViewport &&
+      todayRenderedTimerIds.length > 0
+  );
+}
+
+function buildTodayTimerRowEl(entry) {
+  const row = document.createElement("a");
+  row.className = "today-timer-item";
+  row.href = "#timers";
+  row.dataset.todayTimerId = entry.timer.id;
+  row.dataset.state = entry.info.state;
+
+  const left = document.createElement("span");
+  left.className = "today-timer-name";
+  left.textContent = `${entry.timer.icon} ${entry.timer.label}`;
+
+  const right = document.createElement("span");
+  right.className = "today-timer-right";
+
+  const badge = document.createElement("span");
+  badge.className = "today-timer-badge";
+  badge.dataset.todayTimerBadge = "1";
+  badge.textContent = entry.info.badge;
+
+  const val = document.createElement("span");
+  val.className = "today-timer-val";
+  val.dataset.todayTimerVal = "1";
+  val.textContent = entry.info.value;
+
+  right.appendChild(badge);
+  right.appendChild(val);
+  row.appendChild(left);
+  row.appendChild(right);
+  return row;
+}
+
+function updateTodayTimersDisplay() {
+  if (!todayBoxEl || todayBoxEl.hidden) return;
+  const listEl = todayBoxEl.querySelector("#todayTimersList");
+  if (!listEl) return;
+
+  const top3 = getTodayTimers(Date.now());
+  const nextIds = top3.map((x) => x.timer.id);
+
+  if (nextIds.join(",") !== todayRenderedTimerIds.join(",")) {
+    todayRenderedTimerIds = nextIds;
+    listEl.replaceChildren();
+    for (const entry of top3) {
+      listEl.appendChild(buildTodayTimerRowEl(entry));
+    }
+    return;
+  }
+
+  for (const entry of top3) {
+    const row = listEl.querySelector(`.today-timer-item[data-today-timer-id="${entry.timer.id}"]`);
+    if (!row) continue;
+    row.dataset.state = entry.info.state;
+    const badgeEl = row.querySelector("[data-today-timer-badge]");
+    if (badgeEl) badgeEl.textContent = entry.info.badge;
+    const valEl = row.querySelector("[data-today-timer-val]");
+    if (valEl) valEl.textContent = entry.info.value;
+  }
+}
+
+function renderTodayBox() {
+  if (!todayBoxEl) return;
+
+  const nowMs = Date.now();
+  const topTimers = getTodayTimers(nowMs);
+  const activeCodes = getTodayActiveCodes();
+  const recentList = recentRoutes.slice(0, RECENT_MAX_ITEMS);
+
+  todayRenderedTimerIds = topTimers.map((x) => x.timer.id);
+
+  if (!topTimers.length && !activeCodes.length && !recentList.length) {
+    todayBoxEl.hidden = true;
+    todayBoxEl.replaceChildren();
+    syncTimersLoop();
+    return;
+  }
+
+  const head = document.createElement("div");
+  head.className = "today-box-head";
+
+  const title = document.createElement("h2");
+  title.className = "today-box-title";
+  title.textContent = "☀️ Сегодня на пасеке";
+  head.appendChild(title);
+
+  const grid = document.createElement("div");
+  grid.className = "today-grid";
+
+  // 1. Ближайшие таймеры (до 3)
+  if (topTimers.length) {
+    const col = document.createElement("div");
+    col.className = "today-col";
+
+    const colHead = document.createElement("div");
+    colHead.className = "today-col-head";
+
+    const colTitle = document.createElement("span");
+    colTitle.className = "today-col-title";
+    colTitle.textContent = "⏱️ Ближайшие таймеры";
+
+    const moreLink = document.createElement("a");
+    moreLink.className = "today-more-link";
+    moreLink.href = "#timers";
+    moreLink.textContent = "Все →";
+
+    colHead.appendChild(colTitle);
+    colHead.appendChild(moreLink);
+
+    const listEl = document.createElement("div");
+    listEl.className = "today-timers-list";
+    listEl.id = "todayTimersList";
+    for (const entry of topTimers) {
+      listEl.appendChild(buildTodayTimerRowEl(entry));
+    }
+
+    col.appendChild(colHead);
+    col.appendChild(listEl);
+    grid.appendChild(col);
+  }
+
+  // 2. Активные промокоды (первые 3 из новостей/кэша)
+  if (activeCodes.length) {
+    const col = document.createElement("div");
+    col.className = "today-col";
+
+    const colHead = document.createElement("div");
+    colHead.className = "today-col-head";
+
+    const colTitle = document.createElement("span");
+    colTitle.className = "today-col-title";
+    colTitle.textContent = "🎁 Активные промокоды";
+
+    const moreLink = document.createElement("a");
+    moreLink.className = "today-more-link";
+    moreLink.href = "#news";
+    moreLink.textContent = "Все →";
+
+    colHead.appendChild(colTitle);
+    colHead.appendChild(moreLink);
+
+    const listEl = document.createElement("div");
+    listEl.className = "today-codes-list";
+
+    for (const entry of activeCodes) {
+      const row = document.createElement("div");
+      row.className = "today-code-row";
+
+      const infoWrap = document.createElement("div");
+      infoWrap.className = "today-code-info";
+
+      const codeSpan = document.createElement("span");
+      codeSpan.className = "today-code-val";
+      codeSpan.textContent = entry.code;
+      infoWrap.appendChild(codeSpan);
+
+      if (entry.reward) {
+        const rewardSpan = document.createElement("span");
+        rewardSpan.className = "today-code-reward";
+        rewardSpan.textContent = entry.reward;
+        infoWrap.appendChild(rewardSpan);
+      }
+
+      const copyBtn = document.createElement("button");
+      copyBtn.type = "button";
+      copyBtn.className = "small-btn today-copy-btn";
+      copyBtn.textContent = "📋 Копировать";
+      copyBtn.addEventListener("click", () => {
+        copyTextToClipboard(entry.code, copyBtn);
+      });
+
+      row.appendChild(infoWrap);
+      row.appendChild(copyBtn);
+      listEl.appendChild(row);
+    }
+
+    col.appendChild(colHead);
+    col.appendChild(listEl);
+    grid.appendChild(col);
+  }
+
+  // 3. Недавнее (до 4 разделов/подразделов через hash-роутинг, без gallery)
+  if (recentList.length) {
+    const col = document.createElement("div");
+    col.className = "today-col";
+
+    const colHead = document.createElement("div");
+    colHead.className = "today-col-head";
+
+    const colTitle = document.createElement("span");
+    colTitle.className = "today-col-title";
+    colTitle.textContent = "🕘 Недавнее";
+    colHead.appendChild(colTitle);
+
+    const linksWrap = document.createElement("div");
+    linksWrap.className = "today-recent-list";
+
+    for (const hash of recentList) {
+      const a = document.createElement("a");
+      a.className = "today-recent-link";
+      a.href = hash;
+      a.textContent = getLabelForHash(hash);
+      linksWrap.appendChild(a);
+    }
+
+    col.appendChild(colHead);
+    col.appendChild(linksWrap);
+    grid.appendChild(col);
+  }
+
+  todayBoxEl.replaceChildren(head, grid);
+  todayBoxEl.hidden = false;
+  syncTimersLoop();
+}
+
+function initTodayBoxObserver() {
+  if (!todayBoxEl || typeof IntersectionObserver !== "function") return;
+  const obs = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        todayBoxInViewport = entry.isIntersecting;
+      }
+      syncTimersLoop();
+    },
+    { threshold: 0 }
+  );
+  obs.observe(todayBoxEl);
+}
+
+function registerServiceWorker() {
+  if (!("serviceWorker" in navigator)) return;
+  const proto = window.location.protocol;
+  const host = window.location.hostname;
+  const isAllowed =
+    proto === "https:" ||
+    host === "localhost" ||
+    host === "127.0.0.1" ||
+    host === "[::1]";
+  if (!isAllowed) return;
+
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./service-worker.js").catch(() => {});
+  });
+}
+
+// 14. Сворачивание крупных блоков (farm, прогрессия, memos) и кнопка «Наверх»
+let collapsibleSeq = 0;
+
+function setCollapsibleState(block, collapsed) {
+  if (!block || block.dataset.collapsibleInit !== "1") return;
+  const body = block.querySelector(":scope > .collapsible-body");
+  const btn = block.querySelector(":scope > .collapsible-head .collapse-toggle-btn, :scope > .farm-card-head .collapse-toggle-btn");
+  if (!body || !btn) return;
+  block.classList.toggle("is-collapsed", collapsed);
+  body.hidden = collapsed;
+  btn.setAttribute("aria-expanded", collapsed ? "false" : "true");
+  btn.textContent = collapsed ? "Развернуть" : "Свернуть";
+}
+
+function expandCollapsibleFor(el) {
+  if (!el || typeof el.closest !== "function") return;
+  let cur = el;
+  while (cur && cur !== document.body) {
+    if (cur.dataset && cur.dataset.collapsibleInit === "1" && cur.classList.contains("is-collapsed")) {
+      setCollapsibleState(cur, false);
+    }
+    cur = cur.parentElement;
+  }
+}
+
+function expandAllCollapsiblesIn(container) {
+  if (!container) return;
+  container.querySelectorAll('[data-collapsible-init="1"].is-collapsed').forEach((block) => {
+    setCollapsibleState(block, false);
+  });
+}
+
+function initCollapsibleBlocks(container, selector) {
+  if (!container) return;
+  const blocks = container.querySelectorAll(selector);
+  blocks.forEach((block) => {
+    if (block.dataset.collapsibleInit === "1") return;
+
+    const directChildren = Array.from(block.children);
+    if (directChildren.length < 2) return;
+
+    const firstEl = directChildren[0];
+    const isFarmCard = block.classList.contains("farm-card");
+    const isH3 = firstEl.tagName === "H3";
+    const isFarmHead = isFarmCard && firstEl.classList.contains("farm-card-head");
+
+    if (!isH3 && !isFarmHead) return;
+
+    const bodyId = `collapsibleBody_${++collapsibleSeq}`;
+    const body = document.createElement("div");
+    body.className = "collapsible-body";
+    body.id = bodyId;
+
+    for (let i = 1; i < directChildren.length; i++) {
+      body.appendChild(directChildren[i]);
+    }
+
+    const toggleBtn = document.createElement("button");
+    toggleBtn.type = "button";
+    toggleBtn.className = "small-btn collapse-toggle-btn";
+    toggleBtn.setAttribute("aria-expanded", "true");
+    toggleBtn.setAttribute("aria-controls", bodyId);
+    toggleBtn.textContent = "Свернуть";
+
+    if (isFarmHead) {
+      const rightWrap = document.createElement("div");
+      rightWrap.className = "farm-head-right";
+      const badge = firstEl.querySelector(".farm-cat-badge");
+      if (badge) rightWrap.appendChild(badge);
+      rightWrap.appendChild(toggleBtn);
+      firstEl.appendChild(rightWrap);
+    } else {
+      const head = document.createElement("div");
+      head.className = "collapsible-head";
+      block.insertBefore(head, firstEl);
+      head.appendChild(firstEl);
+      head.appendChild(toggleBtn);
+    }
+
+    block.appendChild(body);
+    block.dataset.collapsibleInit = "1";
+
+    toggleBtn.addEventListener("click", () => {
+      const nextCollapsed = !block.classList.contains("is-collapsed");
+      setCollapsibleState(block, nextCollapsed);
+    });
+  });
+}
+
+function initBackToTopButton() {
+  if (!backToTopBtn) return;
+  let ticking = false;
+
+  const updateVisibility = () => {
+    ticking = false;
+    const y = window.scrollY || window.pageYOffset || 0;
+    backToTopBtn.hidden = y <= 400;
+  };
+
+  window.addEventListener(
+    "scroll",
+    () => {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(updateVisibility);
+    },
+    { passive: true }
+  );
+
+  backToTopBtn.addEventListener("click", () => {
+    window.scrollTo({
+      top: 0,
+      behavior: getPreferredScrollBehavior()
+    });
+  });
+
+  updateVisibility();
+}
+
+// Запуск: применяем режим «Бисмас идёт», читаем адрес из URL (важнее localStorage) и рендерим активную вкладку
+applyBeesmasMode();
+if (window.location.hash && window.location.hash !== "#") {
+  applyHashToState(window.location.hash);
+  updateHash(true);
+} else {
+  switchMainTab(uiState.tab, false);
+  updateHash(true);
+}
+if (newsData && Array.isArray(newsData.codes) && newsData.codes.length > 0) {
+  syncPromoCodesState(newsData.codes);
+}
+recordRecentHash(buildHashFromState());
+renderTodayBox();
+initTodayBoxObserver();
+initBackToTopButton();
+registerServiceWorker();

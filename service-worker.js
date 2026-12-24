@@ -1,0 +1,203 @@
+// BSS Hub Service Worker (без сборщиков и сторонних библиотек)
+// При каждом новом деплое, если нужно сбросить кэш, обнови CACHE_VERSION.
+const CACHE_VERSION = "v48";
+const CACHE_PREFIX = "bss-hub-";
+const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
+
+const SHELL_ASSETS = [
+  "./",
+  "./index.html",
+  "./style.css",
+  "./themes.js",
+  "./theme-init.js",
+  "./data.js",
+  "./script.js",
+  "./manifest.webmanifest"
+];
+
+const OPTIONAL_MEDIA_ASSETS = [
+  "./img/bee-bond.webp",
+  "./img/bee-moods.webp",
+  "./img/favorite-treats.webp",
+  "./img/helper-fuzzy-red.webp",
+  "./img/helper-fuzzy-white.webp",
+  "./img/helper-guiding-blue.webp",
+  "./img/helper-tadpole.webp",
+  "./img/hive-blue.webp",
+  "./img/hive-red.webp",
+  "./img/hive-white.webp",
+  "./img/nectars.webp",
+  "./img/planters.webp",
+  "./img/prog-35-45.webp",
+  "./img/prog-45-ssa.webp",
+  "./img/prog-blue-efficiency.webp",
+  "./img/prog-good-vs-bad.webp",
+  "./img/prog-late-diamond.webp",
+  "./img/prog-mid-blue.webp",
+  "./img/prog-starter-frosty-40.webp",
+  "./img/puffshroom-hp.webp",
+  "./img/puffshroom-path.webp",
+  "./img/wax.webp",
+  "./icons/icon-192.png",
+  "./icons/icon-512.png",
+  "./icons/icon-512-maskable.png",
+  "./icons/apple-touch-icon.png"
+];
+
+async function cacheAssetSafely(cache, url, fetchOpts) {
+  try {
+    const res = await fetch(url, fetchOpts);
+    if (res && res.ok) {
+      await cache.put(url, res.clone());
+    }
+  } catch (_) {
+    // Отсутствие отдельной картинки или иконки не должно ломать установку SW
+  }
+}
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    (async () => {
+      const cache = await caches.open(CACHE_NAME);
+      await Promise.allSettled(
+        SHELL_ASSETS.map((url) => cacheAssetSafely(cache, url, { cache: "no-cache" }))
+      );
+      await Promise.allSettled(
+        OPTIONAL_MEDIA_ASSETS.map((url) => cacheAssetSafely(cache, url))
+      );
+      await self.skipWaiting();
+    })()
+  );
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    (async () => {
+      const keys = await caches.keys();
+      await Promise.all(
+        keys
+          .filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
+          .map((key) => caches.delete(key))
+      );
+      await self.clients.claim();
+    })()
+  );
+});
+
+function isNewsEndpoint(pathname) {
+  return pathname === "/.netlify/functions/news" || pathname.endsWith("/.netlify/functions/news");
+}
+
+function isMediaAsset(pathname) {
+  return /\/img\/[^\/]+\.webp$/i.test(pathname) || /\/icons\/[^\/]+$/i.test(pathname);
+}
+
+function isShellAsset(request, pathname) {
+  if (request.mode === "navigate") return true;
+  if (pathname === "/" || pathname.endsWith("/")) return true;
+  return /\.(?:html|css|js|webmanifest)$/i.test(pathname);
+}
+
+async function handleNewsRequest(request, url) {
+  const isForce =
+    url.searchParams.get("force") === "1" || request.cache === "no-store";
+  const cache = await caches.open(CACHE_NAME);
+  const canonicalKey = new URL(url.pathname, url.origin).href;
+
+  if (isForce) {
+    const res = await fetch(request);
+    const contentType = res.headers.get("content-type") || "";
+    if (res.ok && contentType.includes("application/json")) {
+      cache.put(canonicalKey, res.clone()).catch(() => {});
+    }
+    return res;
+  }
+
+  try {
+    const res = await fetch(request);
+    const contentType = res.headers.get("content-type") || "";
+    if (res.ok && contentType.includes("application/json")) {
+      cache.put(canonicalKey, res.clone()).catch(() => {});
+      return res;
+    }
+    // Ошибки не кэшируем; пробуем вернуть последний успешный ответ из кэша
+    const cached = await cache.match(canonicalKey);
+    return cached || res;
+  } catch (_) {
+    const cached = await cache.match(canonicalKey);
+    if (cached) return cached;
+    return new Response(JSON.stringify({ error: "Offline" }), {
+      status: 503,
+      headers: { "Content-Type": "application/json; charset=utf-8" }
+    });
+  }
+}
+
+async function handleMediaRequest(event, request) {
+  const cache = await caches.open(CACHE_NAME);
+  const cached = await cache.match(request);
+
+  const networkUpdate = fetch(request)
+    .then((res) => {
+      if (res && res.ok) {
+        cache.put(request, res.clone()).catch(() => {});
+      }
+      return res;
+    })
+    .catch(() => null);
+
+  if (cached) {
+    event.waitUntil(networkUpdate);
+    return cached;
+  }
+
+  const fresh = await networkUpdate;
+  if (fresh) return fresh;
+  return new Response("", { status: 504, statusText: "Offline" });
+}
+
+async function handleShellRequest(request) {
+  const cache = await caches.open(CACHE_NAME);
+  try {
+    const res = await fetch(request);
+    if (res && res.ok) {
+      cache.put(request, res.clone()).catch(() => {});
+    }
+    return res;
+  } catch (_) {
+    const cached = await cache.match(request);
+    if (cached) return cached;
+    if (request.mode === "navigate") {
+      const fallback = (await cache.match("./index.html")) || (await cache.match("./"));
+      if (fallback) return fallback;
+    }
+    return new Response("Нет подключения к сети", {
+      status: 503,
+      headers: { "Content-Type": "text/plain; charset=utf-8" }
+    });
+  }
+}
+
+self.addEventListener("fetch", (event) => {
+  const request = event.request;
+  if (request.method !== "GET") return;
+
+  const url = new URL(request.url);
+  // Чужие домены (Google Fonts и другие) не перехватываем
+  if (url.origin !== self.location.origin) return;
+  if (url.pathname.endsWith("/service-worker.js")) return;
+
+  if (isNewsEndpoint(url.pathname)) {
+    event.respondWith(handleNewsRequest(request, url));
+    return;
+  }
+
+  if (isMediaAsset(url.pathname)) {
+    event.respondWith(handleMediaRequest(event, request));
+    return;
+  }
+
+  if (isShellAsset(request, url.pathname)) {
+    event.respondWith(handleShellRequest(request));
+  }
+});

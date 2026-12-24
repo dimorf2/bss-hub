@@ -10,12 +10,15 @@
   <meta property="og:title" content="BSS Hub — Шпаргалки, Ульи и Калькулятор">
   <meta property="og:description" content="Ульи (Blue/Red/White), амулеты, биквипы, ротация бустов, фарм ресурсов, калькулятор прокачки пчёл и трекер эндгейм-крафта для Bee Swarm Simulator.">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 4L58 19V45L32 60L6 45V19L32 4Z' fill='%23FFB81C' stroke='%232B2118' stroke-width='5' stroke-linejoin='round'/%3E%3Ctext x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' font-size='30'%3E%F0%9F%90%9D%3C/text%3E%3C/svg%3E">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800&family=Rubik:wght@700;800;900&display=swap">
-  <script src="data.js"></script>
+  <script src="themes.js"></script>
   <script src="theme-init.js"></script>
   <link rel="stylesheet" href="style.css">
+  <script src="data.js" defer></script>
   <script src="script.js" defer></script>
 </head>
 <body>
@@ -33,16 +36,29 @@
       </div>
 
       <nav class="tabs" aria-label="Разделы сайта">
+        <div class="tabs-group" role="group" aria-labelledby="tabsGroup_guides">
+          <div class="tabs-group-title" id="tabsGroup_guides">📚 Гайды</div>
           <button type="button" class="tab-btn sidebar-tab-btn active" data-tab="gallery"><span class="nav-hex" aria-hidden="true"><svg class="nav-hex-bg" viewBox="0 0 40 44" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 2.5L36.5 12V32L20 41.5L3.5 32V12L20 2.5Z" stroke="#2B2118" stroke-width="3.2" stroke-linejoin="round"/></svg><span class="nav-hex-ico">🗺️</span></span><span class="nav-label">Шпаргалки</span></button>
           <button type="button" class="tab-btn sidebar-tab-btn" data-tab="hives"><span class="nav-hex" aria-hidden="true"><svg class="nav-hex-bg" viewBox="0 0 40 44" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 2.5L36.5 12V32L20 41.5L3.5 32V12L20 2.5Z" stroke="#2B2118" stroke-width="3.2" stroke-linejoin="round"/></svg><span class="nav-hex-ico">🐝</span></span><span class="nav-label">Ульи</span></button>
           <button type="button" class="tab-btn sidebar-tab-btn" data-tab="boost"><span class="nav-hex" aria-hidden="true"><svg class="nav-hex-bg" viewBox="0 0 40 44" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 2.5L36.5 12V32L20 41.5L3.5 32V12L20 2.5Z" stroke="#2B2118" stroke-width="3.2" stroke-linejoin="round"/></svg><span class="nav-hex-ico">⚡</span></span><span class="nav-label">Буст</span></button>
           <button type="button" class="tab-btn sidebar-tab-btn" data-tab="challenges"><span class="nav-hex" aria-hidden="true"><svg class="nav-hex-bg" viewBox="0 0 40 44" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 2.5L36.5 12V32L20 41.5L3.5 32V12L20 2.5Z" stroke="#2B2118" stroke-width="3.2" stroke-linejoin="round"/></svg><span class="nav-hex-ico">🤖</span></span><span class="nav-label">Челленджи</span></button>
-          <button type="button" class="tab-btn sidebar-tab-btn" data-tab="farm"><span class="nav-hex" aria-hidden="true"><svg class="nav-hex-bg" viewBox="0 0 40 44" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 2.5L36.5 12V32L20 41.5L3.5 32V12L20 2.5Z" stroke="#2B2118" stroke-width="3.2" stroke-linejoin="round"/></svg><span class="nav-hex-ico">🍄</span></span><span class="nav-label">Фарм</span></button>
+        </div>
+        <div class="tabs-group" role="group" aria-labelledby="tabsGroup_progress">
+          <div class="tabs-group-title" id="tabsGroup_progress">📈 Мой прогресс</div>
           <button type="button" class="tab-btn sidebar-tab-btn" data-tab="calc"><span class="nav-hex" aria-hidden="true"><svg class="nav-hex-bg" viewBox="0 0 40 44" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 2.5L36.5 12V32L20 41.5L3.5 32V12L20 2.5Z" stroke="#2B2118" stroke-width="3.2" stroke-linejoin="round"/></svg><span class="nav-hex-ico">🧮</span></span><span class="nav-label">Калькулятор</span></button>
-          <button type="button" class="tab-btn sidebar-tab-btn" data-tab="memos"><span class="nav-hex" aria-hidden="true"><svg class="nav-hex-bg" viewBox="0 0 40 44" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 2.5L36.5 12V32L20 41.5L3.5 32V12L20 2.5Z" stroke="#2B2118" stroke-width="3.2" stroke-linejoin="round"/></svg><span class="nav-hex-ico">📌</span></span><span class="nav-label">Памятки</span></button>
-          <button type="button" class="tab-btn sidebar-tab-btn" data-tab="beesmas"><span class="nav-hex" aria-hidden="true"><svg class="nav-hex-bg" viewBox="0 0 40 44" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 2.5L36.5 12V32L20 41.5L3.5 32V12L20 2.5Z" stroke="#2B2118" stroke-width="3.2" stroke-linejoin="round"/></svg><span class="nav-hex-ico">🎄</span></span><span class="nav-label">Бисмас</span></button>
           <button type="button" class="tab-btn sidebar-tab-btn" data-tab="npcs"><span class="nav-hex" aria-hidden="true"><svg class="nav-hex-bg" viewBox="0 0 40 44" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 2.5L36.5 12V32L20 41.5L3.5 32V12L20 2.5Z" stroke="#2B2118" stroke-width="3.2" stroke-linejoin="round"/></svg><span class="nav-hex-ico">🐻</span></span><span class="nav-label">NPC и квесты</span></button>
+          <button type="button" class="tab-btn sidebar-tab-btn" data-tab="timers"><span class="nav-hex" aria-hidden="true"><svg class="nav-hex-bg" viewBox="0 0 40 44" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 2.5L36.5 12V32L20 41.5L3.5 32V12L20 2.5Z" stroke="#2B2118" stroke-width="3.2" stroke-linejoin="round"/></svg><span class="nav-hex-ico">⏱️</span></span><span class="nav-label">Таймеры</span></button>
+        </div>
+        <div class="tabs-group" role="group" aria-labelledby="tabsGroup_world">
+          <div class="tabs-group-title" id="tabsGroup_world">🗺️ Мир</div>
+          <button type="button" class="tab-btn sidebar-tab-btn" data-tab="farm"><span class="nav-hex" aria-hidden="true"><svg class="nav-hex-bg" viewBox="0 0 40 44" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 2.5L36.5 12V32L20 41.5L3.5 32V12L20 2.5Z" stroke="#2B2118" stroke-width="3.2" stroke-linejoin="round"/></svg><span class="nav-hex-ico">🍄</span></span><span class="nav-label">Фарм</span></button>
+          <button type="button" class="tab-btn sidebar-tab-btn" data-tab="memos"><span class="nav-hex" aria-hidden="true"><svg class="nav-hex-bg" viewBox="0 0 40 44" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 2.5L36.5 12V32L20 41.5L3.5 32V12L20 2.5Z" stroke="#2B2118" stroke-width="3.2" stroke-linejoin="round"/></svg><span class="nav-hex-ico">📌</span></span><span class="nav-label">Памятки</span></button>
+        </div>
+        <div class="tabs-group" role="group" aria-labelledby="tabsGroup_now">
+          <div class="tabs-group-title" id="tabsGroup_now">🔔 Сейчас</div>
+          <button type="button" class="tab-btn sidebar-tab-btn" data-tab="beesmas"><span class="nav-hex" aria-hidden="true"><svg class="nav-hex-bg" viewBox="0 0 40 44" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 2.5L36.5 12V32L20 41.5L3.5 32V12L20 2.5Z" stroke="#2B2118" stroke-width="3.2" stroke-linejoin="round"/></svg><span class="nav-hex-ico">🎄</span></span><span class="nav-label">Бисмас</span></button>
           <button type="button" class="tab-btn sidebar-tab-btn" data-tab="news"><span class="nav-hex" aria-hidden="true"><svg class="nav-hex-bg" viewBox="0 0 40 44" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 2.5L36.5 12V32L20 41.5L3.5 32V12L20 2.5Z" stroke="#2B2118" stroke-width="3.2" stroke-linejoin="round"/></svg><span class="nav-hex-ico">📰</span></span><span class="nav-label">Новости</span></button>
+        </div>
       </nav>
     </aside>
 
@@ -85,6 +101,19 @@
       <main class="container">
         <!-- Вкладка: Галерея шпаргалок -->
         <section id="tab-gallery" class="tab-content active">
+          <div class="beesmas-banner" id="beesmasBanner" role="region" aria-label="Событие Бисмас" hidden>
+            <div class="beesmas-banner-body">
+              <div class="beesmas-banner-title">🎄 Бисмас идёт!</div>
+              <p class="beesmas-banner-text">Чек-лист подготовки, очерёдность подарков NPC по пыльце и поля для квестов на цветочки.</p>
+            </div>
+            <div class="beesmas-banner-actions">
+              <button type="button" class="small-btn beesmas-banner-open" id="beesmasBannerOpen">Открыть Бисмас</button>
+              <button type="button" class="beesmas-banner-close" id="beesmasBannerClose" aria-label="Скрыть баннер до следующего сезона" title="Скрыть до следующего сезона">✕</button>
+            </div>
+          </div>
+
+          <section class="today-box" id="todayBox" aria-label="Сегодня на пасеке" hidden></section>
+
           <div class="gallery-hero">
             <div class="gallery-hero-head">
               <div>
@@ -97,6 +126,8 @@
               <div class="filters" id="categoryFilters"></div>
             </div>
           </div>
+          <div class="fav-limit-hint" id="galleryFavHint" role="status" aria-live="polite" hidden></div>
+          <section class="favorites-box" id="galleryFavorites" aria-label="Избранные шпаргалки" hidden></section>
           <div class="gallery-grid" id="galleryGrid"></div>
         </section>
 
@@ -174,6 +205,52 @@
             <p class="section-game-sub">Таймеры боссов, шансы на одарённость, скрытые бонусы плантаторов и шпаргалка по SSA.</p>
           </div>
           <div class="memos-grid" id="memosGrid"></div>
+
+          <!-- Блок экспорта и импорта прогресса (вне #memosGrid, не перерисовывается renderMemos) -->
+          <section class="hive-section progress-transfer-box" id="progressTransferBox" aria-labelledby="progressTransferTitle">
+            <h3 id="progressTransferTitle">💾 Мой прогресс</h3>
+            <p class="progress-transfer-desc">Сохрани прогресс (настройки, трекер крафта, квесты NPC, таймеры и чек-листы), чтобы перенести его на другое устройство или не потерять при очистке браузера.</p>
+
+            <div class="progress-transfer-grid">
+              <div class="progress-transfer-col">
+                <div class="progress-col-title">📤 Сохранить</div>
+                <p class="progress-col-hint">Скачай JSON-файл или скопируй код переноса.</p>
+                <div class="progress-btn-row">
+                  <button type="button" class="small-btn progress-btn-primary" id="progressExportFileBtn">📄 Скачать файл</button>
+                  <button type="button" class="small-btn" id="progressExportCodeBtn">📋 Скопировать код</button>
+                </div>
+                <div class="progress-manual-wrap" id="progressExportCodeWrap" hidden>
+                  <label class="progress-field-label" for="progressExportCodeInput">Код для ручного копирования:</label>
+                  <textarea id="progressExportCodeInput" class="progress-textarea" rows="3" readonly spellcheck="false" aria-label="Код прогресса для ручного копирования"></textarea>
+                </div>
+              </div>
+
+              <div class="progress-transfer-col">
+                <div class="progress-col-title">📥 Загрузить</div>
+                <p class="progress-col-hint">Выбери JSON-файл или вставь код. Текущий прогресс будет заменён.</p>
+                <div class="progress-btn-row">
+                  <button type="button" class="small-btn" id="progressImportFileBtn">📂 Выбрать файл (.json)</button>
+                  <input type="file" id="progressFileInput" accept=".json,application/json" hidden>
+                </div>
+                <label class="progress-field-label" for="progressImportCodeInput">Или вставь код переноса:</label>
+                <textarea id="progressImportCodeInput" class="progress-textarea" rows="3" placeholder="Вставь сюда код прогресса..." spellcheck="false"></textarea>
+                <div class="progress-btn-row">
+                  <button type="button" class="small-btn progress-btn-primary" id="progressImportCodeBtn">✅ Загрузить код</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="progress-status" id="progressStatus" role="status" aria-live="polite" hidden></div>
+          </section>
+        </section>
+
+        <!-- Вкладка: Таймеры пасеки -->
+        <section id="tab-timers" class="tab-content section-panel">
+          <div class="section-head-bar">
+            <h1 class="section-game-title">⏱️ Таймеры пасеки</h1>
+            <p class="section-game-sub">Спавны по часам и личные откаты боссов, диспенсеров и плантаторов с учётом Gifted Vicious Bee.</p>
+          </div>
+          <div id="timersView"></div>
         </section>
 
         <!-- Вкладка: Бисмас (подготовка, подарки по пыльце и цветочки) -->
@@ -182,6 +259,7 @@
             <h1 class="section-game-title">🎄 Бисмас (Beesmas)</h1>
             <p class="section-game-sub">Чек-лист подготовки к ивенту, очерёдность подарков NPC для каждой пыльцы и поля для квестов на цветочки.</p>
           </div>
+          <div class="beesmas-mode-bar" id="beesmasModeBar"></div>
           <div class="hive-switcher" id="beesmasSwitcher"></div>
           <div id="beesmasView"></div>
         </section>
@@ -214,6 +292,9 @@
     </div>
   </div>
 
+  <!-- Кнопка «Наверх» (после 400px прокрутки) -->
+  <button type="button" class="back-to-top-btn" id="backToTopBtn" aria-label="Наверх" title="Наверх" hidden>↑ Наверх</button>
+
   <!-- Нижняя панель навигации (телефон) -->
   <nav class="mobile-bottom-nav" aria-label="Быстрая навигация">
     <button type="button" class="tab-btn mobile-nav-btn active" data-tab="gallery"><span class="nav-hex" aria-hidden="true"><svg class="nav-hex-bg" viewBox="0 0 40 44" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 2.5L36.5 12V32L20 41.5L3.5 32V12L20 2.5Z" stroke="#2B2118" stroke-width="3.2" stroke-linejoin="round"/></svg><span class="nav-hex-ico">🗺️</span></span><span class="nav-label">Шпаргалки</span></button>
@@ -234,12 +315,29 @@
       <button type="button" class="mobile-more-close" id="mobileMoreClose" aria-label="Закрыть меню">✕</button>
     </div>
     <div class="mobile-more-grid">
+      <div class="mobile-more-group" data-mobile-group="guides" role="group" aria-labelledby="mobileGroup_guides">
+        <div class="tabs-group-title" id="mobileGroup_guides">📚 Гайды</div>
         <button type="button" class="tab-btn mobile-sheet-btn" data-tab="boost"><span class="nav-hex" aria-hidden="true"><svg class="nav-hex-bg" viewBox="0 0 40 44" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 2.5L36.5 12V32L20 41.5L3.5 32V12L20 2.5Z" stroke="#2B2118" stroke-width="3.2" stroke-linejoin="round"/></svg><span class="nav-hex-ico">⚡</span></span><span class="nav-label">Буст</span></button>
         <button type="button" class="tab-btn mobile-sheet-btn" data-tab="challenges"><span class="nav-hex" aria-hidden="true"><svg class="nav-hex-bg" viewBox="0 0 40 44" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 2.5L36.5 12V32L20 41.5L3.5 32V12L20 2.5Z" stroke="#2B2118" stroke-width="3.2" stroke-linejoin="round"/></svg><span class="nav-hex-ico">🤖</span></span><span class="nav-label">Челленджи</span></button>
-        <button type="button" class="tab-btn mobile-sheet-btn" data-tab="memos"><span class="nav-hex" aria-hidden="true"><svg class="nav-hex-bg" viewBox="0 0 40 44" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 2.5L36.5 12V32L20 41.5L3.5 32V12L20 2.5Z" stroke="#2B2118" stroke-width="3.2" stroke-linejoin="round"/></svg><span class="nav-hex-ico">📌</span></span><span class="nav-label">Памятки</span></button>
-        <button type="button" class="tab-btn mobile-sheet-btn" data-tab="beesmas"><span class="nav-hex" aria-hidden="true"><svg class="nav-hex-bg" viewBox="0 0 40 44" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 2.5L36.5 12V32L20 41.5L3.5 32V12L20 2.5Z" stroke="#2B2118" stroke-width="3.2" stroke-linejoin="round"/></svg><span class="nav-hex-ico">🎄</span></span><span class="nav-label">Бисмас</span></button>
+      </div>
+      <div class="mobile-more-group" data-mobile-group="progress" role="group" aria-labelledby="mobileGroup_progress">
+        <div class="tabs-group-title" id="mobileGroup_progress">📈 Мой прогресс</div>
         <button type="button" class="tab-btn mobile-sheet-btn" data-tab="npcs"><span class="nav-hex" aria-hidden="true"><svg class="nav-hex-bg" viewBox="0 0 40 44" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 2.5L36.5 12V32L20 41.5L3.5 32V12L20 2.5Z" stroke="#2B2118" stroke-width="3.2" stroke-linejoin="round"/></svg><span class="nav-hex-ico">🐻</span></span><span class="nav-label">NPC и квесты</span></button>
+        <button type="button" class="tab-btn mobile-sheet-btn" data-tab="timers"><span class="nav-hex" aria-hidden="true"><svg class="nav-hex-bg" viewBox="0 0 40 44" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 2.5L36.5 12V32L20 41.5L3.5 32V12L20 2.5Z" stroke="#2B2118" stroke-width="3.2" stroke-linejoin="round"/></svg><span class="nav-hex-ico">⏱️</span></span><span class="nav-label">Таймеры</span></button>
+      </div>
+      <div class="mobile-more-group" data-mobile-group="world" role="group" aria-labelledby="mobileGroup_world">
+        <div class="tabs-group-title" id="mobileGroup_world">🗺️ Мир</div>
+        <button type="button" class="tab-btn mobile-sheet-btn" data-tab="memos"><span class="nav-hex" aria-hidden="true"><svg class="nav-hex-bg" viewBox="0 0 40 44" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 2.5L36.5 12V32L20 41.5L3.5 32V12L20 2.5Z" stroke="#2B2118" stroke-width="3.2" stroke-linejoin="round"/></svg><span class="nav-hex-ico">📌</span></span><span class="nav-label">Памятки</span></button>
+      </div>
+      <div class="mobile-more-group" data-mobile-group="now" role="group" aria-labelledby="mobileGroup_now">
+        <div class="tabs-group-title" id="mobileGroup_now">🔔 Сейчас</div>
+        <button type="button" class="tab-btn mobile-sheet-btn" data-tab="beesmas"><span class="nav-hex" aria-hidden="true"><svg class="nav-hex-bg" viewBox="0 0 40 44" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 2.5L36.5 12V32L20 41.5L3.5 32V12L20 2.5Z" stroke="#2B2118" stroke-width="3.2" stroke-linejoin="round"/></svg><span class="nav-hex-ico">🎄</span></span><span class="nav-label">Бисмас</span></button>
         <button type="button" class="tab-btn mobile-sheet-btn" data-tab="news"><span class="nav-hex" aria-hidden="true"><svg class="nav-hex-bg" viewBox="0 0 40 44" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 2.5L36.5 12V32L20 41.5L3.5 32V12L20 2.5Z" stroke="#2B2118" stroke-width="3.2" stroke-linejoin="round"/></svg><span class="nav-hex-ico">📰</span></span><span class="nav-label">Новости</span></button>
+      </div>
+    </div>
+    <div class="mobile-more-links-wrap" id="mobileMoreLinksWrap">
+      <div class="mobile-more-links-title">Внешние ссылки</div>
+      <div class="mobile-more-links" id="mobileMoreLinks"></div>
     </div>
   </div>
 

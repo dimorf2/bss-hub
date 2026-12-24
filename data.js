@@ -1,31 +1,6 @@
 // Даты проверки гайдов: поле verifiedAt (например, "2026-12" или "декабрь 2026").
 // Если оставить "" — подпись «Проверено: месяц год» на сайте не показывается.
 
-// Сезонные и праздничные палитры оформления.
-// Новые темы добавлять сюда; даты Пасхи (православной) дописать после 2030.
-const THEMES = [
-  { id: "default", label: "Обычная", kind: "base", priority: 0 },
-  { id: "winter", label: "❄️ Зима", kind: "season", priority: 10, range: { from: "12-01", to: "02-29" } },
-  { id: "spring", label: "🌸 Весна", kind: "season", priority: 10, range: { from: "03-01", to: "05-31" } },
-  { id: "summer", label: "☀️ Лето", kind: "season", priority: 10, range: { from: "06-01", to: "08-31" } },
-  { id: "autumn", label: "🍂 Осень", kind: "season", priority: 10, range: { from: "09-01", to: "11-30" } },
-  { id: "newyear", label: "🎄 Новый год", kind: "holiday", priority: 50, range: { from: "12-15", to: "01-15" } },
-  { id: "halloween", label: "🎃 Хэллоуин", kind: "holiday", priority: 50, range: { from: "10-20", to: "11-10" } },
-  {
-    id: "easter",
-    label: "🐣 Пасха",
-    kind: "holiday",
-    priority: 50,
-    dates: [
-      "2026-04-09..2026-04-19",
-      "2027-04-29..2027-05-09",
-      "2028-04-13..2028-04-23",
-      "2029-04-05..2029-04-15",
-      "2030-04-25..2030-05-05"
-    ]
-  }
-];
-
 // Быстрые ссылки в шапке
 const QUICK_LINKS = [
   { title: "📖 BSS Wiki", url: "https://bee-swarm-simulator.fandom.com/wiki/Bee_Swarm_Simulator_Wiki" },
@@ -1235,7 +1210,7 @@ const HIVE_COMBOS = {
   verifiedAt: "",
   warning: "Система находится в тестировании: Onett планирует ребалансить комбо (в том числе комбо с Inspire, которые назвал слишком сильными) и добавлять новые варианты. Не перестраивай основной улей до выхода обновления.",
   rules: [
-    "На тестовом сервере обкатывается около <strong>125 разных комбо</strong> для синих, красных, белых и смешанных ульев.",
+    "По данным с тестового сервера на 19 декабря 2026 — <strong>202 комбо</strong> для синих, красных, белых и смешанных ульев (тестовая версия, до релиза в основной игре список и баланс могут измениться).",
     "Чтобы активировать комбо, нужно расставить нужных пчёл в соседних слотах в <strong>определённой геометрической фигуре</strong> (например, буквой V или в линию).",
     "Часть комбо требует одарённых (<strong>Gifted</strong>) пчёл или конкретные мутации.",
     "Одна пчела может входить только в одно комбо, но в улье можно собрать сразу несколько комбо одновременно (на тестах собирали до ~9).",
@@ -1251,27 +1226,14 @@ const HIVE_COMBOS = {
     "Новый предмет для перестановки двух пчёл в улье <strong>без потери уровня и мутаций</strong>.",
     "Способ получения в основной игре пока не объявлен."
   ],
-  // Шаблон для заполнения после релиза — просто дописывай объекты сюда
-  savedCombos: [
-    {
-      name: "Синий улей — связки появятся после релиза",
-      hive: "Blue",
-      pattern: "Фигура / слоты (TBD)",
-      effect: "Бонус комбо появится после финального патча и ребаланса."
-    },
-    {
-      name: "Красный улей — связки появятся после релиза",
-      hive: "Red",
-      pattern: "Фигура / слоты (TBD)",
-      effect: "Бонус комбо появится после финального патча и ребаланса."
-    },
-    {
-      name: "Белый улей — связки появятся после релиза",
-      hive: "White",
-      pattern: "Фигура / слоты (TBD)",
-      effect: "Бонус комбо появится после финального патча и ребаланса."
-    }
-  ]
+  // Шаблон для заполнения после релиза — просто дописывай объекты сюда:
+  // {
+  //   name: "Название комбо",
+  //   hive: "Blue | Red | White",
+  //   pattern: "Фигура / слоты",
+  //   effect: "Описание эффекта комбо"
+  // }
+  savedCombos: []
 };
 
 // Ротация буста по цветам пыльцы
@@ -2798,6 +2760,8 @@ const MEMOS = [
 
 // Гайд по Бисмасу (подготовка, очерёдность подарков по пыльце и цветочки для квестов)
 const BEESMAS_GUIDE = {
+  // Даты примерные — поправить после объявления
+  event: { from: "2026-12-25", to: "2027-01-31" },
   prep: {
     verifiedAt: "",
     intro: "Бисмас (Beesmas) — главный зимний ивент Bee Swarm Simulator с праздничными квестами NPC, орнаментами на ёлку, каталогом Bee Bear, снежинками и пряничными мишками. Чем лучше подготовлен аккаунт до старта, тем быстрее ты откроешь подарки, машины и лимитированный каталог.",
@@ -3036,7 +3000,7 @@ const NPC_QUESTS = [
       { at: 10, text: "Расширение Beequip Case и редкие воски / Smoothies" },
       { at: 15, text: "Максимальные слоты под биквипы и эндгейм-награды" }
     ],
-    tip: "<strong>Обязателен на любом этапе:</strong> без открытых слотов под биквипы улей теряет огромную долю капасити, конверта и полина. Закрывай параллельно с плантаторами.",
+    tip: "<strong>Обязателен на любом этапе:</strong> без открытых слотов под биквипы улей теряет огромную долю капасити, конверта и пыльцы. Закрывай параллельно с плантаторами.",
     wikiUrl: "https://bee-swarm-simulator.fandom.com/wiki/Dapper_Bear",
     internalLink: { type: "farm_guide", section: "waxes", label: "🕯️ Гайд: Ваксы" }
   },
@@ -3231,5 +3195,148 @@ const NPC_QUESTS = [
     tip: "Всю подготовку, приоритет подарков по цвету пыльцы и поля для квестов на цветочки смотри во вкладке <strong>«🎄 Бисмас»</strong>.",
     wikiUrl: "https://bee-swarm-simulator.fandom.com/wiki/Bee_Bear",
     internalLink: { type: "beesmas", subTab: "prep", label: "🎄 Раздел Бисмас" }
+  }
+];
+
+// === Таймеры пасеки (значения взяты строго из MEMOS и данных проекта) ===
+const TIMERS = [
+  // По часам (type: "clock")
+  {
+    id: "puffshrooms",
+    type: "clock",
+    label: "Пафшрумы (Puffshrooms)",
+    icon: "🍄",
+    minutes: [15, 45],
+    note: "Спавнятся на сервере каждые полчаса: в xx:15 и xx:45"
+  },
+  {
+    id: "mondo_chick",
+    type: "clock",
+    label: "Mondo Chick",
+    icon: "🐥",
+    minutes: [0],
+    activeMin: 15,
+    note: "Спавнится каждый час в xx:00, исчезает через 15 минут"
+  },
+
+  // Боссы и мобы (type: "cooldown", viciousBonus: true → -15% с Gifted Vicious Bee)
+  {
+    id: "king_beetle",
+    type: "cooldown",
+    label: "King Beetle",
+    icon: "🪲",
+    durationMin: 24 * 60,
+    viciousBonus: true,
+    note: "Базовый откат: 24ч"
+  },
+  {
+    id: "coconut_crab",
+    type: "cooldown",
+    label: "Coconut Crab",
+    icon: "🦀",
+    durationMin: 36 * 60,
+    viciousBonus: true,
+    note: "Базовый откат: 36ч"
+  },
+  {
+    id: "tunnel_bear",
+    type: "cooldown",
+    label: "Tunnel Bear",
+    icon: "🐻",
+    durationMin: 48 * 60,
+    viciousBonus: true,
+    note: "Базовый откат: 48ч"
+  },
+  {
+    id: "stump_snail",
+    type: "cooldown",
+    label: "Stump Snail",
+    icon: "🐌",
+    durationMin: 96 * 60,
+    viciousBonus: true,
+    note: "Базовый откат: 96ч"
+  },
+  {
+    id: "werewolf",
+    type: "cooldown",
+    label: "Werewolf",
+    icon: "🐺",
+    durationMin: 60,
+    viciousBonus: true,
+    note: "Из раздела Фарм (Glue): каждый час"
+  },
+
+  // Активности, диспенсеры и плантаторы (type: "cooldown")
+  {
+    id: "wind_shrine",
+    type: "cooldown",
+    label: "Донат в Wind Shrine",
+    icon: "🌬️",
+    durationMin: 60,
+    note: "Кулдаун между донатами — 1 час"
+  },
+  {
+    id: "brown_bear_quest",
+    type: "cooldown",
+    label: "Квест Brown Bear",
+    icon: "🧸",
+    durationMin: 60,
+    note: "Откат между заданиями — 1 час"
+  },
+  {
+    id: "glue_dispenser",
+    type: "cooldown",
+    label: "Glue Dispenser",
+    icon: "🧴",
+    durationMin: 22 * 60,
+    note: "Логово Gummy Bear — каждые 22 часа"
+  },
+  {
+    id: "robo_pass",
+    type: "cooldown",
+    label: "Бесплатный Robo Pass",
+    icon: "🤖",
+    durationMin: 22 * 60,
+    note: "У Robo Bear — раз в 22 часа"
+  },
+  {
+    id: "stick_bug_challenge",
+    type: "cooldown",
+    label: "Stick Bug Challenge",
+    icon: "🦗",
+    durationMin: 36 * 60,
+    note: "Бесплатный запуск — раз в 36 часов"
+  },
+  {
+    id: "gingerbread_house",
+    type: "cooldown",
+    label: "Gingerbread House",
+    icon: "🏠",
+    durationMin: 120,
+    note: "Бисмас — сбор раз в 2 часа"
+  },
+  {
+    id: "neonberries_chain",
+    type: "cooldown",
+    label: "Цепочка на Neonberries",
+    icon: "🧪",
+    durationMin: 7 * 24 * 60,
+    note: "Pesticide Planter: Stump → Mountain Top → Coconut (КД 7 дней)"
+  },
+  {
+    id: "candy_stump_glue",
+    type: "cooldown",
+    label: "Candy Planter ×3 на Stump",
+    icon: "🍬",
+    durationMin: 7 * 24 * 60,
+    note: "Гарантированно 10 Glue (КД ~7 дней)"
+  },
+  {
+    id: "plastic_smoothie",
+    type: "cooldown",
+    label: "Plastic Planter → Smoothie",
+    icon: "🥤",
+    durationMin: 36 * 24 * 60,
+    note: "Super Smoothie на любом поле (КД ~36 дней)"
   }
 ];
