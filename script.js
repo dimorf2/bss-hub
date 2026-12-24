@@ -5,6 +5,10 @@ const memosEl = document.getElementById("memosGrid");
 const newsViewEl = document.getElementById("newsView");
 const beesmasSwitcherEl = document.getElementById("beesmasSwitcher");
 const beesmasViewEl = document.getElementById("beesmasView");
+const npcSearchInput = document.getElementById("npcSearchInput");
+const npcClearBtn = document.getElementById("npcClearBtn");
+const npcFiltersEl = document.getElementById("npcFilters");
+const npcGridEl = document.getElementById("npcGrid");
 const searchInput = document.getElementById("searchInput");
 const globalSearchEl = document.getElementById("globalSearch");
 const globalSearchInput = document.getElementById("globalSearchInput");
@@ -14,7 +18,7 @@ const mobileMoreBtn = document.getElementById("mobileMoreBtn");
 const mobileMoreSheet = document.getElementById("mobileMoreSheet");
 const mobileMoreBackdrop = document.getElementById("mobileMoreBackdrop");
 const mobileMoreClose = document.getElementById("mobileMoreClose");
-const MOBILE_MORE_TABS = new Set(["boost", "challenges", "memos", "beesmas", "news"]);
+const MOBILE_MORE_TABS = new Set(["boost", "challenges", "memos", "beesmas", "npcs", "news"]);
 
 const hiveSwitcherEl = document.getElementById("hiveSwitcher");
 const hiveViewEl = document.getElementById("hiveView");
@@ -157,7 +161,7 @@ function parseNonNegativeBigInt(raw) {
 
 // Состояние интерфейса (вкладка, выбранный улей, буст, челлендж и параметры Bee Bond)
 const UI_STATE_KEY = "bss_hub_ui_v1";
-const VALID_TABS = new Set(["gallery", "hives", "boost", "challenges", "farm", "calc", "memos", "beesmas", "news"]);
+const VALID_TABS = new Set(["gallery", "hives", "boost", "challenges", "farm", "calc", "memos", "beesmas", "npcs", "news"]);
 const VALID_SEASON_THEMES = new Set(["auto", ...(Array.isArray(THEMES) ? THEMES.map((t) => t.id) : [])]);
 const VALID_HIVES = new Set([...HIVES.map((h) => h.id), "progression", "helpers", "combos"]);
 const VALID_HELPER_HIVES = new Set(HELPER_HIVES.map((h) => h.id));
@@ -177,6 +181,7 @@ let uiState = {
   farmSubTab: "resources",
   beesmasSubTab: "prep",
   beesmasGiftColor: "all",
+  npcFilter: "all",
   newsLang: "ru",
   newsSource: "all",
   bond: {
@@ -206,6 +211,7 @@ try {
     if (["resources", "guide"].includes(savedUi.farmSubTab)) uiState.farmSubTab = savedUi.farmSubTab;
     if (["prep", "gifts", "flowers"].includes(savedUi.beesmasSubTab)) uiState.beesmasSubTab = savedUi.beesmasSubTab;
     if (["all", "blue", "red", "white"].includes(savedUi.beesmasGiftColor)) uiState.beesmasGiftColor = savedUi.beesmasGiftColor;
+    if (["all", "story", "infinite", "special"].includes(savedUi.npcFilter)) uiState.npcFilter = savedUi.npcFilter;
     if (["ru", "orig"].includes(savedUi.newsLang)) uiState.newsLang = savedUi.newsLang;
     if (["all", "roblox", "wiki"].includes(savedUi.newsSource)) uiState.newsSource = savedUi.newsSource;
     if (isPlainObject(savedUi.bond)) {
@@ -382,7 +388,7 @@ let lastPinchDist = null;
 
 // Плавное появление карточек и секций при скролле (IntersectionObserver)
 const REVEAL_SELECTOR =
-  ".card, .farm-card, .memo-card, .hive-section, .craft-goal-card, .news-post, .blender-card";
+  ".card, .farm-card, .memo-card, .npc-card, .hive-section, .craft-goal-card, .news-post, .blender-card";
 const revealedKeys = new Set();
 const reducedMotionQuery = window.matchMedia
   ? window.matchMedia("(prefers-reduced-motion: reduce)")
@@ -498,6 +504,9 @@ function ensureTabRendered(tabId) {
   } else if (tabId === "beesmas") {
     renderBeesmasSwitcher();
     renderBeesmasView();
+  } else if (tabId === "npcs") {
+    renderNpcFilters();
+    renderNpcGrid();
   } else if (tabId === "news") {
     initNewsTab();
   }
@@ -554,7 +563,11 @@ if (mobileMoreClose) {
 
 function switchMainTab(tabId, persist = true) {
   const safeTab = VALID_TABS.has(tabId) ? tabId : "gallery";
+  const wasRenderedBefore = renderedTabs.has(safeTab);
   ensureTabRendered(safeTab);
+  if (safeTab === "npcs" && wasRenderedBefore) {
+    syncNpcCraftSyncedCards();
+  }
   let activeBtn = null;
   document.querySelectorAll(".tab-btn").forEach((b) => {
     const isActive = b.dataset.tab === safeTab;
@@ -3474,6 +3487,365 @@ function renderBeesmasView() {
   observeReveal(beesmasViewEl, "beesmas:flowers");
 }
 
+// 9.3. Вкладка «NPC и квесты» (вехи наград, трекер прогресса и синхронизация с трекером крафта)
+const NPC_QUEST_KEY = "bss_hub_npc_quests_v1";
+let npcQuestCounts = {};
+try {
+  const savedNpc = JSON.parse(localStorage.getItem(NPC_QUEST_KEY) || "{}");
+  if (isPlainObject(savedNpc)) {
+    for (const [k, v] of Object.entries(savedNpc)) {
+      npcQuestCounts[k] = sanitizeInt(v, 100000);
+    }
+  }
+} catch (_) {
+  npcQuestCounts = {};
+}
+
+function saveNpcQuestCounts() {
+  try {
+    localStorage.setItem(NPC_QUEST_KEY, JSON.stringify(npcQuestCounts));
+  } catch (_) {}
+}
+
+function getNpcQuestCount(npc) {
+  if (!npc) return 0;
+  if (npc.craftMilestoneKey && isPlainObject(craftState.milestones)) {
+    return sanitizeInt(craftState.milestones[npc.craftMilestoneKey] || 0, npc.maxTrack || 100000);
+  }
+  return sanitizeInt(npcQuestCounts[npc.id] || 0, npc.maxTrack || 100000);
+}
+
+function setNpcQuestCount(npc, rawVal) {
+  if (!npc) return 0;
+  const maxAllowed = npc.maxTrack || 100000;
+  const val = sanitizeInt(rawVal, maxAllowed);
+  if (npc.craftMilestoneKey) {
+    craftState.milestones[npc.craftMilestoneKey] = val;
+    saveCraftState();
+    if (renderedTabs.has("calc")) {
+      const currentGoal = CRAFT_GOALS.find((g) => g.id === craftState.goalId) || CRAFT_GOALS[0];
+      const msInput = craftViewEl.querySelector(`input[data-ms-input="${npc.craftMilestoneKey}"]`);
+      if (msInput) msInput.value = val > 0 ? val : "";
+      updateCraftProgressUI(currentGoal, { updateBlender: false });
+    }
+  } else {
+    npcQuestCounts[npc.id] = val;
+    saveNpcQuestCounts();
+  }
+  return val;
+}
+
+function updateNpcCardProgressDom(card, npc, count) {
+  if (!card || !npc) return;
+  const target = npc.totalQuests || npc.targetTrack || 0;
+  const pct = target > 0 ? Math.min(100, (count / target) * 100) : 0;
+
+  const fillEl = card.querySelector(".npc-bar-fill");
+  if (fillEl) fillEl.style.width = `${pct.toFixed(1)}%`;
+
+  const statusEl = card.querySelector(".npc-tracker-status");
+  if (statusEl) {
+    if (npc.totalQuests) {
+      statusEl.textContent =
+        count >= npc.totalQuests
+          ? `✅ Выполнено (${formatIntRu(count)} / ${formatIntRu(npc.totalQuests)})`
+          : `${formatIntRu(count)} / ${formatIntRu(npc.totalQuests)} (${Math.round(pct)}%)`;
+    } else if (npc.id === "polar_bear") {
+      statusEl.textContent = `${formatIntRu(count)} Polar Power (+${formatIntRu(count * 5)}% энергии пчёл)`;
+    } else if (npc.targetTrack) {
+      statusEl.textContent =
+        count >= npc.targetTrack
+          ? `✅ Цель ${formatIntRu(npc.targetTrack)} закрыта (${formatIntRu(count)})`
+          : `${formatIntRu(count)} / ${formatIntRu(npc.targetTrack)} (${Math.round(pct)}%)`;
+    }
+  }
+
+  card.querySelectorAll(".npc-milestone[data-at]").forEach((li) => {
+    const atVal = Number(li.dataset.at) || 0;
+    const isDone = atVal > 0 && count >= atVal;
+    li.classList.toggle("done", isDone);
+    const mark = li.querySelector(".npc-ms-badge");
+    if (mark) {
+      mark.textContent = isDone ? `✅ ${atVal}` : `#${atVal}`;
+    }
+  });
+}
+
+function syncNpcCraftSyncedCards() {
+  if (!npcGridEl || typeof NPC_QUESTS === "undefined") return;
+  NPC_QUESTS.forEach((npc) => {
+    if (!npc.craftMilestoneKey) return;
+    const card = npcGridEl.querySelector(`.npc-card[data-npc-id="${npc.id}"]`);
+    if (!card) return;
+    const val = getNpcQuestCount(npc);
+    const inp = card.querySelector(`input[data-npc-input="${npc.id}"]`);
+    if (inp) inp.value = val > 0 ? val : "";
+    updateNpcCardProgressDom(card, npc, val);
+  });
+}
+
+function openNpcInternalLink(link) {
+  if (!link || !link.type) return;
+  if (link.type === "progression") {
+    activeHiveId = "progression";
+    uiState.hiveId = "progression";
+    uiState.progSubTab = link.subTab || "roadmap";
+    saveUiState();
+    switchMainTab("hives");
+    renderHiveSwitcher();
+    renderHiveView();
+  } else if (link.type === "craft_goal") {
+    craftState.subTab = "craft";
+    craftState.goalId = link.id;
+    const targetGoal = CRAFT_GOALS.find((g) => g.id === link.id);
+    if (targetGoal && craftState.goalFilter !== "all" && craftState.goalFilter !== targetGoal.group) {
+      craftState.goalFilter = "all";
+    }
+    saveCraftState();
+    switchMainTab("calc");
+    renderCalcSwitcher();
+    renderCraftTrackerUI();
+  } else if (link.type === "challenge") {
+    activeChallengeId = link.id;
+    uiState.challengeId = link.id;
+    saveUiState();
+    switchMainTab("challenges");
+    renderChallengeSwitcher();
+    renderChallengeView();
+  } else if (link.type === "farm_guide") {
+    uiState.farmSubTab = "guide";
+    saveUiState();
+    switchMainTab("farm");
+    renderFarmSwitcher();
+  } else if (link.type === "beesmas") {
+    uiState.beesmasSubTab = link.subTab || "prep";
+    saveUiState();
+    switchMainTab("beesmas");
+    renderBeesmasSwitcher();
+    renderBeesmasView();
+  }
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function renderNpcFilters() {
+  if (!npcFiltersEl || typeof NPC_QUESTS === "undefined") return;
+  const defs = [
+    { id: "all", label: `Все (${NPC_QUESTS.length})` },
+    { id: "story", label: `📜 Сюжетные (${NPC_QUESTS.filter((n) => n.group === "story").length})` },
+    { id: "infinite", label: `♾️ Бесконечные (${NPC_QUESTS.filter((n) => n.group === "infinite").length})` },
+    { id: "special", label: `⭐ Особые и ивент (${NPC_QUESTS.filter((n) => n.group === "special").length})` }
+  ];
+
+  npcFiltersEl.innerHTML = defs
+    .map(
+      (f) => `
+      <button type="button" class="filter-btn ${f.id === uiState.npcFilter ? "active" : ""}" data-npc-filter="${f.id}">
+        ${f.label}
+      </button>
+    `
+    )
+    .join("");
+
+  npcFiltersEl.querySelectorAll("button[data-npc-filter]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      uiState.npcFilter = btn.dataset.npcFilter;
+      saveUiState();
+      renderNpcFilters();
+      renderNpcGrid();
+    });
+  });
+}
+
+function renderNpcGrid(highlightId = null) {
+  if (!npcGridEl || typeof NPC_QUESTS === "undefined") return;
+  const targetId = typeof highlightId === "string" ? highlightId : null;
+  const query = npcSearchInput ? npcSearchInput.value.trim().toLowerCase() : "";
+
+  if (npcClearBtn) {
+    npcClearBtn.style.display = query ? "inline-flex" : "none";
+  }
+
+  const filtered = NPC_QUESTS.filter((npc) => {
+    const matchGroup = uiState.npcFilter === "all" || npc.group === uiState.npcFilter;
+    if (!matchGroup) return false;
+    if (!query) return true;
+    const hay = [
+      npc.name,
+      npc.ruName,
+      npc.groupLabel,
+      npc.location,
+      npc.unlock,
+      stripHtmlTags(npc.tip || ""),
+      ...(npc.milestones || []).map((m) => `${m.at || ""} ${m.text}`)
+    ]
+      .join(" ")
+      .toLowerCase();
+    return hay.includes(query);
+  });
+
+  if (!filtered.length) {
+    npcGridEl.innerHTML = `<p class="empty-msg">NPC или награда по запросу не найдены. Попробуй другое название (например: Spirit Petal, Star Egg, Translator, Polar).</p>`;
+    return;
+  }
+
+  npcGridEl.innerHTML = filtered
+    .map((npc) => {
+      const hasTracker = Boolean(npc.totalQuests || npc.targetTrack);
+      const count = hasTracker ? getNpcQuestCount(npc) : 0;
+      const target = npc.totalQuests || npc.targetTrack || 0;
+      const pct = target > 0 ? Math.min(100, (count / target) * 100) : 0;
+      const themeCls = npc.theme ? `theme-${npc.theme}` : "";
+      const wikiHref = safeExternalUrl(npc.wikiUrl);
+
+      const milestonesHtml = (npc.milestones || [])
+        .map((m) => {
+          const isDone = Boolean(hasTracker && m.at && count >= m.at);
+          return `
+            <li class="npc-milestone ${isDone ? "done" : ""}" ${m.at ? `data-at="${m.at}"` : ""}>
+              ${
+                m.at
+                  ? `<span class="npc-ms-badge">${isDone ? `✅ ${m.at}` : `#${m.at}`}</span>`
+                  : `<span class="npc-ms-dot" aria-hidden="true">•</span>`
+              }
+              <span>${escapeAttr(m.text)}</span>
+            </li>
+          `;
+        })
+        .join("");
+
+      const trackerHtml = hasTracker
+        ? `
+          <div class="npc-tracker">
+            <div class="npc-tracker-top">
+              <span class="npc-tracker-label">${npc.unitLabel ? escapeAttr(npc.unitLabel) : "Пройдено квестов"}</span>
+              <span class="npc-tracker-status"></span>
+            </div>
+            <div class="npc-tracker-controls">
+              <input type="number" min="0" max="${npc.maxTrack || 10000}" step="1" class="craft-num-input" data-npc-input="${npc.id}" value="${count > 0 ? count : ""}" placeholder="0" aria-label="Количество квестов: ${escapeAttr(npc.name)}">
+              <button type="button" class="craft-quick-btn" data-npc-add="${npc.id}" data-delta="1">+1</button>
+              <button type="button" class="craft-quick-btn" data-npc-add="${npc.id}" data-delta="5">+5</button>
+              ${
+                npc.totalQuests
+                  ? `<button type="button" class="craft-quick-btn" data-npc-set="${npc.id}" data-val="${npc.totalQuests}">Макс</button>`
+                  : `<button type="button" class="craft-quick-btn" data-npc-set="${npc.id}" data-val="0">Сброс</button>`
+              }
+            </div>
+            <div class="item-bar"><div class="item-bar-fill npc-bar-fill" style="width:${pct.toFixed(1)}%"></div></div>
+            ${
+              npc.craftMilestoneKey
+                ? `<div class="npc-sync-hint">🔗 Синхронизировано с трекером крафта</div>`
+                : ""
+            }
+          </div>
+        `
+        : "";
+
+      return `
+        <article class="npc-card ${themeCls} ${targetId === npc.id ? "highlight-card" : ""}" data-npc-id="${npc.id}">
+          <div class="npc-card-head">
+            <div class="npc-title-wrap">
+              <h3 class="npc-card-title">${escapeAttr(npc.icon)} ${escapeAttr(npc.name)}</h3>
+              <span class="npc-card-ru">${escapeAttr(npc.ruName)}</span>
+            </div>
+            <span class="farm-cat-badge">${escapeAttr(npc.groupLabel)}</span>
+          </div>
+
+          <div class="npc-meta-chips">
+            <span><strong>📍 Где:</strong> ${escapeAttr(npc.location)}</span>
+            <span><strong>🔓 Доступ:</strong> ${escapeAttr(npc.unlock)}</span>
+          </div>
+
+          ${trackerHtml}
+
+          <div class="npc-milestones-wrap">
+            <div class="npc-sub-label">🏆 Ключевые награды и вехи</div>
+            <ul class="npc-milestones">${milestonesHtml}</ul>
+          </div>
+
+          ${npc.tip ? `<div class="hive-note" style="margin-top:0;">${npc.tip}</div>` : ""}
+
+          <div class="npc-card-actions">
+            ${
+              wikiHref
+                ? `<a href="${escapeAttr(wikiHref)}" target="_blank" rel="noopener noreferrer" class="small-btn" style="text-decoration:none;">📖 Все квесты на Wiki ↗</a>`
+                : ""
+            }
+            ${
+              npc.internalLink
+                ? `<button type="button" class="small-btn" data-npc-jump="${npc.id}">${escapeAttr(npc.internalLink.label)}</button>`
+                : ""
+            }
+          </div>
+        </article>
+      `;
+    })
+    .join("");
+
+  filtered.forEach((npc) => {
+    const card = npcGridEl.querySelector(`.npc-card[data-npc-id="${npc.id}"]`);
+    if (!card) return;
+    if (npc.totalQuests || npc.targetTrack) {
+      updateNpcCardProgressDom(card, npc, getNpcQuestCount(npc));
+    }
+  });
+
+  npcGridEl.querySelectorAll("input[data-npc-input]").forEach((inp) => {
+    inp.addEventListener("input", () => {
+      const npc = NPC_QUESTS.find((n) => n.id === inp.dataset.npcInput);
+      if (!npc) return;
+      const val = setNpcQuestCount(npc, inp.value);
+      updateNpcCardProgressDom(inp.closest(".npc-card"), npc, val);
+    });
+  });
+
+  npcGridEl.querySelectorAll("button[data-npc-add]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const npc = NPC_QUESTS.find((n) => n.id === btn.dataset.npcAdd);
+      if (!npc) return;
+      const delta = Number(btn.dataset.delta) || 1;
+      const val = setNpcQuestCount(npc, getNpcQuestCount(npc) + delta);
+      const card = btn.closest(".npc-card");
+      const inp = card ? card.querySelector(`input[data-npc-input="${npc.id}"]`) : null;
+      if (inp) inp.value = val > 0 ? val : "";
+      updateNpcCardProgressDom(card, npc, val);
+    });
+  });
+
+  npcGridEl.querySelectorAll("button[data-npc-set]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const npc = NPC_QUESTS.find((n) => n.id === btn.dataset.npcSet);
+      if (!npc) return;
+      const val = setNpcQuestCount(npc, Number(btn.dataset.val) || 0);
+      const card = btn.closest(".npc-card");
+      const inp = card ? card.querySelector(`input[data-npc-input="${npc.id}"]`) : null;
+      if (inp) inp.value = val > 0 ? val : "";
+      updateNpcCardProgressDom(card, npc, val);
+    });
+  });
+
+  npcGridEl.querySelectorAll("button[data-npc-jump]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const npc = NPC_QUESTS.find((n) => n.id === btn.dataset.npcJump);
+      if (npc && npc.internalLink) {
+        openNpcInternalLink(npc.internalLink);
+      }
+    });
+  });
+
+  observeReveal(npcGridEl, "npcs");
+}
+
+if (npcSearchInput) {
+  npcSearchInput.addEventListener("input", () => renderNpcGrid());
+}
+
+if (npcClearBtn) {
+  npcClearBtn.addEventListener("click", () => {
+    if (npcSearchInput) npcSearchInput.value = "";
+    renderNpcGrid();
+  });
+}
+
 // 9.5. Вкладка «Новости Onett» (Netlify Function + автоперевод + офлайн-кэш)
 const NEWS_CACHE_KEY = "bss_hub_news_cache_v1";
 const NEWS_CLIENT_TTL_MS = 15 * 60 * 1000;
@@ -4254,6 +4626,26 @@ function buildGlobalSearchIndex() {
     });
   }
 
+  // 9. NPC и квесты
+  if (typeof NPC_QUESTS !== "undefined") {
+    NPC_QUESTS.forEach((npc) => {
+      pushEntry({
+        section: "NPC",
+        badgeClass: "gs-badge-npcs",
+        title: `${npc.icon} ${npc.name} (${npc.ruName})`,
+        subtitle: `${npc.groupLabel} • ${npc.location}`,
+        keywords: `нпс npc квесты quests ${npc.name} ${npc.ruName} ${npc.unlock}`,
+        body: joinCleanParts([
+          npc.location,
+          npc.unlock,
+          npc.tip || "",
+          (npc.milestones || []).map((m) => `${m.at ? m.at + " " : ""}${m.text}`)
+        ]),
+        action: { type: "npc", id: npc.id }
+      });
+    });
+  }
+
   globalSearchIndex = list;
   return list;
 }
@@ -4538,6 +4930,18 @@ function openGlobalSearchResult(entry) {
     renderBeesmasSwitcher();
     renderBeesmasView();
     window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  if (act.type === "npc") {
+    uiState.npcFilter = "all";
+    saveUiState();
+    if (npcSearchInput) npcSearchInput.value = "";
+    switchMainTab("npcs");
+    renderNpcFilters();
+    renderNpcGrid(act.id);
+    const card = npcGridEl ? npcGridEl.querySelector(`.npc-card[data-npc-id="${act.id}"]`) : null;
+    if (card) scrollAndHighlightEl(card);
+    else window.scrollTo({ top: 0, behavior: "smooth" });
   }
 }
 

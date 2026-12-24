@@ -2916,3 +2916,320 @@ const BEESMAS_GUIDE = {
     ]
   }
 };
+
+// === Справочник квестовых NPC (вехи наград, советы и счётчик прогресса) ===
+const NPC_QUESTS = [
+  // --- Сюжетные / конечные линейки ---
+  {
+    id: "black_bear",
+    name: "Black Bear",
+    ruName: "Чёрный медведь",
+    icon: "🐻",
+    group: "story",
+    groupLabel: "Сюжет • 75 квестов",
+    location: "Стартовая зона (у ульев)",
+    unlock: "0 пчёл",
+    totalQuests: 75,
+    maxTrack: 75,
+    repeatableAfter: true,
+    milestones: [
+      { at: 20, text: "Серебряное и золотое яйца в ранней линейке" },
+      { at: 55, text: "Diamond Egg (нужен для Diamond Mask — не тратить!)" },
+      { at: 75, text: "Mythic Egg (финал сюжетки «Mythic in the Making», далее повторяемые квесты)" }
+    ],
+    tip: "По гайду прогрессии обязательно дойди минимум до <strong>Diamond Egg</strong> и не трать его на раннем этапе — оно нужно на Diamond Mask.",
+    wikiUrl: "https://bee-swarm-simulator.fandom.com/wiki/Black_Bear",
+    internalLink: { type: "progression", subTab: "roadmap", label: "📈 План развития" }
+  },
+  {
+    id: "mother_bear",
+    name: "Mother Bear",
+    ruName: "Мама-медведь",
+    icon: "🧸",
+    group: "story",
+    groupLabel: "Сюжет • 16 квестов",
+    location: "У Sunflower Field (стартовая зона)",
+    unlock: "0 пчёл",
+    totalQuests: 16,
+    maxTrack: 16,
+    milestones: [
+      { at: 12, text: "Star Egg (сохрани до получения всех одарённых от Basic до Legendary)" },
+      { at: 16, text: "Star Treat (финал «Family Final» — первый бесплатный Star Treat)" }
+    ],
+    tip: "Линейка завязана на прокачку уровней пчёл (Bond / Treats). <strong>Star Egg не трать рано</strong> — прибереги его вместе со Star Egg от Panda Bear под SSA.",
+    wikiUrl: "https://bee-swarm-simulator.fandom.com/wiki/Mother_Bear",
+    internalLink: { type: "progression", subTab: "roadmap", label: "⭐ Совет по Star Eggs" }
+  },
+  {
+    id: "panda_bear",
+    name: "Panda Bear",
+    ruName: "Панда-медведь",
+    icon: "🐼",
+    group: "story",
+    groupLabel: "Сюжет • 20 квестов",
+    location: "У Bamboo Field (зона 5 пчёл)",
+    unlock: "5 пчёл",
+    totalQuests: 20,
+    maxTrack: 20,
+    milestones: [
+      { at: 10, text: "Боевые квесты на жуков и Ant Challenge (Silver / Gold Egg)" },
+      { at: 15, text: "Star Egg в линейке Ant Challenge (сохрани до SSA!)" },
+      { at: 20, text: "Star Treat (финал боевой линейки)" }
+    ],
+    tip: "Обязательная линейка ради второго <strong>Star Egg</strong> и <strong>Star Treat</strong>. Удобно совмещать с прокачкой Ant Amulet и убийством мобов.",
+    wikiUrl: "https://bee-swarm-simulator.fandom.com/wiki/Panda_Bear",
+    internalLink: { type: "progression", subTab: "roadmap", label: "⭐ Совет по Star Eggs" }
+  },
+  {
+    id: "science_bear",
+    name: "Science Bear",
+    ruName: "Учёный медведь",
+    icon: "🔬",
+    group: "story",
+    groupLabel: "Сюжет • 31 квест",
+    location: "Зона 10 пчёл (рядом с Pineapple Patch)",
+    unlock: "10 пчёл",
+    totalQuests: 31,
+    maxTrack: 31,
+    milestones: [
+      { at: 21, text: "1-й Translator (Переводчик) — отдаём Bucko Bee" },
+      { at: 26, text: "2-й Translator — отдаём Stick Bug" },
+      { at: 31, text: "3-й Translator — отдаём Riley Bee (макс. Science Enhancement)" }
+    ],
+    tip: "Каждый квест навсегда даёт стак <strong>Science Enhancement (+25% Convert Rate)</strong>. Если попался тяжёлый квест на красные бусты — временно поставь пару красных пчёл и потом убери.",
+    wikiUrl: "https://bee-swarm-simulator.fandom.com/wiki/Science_Bear",
+    internalLink: { type: "progression", subTab: "roadmap", label: "🗣️ Порядок переводчиков" }
+  },
+  {
+    id: "spirit_bear",
+    name: "Spirit Bear",
+    ruName: "Спирит-медведь",
+    icon: "🌸",
+    group: "story",
+    groupLabel: "Сюжет • 30 квестов",
+    location: "Зона 35 пчёл (у Petal Shop)",
+    unlock: "35 пчёл",
+    totalQuests: 30,
+    maxTrack: 30,
+    milestones: [
+      { at: 10, text: "1-й Spirit Petal → крафтим Petal Belt (после Diamond Mask)" },
+      { at: 20, text: "2-й Spirit Petal → донатим в Wind Shrine на Windy Bee" },
+      { at: 30, text: "3-й Spirit Petal → Petal Wand (финал линейки)" }
+    ],
+    tip: "Делай минимум до <strong>двух лепестков</strong>. Перед донатом 2-го лепестка заранее кидай Cloud Vials в Wind Shrine — благосклонность (Favor) копится заранее.",
+    wikiUrl: "https://bee-swarm-simulator.fandom.com/wiki/Spirit_Bear",
+    internalLink: { type: "craft_goal", id: "petal_belt", label: "🌸 Трекер: Petal Belt" }
+  },
+  {
+    id: "dapper_bear",
+    name: "Dapper Bear",
+    ruName: "Даппер-медведь",
+    icon: "🎩",
+    group: "story",
+    groupLabel: "Сюжет • Биквипы",
+    location: "Dapper Bear's Shop (зона 10 пчёл)",
+    unlock: "10 пчёл",
+    totalQuests: 15,
+    maxTrack: 15,
+    milestones: [
+      { at: 5, text: "Первые доп. слоты под биквипы, плантаторы и воски" },
+      { at: 10, text: "Расширение Beequip Case и редкие воски / Smoothies" },
+      { at: 15, text: "Максимальные слоты под биквипы и эндгейм-награды" }
+    ],
+    tip: "<strong>Обязателен на любом этапе:</strong> без открытых слотов под биквипы улей теряет огромную долю капасити, конверта и полина. Закрывай параллельно с плантаторами.",
+    wikiUrl: "https://bee-swarm-simulator.fandom.com/wiki/Dapper_Bear",
+    internalLink: { type: "farm_guide", section: "waxes", label: "🕯️ Гайд: Ваксы" }
+  },
+  {
+    id: "onett",
+    name: "Onett",
+    ruName: "Онетт",
+    icon: "⭐",
+    group: "story",
+    groupLabel: "Сюжет • 5 квестов",
+    location: "Крыша Star Hall (зона 30 пчёл)",
+    unlock: "30 пчёл",
+    totalQuests: 5,
+    maxTrack: 5,
+    milestones: [
+      { at: 1, text: "Star Journey 1 — стартовый длинный квест на токены и поля" },
+      { at: 3, text: "Star Journey 3 — миллионы пыльцы и десятки тысяч токенов" },
+      { at: 5, text: "Star Journey 5 — финальный Star Treat" }
+    ],
+    tip: "Не гонись за закрытием любой ценой: квесты Onett занимают очень много времени, их удобно закрывать фоном в мид-/лейт-гейме, а не тормозить ради них прогресс.",
+    wikiUrl: "https://bee-swarm-simulator.fandom.com/wiki/Onett"
+  },
+
+  // --- Бесконечные квесты ---
+  {
+    id: "polar_bear",
+    name: "Polar Bear",
+    ruName: "Полярный медведь",
+    icon: "🐻‍❄️",
+    group: "infinite",
+    groupLabel: "Бесконечные • Энергия",
+    location: "Зона 15 пчёл (между Pumpkin и Cactus)",
+    unlock: "15 пчёл",
+    totalQuests: null,
+    targetTrack: 100,
+    maxTrack: 10000,
+    unitLabel: "Polar Power",
+    milestones: [
+      { at: 50, text: "50 Polar Power (+250% Bee Energy — заметно реже спят пчёлы)" },
+      { at: 100, text: "100 Polar Power (+500% Bee Energy — комфорт на длинных бустах)" },
+      { at: 250, text: "250+ Polar Power (комфортный эндгейм, лимита нет)" }
+    ],
+    tip: "Каждый квест даёт <strong>+1 Polar Power (+5% к энергии пчёл)</strong>. Лимита нет — держи включённым сбор квестов Полара на макросе постоянно.",
+    wikiUrl: "https://bee-swarm-simulator.fandom.com/wiki/Polar_Bear"
+  },
+  {
+    id: "brown_bear",
+    name: "Brown Bear",
+    ruName: "Бурый медведь",
+    icon: "🧸",
+    group: "infinite",
+    groupLabel: "Бесконечные • КД 1 ч",
+    location: "У Clover Field (стартовая зона)",
+    unlock: "0 пчёл",
+    totalQuests: null,
+    targetTrack: 300,
+    maxTrack: 10000,
+    milestones: [
+      { at: 25, text: "25 квестов — Silver Egg + регулярные Royal Jelly / билеты" },
+      { at: 50, text: "50 квестов — Gold Egg" },
+      { at: 75, text: "75 квестов — Diamond Egg (поможет для Diamond Mask)" },
+      { at: 100, text: "100 квестов — Mythic Egg" },
+      { at: 300, text: "300 квестов — скин Brown Cub Buddy" }
+    ],
+    tip: "Откат между заданиями — <strong>1 час</strong> (зависит от надетых баффов/макроса). Хороший стабильный источник билетов, Royal Jelly, яиц и редких вех на дистанции.",
+    wikiUrl: "https://bee-swarm-simulator.fandom.com/wiki/Brown_Bear"
+  },
+  {
+    id: "bucko_bee",
+    name: "Bucko Bee",
+    ruName: "Бако Би",
+    icon: "🔵",
+    group: "infinite",
+    groupLabel: "Бесконечные • Синий",
+    theme: "blue",
+    location: "Blue HQ (зона 5 пчёл)",
+    unlock: "Translator от Science Bear",
+    totalQuests: null,
+    targetTrack: 250,
+    maxTrack: 10000,
+    craftMilestoneKey: "bucko_quests",
+    milestones: [
+      { at: 50, text: "50 квестов — стабильный фарм Blue Extracts и старт прогресса" },
+      { at: 150, text: "150 квестов — больше половины пути до Tide Popper" },
+      { at: 250, text: "250 квестов — открывается покупка Tide Popper!" }
+    ],
+    tip: "Отдавай Бако <strong>1-й переводчик</strong>. Счётчик здесь напрямую синхронизирован с целью <strong>Tide Popper</strong> в трекере крафта.",
+    wikiUrl: "https://bee-swarm-simulator.fandom.com/wiki/Bucko_Bee",
+    internalLink: { type: "craft_goal", id: "tide_popper", label: "🌊 Трекер: Tide Popper" }
+  },
+  {
+    id: "riley_bee",
+    name: "Riley Bee",
+    ruName: "Райли Би",
+    icon: "🔴",
+    group: "infinite",
+    groupLabel: "Бесконечные • Красный",
+    theme: "red",
+    location: "Red HQ (зона 15 пчёл)",
+    unlock: "Translator от Science Bear",
+    totalQuests: null,
+    targetTrack: 250,
+    maxTrack: 10000,
+    craftMilestoneKey: "riley_quests",
+    milestones: [
+      { at: 50, text: "50 квестов — стабильный фарм Red Extracts и Stingers по вехам" },
+      { at: 150, text: "150 квестов — больше половины пути до Dark Scythe" },
+      { at: 250, text: "250 квестов — открывается покупка Dark Scythe!" }
+    ],
+    tip: "Счётчик напрямую синхронизирован с целью <strong>Dark Scythe</strong> в трекере крафта. Если планируешь переход в Красный — копи квесты Райли заранее.",
+    wikiUrl: "https://bee-swarm-simulator.fandom.com/wiki/Riley_Bee",
+    internalLink: { type: "craft_goal", id: "dark_scythe", label: "🔥 Трекер: Dark Scythe" }
+  },
+
+  // --- Особые и ивентовые NPC ---
+  {
+    id: "robo_bear",
+    name: "Robo Bear",
+    ruName: "Робо-медведь",
+    icon: "🤖",
+    group: "special",
+    groupLabel: "Особый • RBC / Drives",
+    location: "Зона 30 пчёл (рядом с Rose Field)",
+    unlock: "Починка: 4 Drives (White, Red, Blue, Glitched)",
+    totalQuests: null,
+    targetTrack: 25,
+    maxTrack: 25,
+    unitLabel: "макс. раунд RBC",
+    milestones: [
+      { at: 10, text: "10-й раунд RBC — Bronze / Silver Cog Amulet и первые Drives" },
+      { at: 20, text: "20-й раунд RBC — Gold / Diamond Cog Amulet и Digital Bee" },
+      { at: 25, text: "25-й раунд RBC — Supreme Cog Amulet и максимум Drives" }
+    ],
+    tip: "После починки выдаёт бесплатный Robo Pass раз в 22 часа и запускает <strong>Robo Bear Challenge</strong>. Главный источник Drives для Digital Bee и Cog Amulet.",
+    wikiUrl: "https://bee-swarm-simulator.fandom.com/wiki/Robo_Bear",
+    internalLink: { type: "challenge", id: "rbc", label: "🤖 Гайд по RBC" }
+  },
+  {
+    id: "stick_bug",
+    name: "Stick Bug",
+    ruName: "Палочник",
+    icon: "🦗",
+    group: "special",
+    groupLabel: "Особый • Челлендж",
+    theme: "green",
+    location: "Вершина гигантского гриба (у Mushroom Field)",
+    unlock: "Translator от Science Bear",
+    totalQuests: null,
+    milestones: [
+      { text: "Бесплатный запуск Stick Bug Challenge раз в 36 часов (или за 50 Tickets)" },
+      { text: "Выдаёт Stick Bug Amulet (Bronze → Diamond) и редкие награды за высокий счёт" },
+      { text: "Участвует в Бисмас-квестах и даёт важный бафф подарка для Красного улья" }
+    ],
+    tip: "Рекомендуется отдавать Палочнику <strong>2-й переводчик</strong> — без своего запуска тяжело ловить амулет и закрывать квесты на Stick Nymphs / Stick Bug.",
+    wikiUrl: "https://bee-swarm-simulator.fandom.com/wiki/Stick_Bug"
+  },
+  {
+    id: "gummy_bear",
+    name: "Gummy Bear",
+    ruName: "Гамми-медведь",
+    icon: "🍬",
+    group: "special",
+    groupLabel: "Особый • Goo / Белый",
+    theme: "white",
+    location: "Gummy Bear's Lair (через Gummy Bee в зоне 20 пчёл)",
+    unlock: "Gumdrop на платформе у Gummy Bee + Gummy Mask (для полного доступа)",
+    totalQuests: null,
+    milestones: [
+      { text: "В логове покупаются Gummy Mask, Gummy Boots и Gummyballer" },
+      { text: "Выдаёт Goo-квесты, Glue Dispenser (бесплатный клей раз в 22 часа) и Бисмас-квест" },
+      { text: "Приоритетный подарок №1 на Бисмасе для Белого улья (и №4 для Синего)" }
+    ],
+    tip: "Обязательно забирай ежедневный клей из <strong>Glue Dispenser</strong> в логове Гамми — это один из главных бесплатных источников Glue на всю игру.",
+    wikiUrl: "https://bee-swarm-simulator.fandom.com/wiki/Gummy_Bear",
+    internalLink: { type: "craft_goal", id: "gummy_mask", label: "🍬 Трекер: Gummy Mask" }
+  },
+  {
+    id: "bee_bear",
+    name: "Bee Bear",
+    ruName: "Би-медведь (Бисмас)",
+    icon: "🎄",
+    group: "special",
+    groupLabel: "Ивент • Бисмас",
+    location: "Стартовая зона (возле Ёлки во время Бисмаса)",
+    unlock: "Только во время зимнего ивента Beesmas",
+    totalQuests: null,
+    milestones: [
+      { text: "Основная цепочка праздничных квестов Бисмаса (награды: Snowflakes, Gingerbread Bears, биквипы)" },
+      { text: "Открывает Bee Bear's Catalog с лимитированными наборами (Turpentine, Wax, Smoothies, яйца)" },
+      { text: "Финальные квесты дают праздничный Cub Buddy / эксклюзивный скин и подарки" }
+    ],
+    tip: "Всю подготовку, приоритет подарков по цвету пыльцы и поля для квестов на цветочки смотри во вкладке <strong>«🎄 Бисмас»</strong>.",
+    wikiUrl: "https://bee-swarm-simulator.fandom.com/wiki/Bee_Bear",
+    internalLink: { type: "beesmas", subTab: "prep", label: "🎄 Раздел Бисмас" }
+  }
+];

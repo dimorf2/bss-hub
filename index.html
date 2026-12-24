@@ -41,6 +41,7 @@
           <button type="button" class="tab-btn sidebar-tab-btn" data-tab="calc"><span class="nav-hex" aria-hidden="true"><svg class="nav-hex-bg" viewBox="0 0 40 44" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 2.5L36.5 12V32L20 41.5L3.5 32V12L20 2.5Z" stroke="#2B2118" stroke-width="3.2" stroke-linejoin="round"/></svg><span class="nav-hex-ico">🧮</span></span><span class="nav-label">Калькулятор</span></button>
           <button type="button" class="tab-btn sidebar-tab-btn" data-tab="memos"><span class="nav-hex" aria-hidden="true"><svg class="nav-hex-bg" viewBox="0 0 40 44" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 2.5L36.5 12V32L20 41.5L3.5 32V12L20 2.5Z" stroke="#2B2118" stroke-width="3.2" stroke-linejoin="round"/></svg><span class="nav-hex-ico">📌</span></span><span class="nav-label">Памятки</span></button>
           <button type="button" class="tab-btn sidebar-tab-btn" data-tab="beesmas"><span class="nav-hex" aria-hidden="true"><svg class="nav-hex-bg" viewBox="0 0 40 44" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 2.5L36.5 12V32L20 41.5L3.5 32V12L20 2.5Z" stroke="#2B2118" stroke-width="3.2" stroke-linejoin="round"/></svg><span class="nav-hex-ico">🎄</span></span><span class="nav-label">Бисмас</span></button>
+          <button type="button" class="tab-btn sidebar-tab-btn" data-tab="npcs"><span class="nav-hex" aria-hidden="true"><svg class="nav-hex-bg" viewBox="0 0 40 44" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 2.5L36.5 12V32L20 41.5L3.5 32V12L20 2.5Z" stroke="#2B2118" stroke-width="3.2" stroke-linejoin="round"/></svg><span class="nav-hex-ico">🐻</span></span><span class="nav-label">NPC и квесты</span></button>
           <button type="button" class="tab-btn sidebar-tab-btn" data-tab="news"><span class="nav-hex" aria-hidden="true"><svg class="nav-hex-bg" viewBox="0 0 40 44" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 2.5L36.5 12V32L20 41.5L3.5 32V12L20 2.5Z" stroke="#2B2118" stroke-width="3.2" stroke-linejoin="round"/></svg><span class="nav-hex-ico">📰</span></span><span class="nav-label">Новости</span></button>
       </nav>
     </aside>
@@ -185,6 +186,22 @@
           <div id="beesmasView"></div>
         </section>
 
+        <!-- Вкладка: NPC и квесты (справочник вех наград и трекер прогресса) -->
+        <section id="tab-npcs" class="tab-content section-panel">
+          <div class="section-head-bar">
+            <h1 class="section-game-title">🐻 NPC и квесты</h1>
+            <p class="section-game-sub">Все квестовые NPC пасеки: главные награды и вехи, личный счётчик прогресса (Bucko и Riley синхронизированы с трекером крафта) и прямые ссылки на полные списки квестов.</p>
+          </div>
+          <div class="controls">
+            <div class="farm-search-row">
+              <input type="text" id="npcSearchInput" class="search-input" placeholder="Поиск NPC или награды (например: Spirit Petal, Star Egg, Translator, Riley)...">
+              <button type="button" class="small-btn" id="npcClearBtn" style="display:none;">Сбросить поиск</button>
+            </div>
+            <div class="filters" id="npcFilters"></div>
+          </div>
+          <div class="npc-grid" id="npcGrid"></div>
+        </section>
+
         <!-- Вкладка: Новости Onett (автообновление + автоперевод) -->
         <section id="tab-news" class="tab-content section-panel">
           <div class="section-head-bar">
@@ -221,6 +238,7 @@
         <button type="button" class="tab-btn mobile-sheet-btn" data-tab="challenges"><span class="nav-hex" aria-hidden="true"><svg class="nav-hex-bg" viewBox="0 0 40 44" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 2.5L36.5 12V32L20 41.5L3.5 32V12L20 2.5Z" stroke="#2B2118" stroke-width="3.2" stroke-linejoin="round"/></svg><span class="nav-hex-ico">🤖</span></span><span class="nav-label">Челленджи</span></button>
         <button type="button" class="tab-btn mobile-sheet-btn" data-tab="memos"><span class="nav-hex" aria-hidden="true"><svg class="nav-hex-bg" viewBox="0 0 40 44" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 2.5L36.5 12V32L20 41.5L3.5 32V12L20 2.5Z" stroke="#2B2118" stroke-width="3.2" stroke-linejoin="round"/></svg><span class="nav-hex-ico">📌</span></span><span class="nav-label">Памятки</span></button>
         <button type="button" class="tab-btn mobile-sheet-btn" data-tab="beesmas"><span class="nav-hex" aria-hidden="true"><svg class="nav-hex-bg" viewBox="0 0 40 44" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 2.5L36.5 12V32L20 41.5L3.5 32V12L20 2.5Z" stroke="#2B2118" stroke-width="3.2" stroke-linejoin="round"/></svg><span class="nav-hex-ico">🎄</span></span><span class="nav-label">Бисмас</span></button>
+        <button type="button" class="tab-btn mobile-sheet-btn" data-tab="npcs"><span class="nav-hex" aria-hidden="true"><svg class="nav-hex-bg" viewBox="0 0 40 44" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 2.5L36.5 12V32L20 41.5L3.5 32V12L20 2.5Z" stroke="#2B2118" stroke-width="3.2" stroke-linejoin="round"/></svg><span class="nav-hex-ico">🐻</span></span><span class="nav-label">NPC и квесты</span></button>
         <button type="button" class="tab-btn mobile-sheet-btn" data-tab="news"><span class="nav-hex" aria-hidden="true"><svg class="nav-hex-bg" viewBox="0 0 40 44" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 2.5L36.5 12V32L20 41.5L3.5 32V12L20 2.5Z" stroke="#2B2118" stroke-width="3.2" stroke-linejoin="round"/></svg><span class="nav-hex-ico">📰</span></span><span class="nav-label">Новости</span></button>
     </div>
   </div>

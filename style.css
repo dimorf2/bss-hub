@@ -3431,6 +3431,7 @@ select {
 .card.highlight-card,
 .farm-card.highlight-card,
 .memo-card.highlight-card,
+.npc-card.highlight-card,
 .hive-section.highlight-card {
   border-color: var(--outline);
   box-shadow: 0 0 0 4px var(--honey), 0 6px 0 var(--outline);
@@ -5328,6 +5329,7 @@ html[data-theme="dark"][data-season="easter"] body::after {
 #tab-calc,
 #tab-memos,
 #tab-beesmas,
+#tab-npcs,
 #tab-news {
   position: relative;
   isolation: isolate;
@@ -5342,6 +5344,7 @@ html[data-theme="dark"][data-season="easter"] body::after {
 #tab-calc::before,
 #tab-memos::before,
 #tab-beesmas::before,
+#tab-npcs::before,
 #tab-news::before {
   content: "";
   position: absolute;
@@ -5428,6 +5431,7 @@ html[data-theme="dark"] #tab-farm::before,
 html[data-theme="dark"] #tab-calc::before,
 html[data-theme="dark"] #tab-memos::before,
 html[data-theme="dark"] #tab-beesmas::before,
+html[data-theme="dark"] #tab-npcs::before,
 html[data-theme="dark"] #tab-news::before {
   opacity: 0.06;
 }
@@ -5442,6 +5446,7 @@ html[data-theme="dark"] #tab-news::before {
   #tab-calc::before,
   #tab-memos::before,
   #tab-beesmas::before,
+  #tab-npcs::before,
   #tab-news::before {
     opacity: 0.045;
   }
@@ -5454,6 +5459,7 @@ html[data-theme="dark"] #tab-news::before {
   html[data-theme="dark"] #tab-calc::before,
   html[data-theme="dark"] #tab-memos::before,
   html[data-theme="dark"] #tab-beesmas::before,
+  html[data-theme="dark"] #tab-npcs::before,
   html[data-theme="dark"] #tab-news::before {
     opacity: 0.03;
   }
@@ -5711,4 +5717,230 @@ html[data-theme="dark"] .gs-badge-beesmas {
 
 html[data-theme="dark"] .hive-pill[data-id="flowers"].active {
   color: #2E1320;
+}
+
+/* =========================================================
+   ВКЛАДКА «NPC И КВЕСТЫ» (#tab-npcs)
+   ========================================================= */
+#tab-npcs::before {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='200'%20height='160'%20viewBox='0%200%20200%20160'%3E%3Cg%20fill='none'%20stroke='%23000'%20stroke-width='1.8'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M34%2032h34a6%206%200%200%201%206%206v36a6%206%200%200%201-6%206H34a6%206%200%200%201-6-6V38a6%206%200%200%201%206-6z'/%3E%3Cpath%20d='M38%2046h26M38%2056h26M38%2066h18'/%3E%3Cpath%20d='M150%2094l4.5%209.5%2010.5%201.5-7.6%207.4%201.8%2010.4L150%20118l-9.2%204.8%201.8-10.4-7.6-7.4%2010.5-1.5z'/%3E%3C/g%3E%3Cg%20fill='%23000'%20opacity='0.75'%3E%3Ccircle%20cx='146'%20cy='42'%20r='3.5'/%3E%3Ccircle%20cx='136'%20cy='34'%20r='2'/%3E%3Ccircle%20cx='146'%20cy='30'%20r='2'/%3E%3Ccircle%20cx='156'%20cy='34'%20r='2'/%3E%3C/g%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='200'%20height='160'%20viewBox='0%200%20200%20160'%3E%3Cg%20fill='none'%20stroke='%23000'%20stroke-width='1.8'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M34%2032h34a6%206%200%200%201%206%206v36a6%206%200%200%201-6%206H34a6%206%200%200%201-6-6V38a6%206%200%200%201%206-6z'/%3E%3Cpath%20d='M38%2046h26M38%2056h26M38%2066h18'/%3E%3Cpath%20d='M150%2094l4.5%209.5%2010.5%201.5-7.6%207.4%201.8%2010.4L150%20118l-9.2%204.8%201.8-10.4-7.6-7.4%2010.5-1.5z'/%3E%3C/g%3E%3Cg%20fill='%23000'%20opacity='0.75'%3E%3Ccircle%20cx='146'%20cy='42'%20r='3.5'/%3E%3Ccircle%20cx='136'%20cy='34'%20r='2'/%3E%3Ccircle%20cx='146'%20cy='30'%20r='2'/%3E%3Ccircle%20cx='156'%20cy='34'%20r='2'/%3E%3C/g%3E%3C/svg%3E");
+  -webkit-mask-size: 200px 160px;
+  mask-size: 200px 160px;
+}
+
+.npc-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.npc-card {
+  background: var(--cream-card);
+  border: 3px solid var(--outline);
+  border-radius: 18px;
+  box-shadow: 0 5px 0 var(--outline);
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+
+.npc-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 7px 0 var(--outline);
+}
+
+.npc-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.npc-title-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.npc-card-title {
+  font-family: var(--font-heading);
+  font-size: 1.08rem;
+  font-weight: 900;
+  color: var(--ink);
+  line-height: 1.25;
+}
+
+.npc-card-ru {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+.npc-meta-chips {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: var(--cream);
+  border: 2px solid var(--outline);
+  border-radius: 12px;
+  padding: 8px 11px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.4;
+}
+
+.npc-tracker {
+  background: var(--cream);
+  border: 2px solid var(--outline);
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.npc-tracker-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.npc-tracker-label {
+  font-family: var(--font-heading);
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.25px;
+  color: var(--ink-muted);
+}
+
+.npc-tracker-status {
+  font-family: var(--font-heading);
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.npc-tracker-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.npc-tracker-controls .craft-num-input {
+  width: 84px;
+}
+
+.npc-sync-hint {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--hive-blue-text);
+}
+
+.npc-card.theme-red .npc-sync-hint {
+  color: var(--hive-red-text);
+}
+
+.npc-sub-label {
+  font-family: var(--font-heading);
+  font-size: 0.8rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.25px;
+  color: var(--ink-muted);
+  margin-bottom: 6px;
+}
+
+.npc-milestones {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.npc-milestone {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  background: var(--cream);
+  border: 2px solid var(--outline);
+  border-radius: 10px;
+  padding: 6px 10px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.4;
+}
+
+.npc-milestone.done {
+  background: var(--hive-green-soft);
+  color: var(--hive-green-text);
+}
+
+.npc-ms-badge {
+  flex-shrink: 0;
+  font-family: var(--font-heading);
+  font-size: 0.74rem;
+  font-weight: 800;
+  background: #FFE285;
+  color: var(--on-honey);
+  border: 1.5px solid var(--outline);
+  border-radius: 7px;
+  padding: 1px 6px;
+  line-height: 1.3;
+}
+
+.npc-milestone.done .npc-ms-badge {
+  background: var(--hive-green);
+  color: #FFFFFF;
+}
+
+.npc-ms-dot {
+  flex-shrink: 0;
+  font-weight: 900;
+  color: var(--honey-dark);
+}
+
+.npc-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 2px;
+}
+
+.gs-badge-npcs {
+  background: #FDE68A;
+  color: #78350F;
+}
+
+html[data-theme="dark"] .npc-ms-badge {
+  background: #3B3014;
+  color: #FDE68A;
+}
+
+html[data-theme="dark"] .npc-milestone.done .npc-ms-badge {
+  background: #15803D;
+  color: #FFFFFF;
+}
+
+html[data-theme="dark"] .gs-badge-npcs {
+  background: #3B2F14;
+  color: #FDE68A;
+}
+
+@media (max-width: 640px) {
+  .npc-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
