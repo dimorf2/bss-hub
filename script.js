@@ -4660,6 +4660,7 @@ if (npcClearBtn) {
 // 9.5. Вкладка «Новости Onett» (Netlify Function + автоперевод + офлайн-кэш)
 const NEWS_CACHE_KEY = "bss_hub_news_cache_v1";
 const NEWS_CLIENT_TTL_MS = 15 * 60 * 1000;
+const NEWS_REMOTE_ORIGIN = "https://bss-hub.netlify.app";
 
 let newsData = null;
 let newsLoading = false;
@@ -4941,7 +4942,10 @@ async function fetchLiveNews(force = false) {
   let didNewsUpdate = false;
   renderNewsView();
 
-  const endpoint = force ? "/.netlify/functions/news?force=1" : "/.netlify/functions/news";
+  const newsOrigin = window.location.hostname.endsWith(".github.io")
+    ? NEWS_REMOTE_ORIGIN
+    : "";
+  const endpoint = `${newsOrigin}/.netlify/functions/news${force ? "?force=1" : ""}`;
   try {
     const res = await fetch(endpoint, { cache: force ? "no-store" : "default" });
     const contentType = res.headers.get("content-type") || "";

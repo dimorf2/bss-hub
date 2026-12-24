@@ -532,8 +532,19 @@ async function fetchWikiSource() {
 exports.handler = async (event) => {
   const headers = {
     "Content-Type": "application/json; charset=utf-8",
-    "Cache-Control": "public, max-age=300, s-maxage=900"
+    "Cache-Control": "public, max-age=300, s-maxage=900",
+    "Access-Control-Allow-Origin": "https://dimorf2.github.io",
+    "Access-Control-Allow-Methods": "GET, OPTIONS",
+    "Vary": "Origin"
   };
+
+  if (event.httpMethod === "OPTIONS") {
+    return {
+      statusCode: 204,
+      headers,
+      body: ""
+    };
+  }
 
   if (event.httpMethod && event.httpMethod !== "GET") {
     return {
