@@ -183,7 +183,7 @@ let isProgressReloading = false;
 // Состояние интерфейса (вкладка, выбранный улей, буст, челлендж и параметры Bee Bond)
 const UI_STATE_KEY = "bss_hub_ui_v1";
 const VALID_TABS = new Set(["gallery", "hives", "boost", "challenges", "farm", "calc", "memos", "timers", "beesmas", "npcs", "news"]);
-const VALID_SEASON_THEMES = new Set(["auto", ...(Array.isArray(THEMES) ? THEMES.map((t) => t.id) : [])]);
+const VALID_SEASON_THEMES = new Set(["auto", ...(typeof THEMES !== "undefined" && Array.isArray(THEMES) ? THEMES.map((t) => t.id) : [])]);
 const VALID_HIVES = new Set([...HIVES.map((h) => h.id), "progression", "helpers", "combos"]);
 const VALID_HELPER_HIVES = new Set(HELPER_HIVES.map((h) => h.id));
 const VALID_BOOSTS = new Set(BOOST_ROTATIONS.map((b) => b.id));
@@ -326,7 +326,7 @@ applyTheme();
 const seasonSelectEl = document.getElementById("seasonSelect");
 
 function populateSeasonSelect() {
-  if (!seasonSelectEl || !Array.isArray(THEMES)) return;
+  if (!seasonSelectEl || typeof THEMES === "undefined" || !Array.isArray(THEMES)) return;
   const opts = [{ value: "auto", label: "Авто (по дате)" }];
   for (const t of THEMES) {
     if (t && t.id && t.label) {

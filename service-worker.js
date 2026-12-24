@@ -1,6 +1,6 @@
 // BSS Hub Service Worker (без сборщиков и сторонних библиотек)
 // При каждом новом деплое, если нужно сбросить кэш, обнови CACHE_VERSION.
-const CACHE_VERSION = "v48";
+const CACHE_VERSION = "v49";
 const CACHE_PREFIX = "bss-hub-";
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 
@@ -168,7 +168,7 @@ async function handleShellRequest(request) {
     const cached = await cache.match(request);
     if (cached) return cached;
     if (request.mode === "navigate") {
-      const fallback = (await cache.match("./index.html")) || (await cache.match("./"));
+      const fallback = (await cache.match(new URL("./index.html", self.location.href))) || (await cache.match(new URL("./", self.location.href)));
       if (fallback) return fallback;
     }
     return new Response("Нет подключения к сети", {
