@@ -19,6 +19,7 @@
   <script src="theme-init.js"></script>
   <link rel="stylesheet" href="style.css">
   <script src="data.js" defer></script>
+  <script src="validate.js" defer></script>
   <script src="script.js" defer></script>
 </head>
 <body>
@@ -97,6 +98,10 @@
           <button type="button" class="theme-toggle-btn" id="themeToggle" aria-label="Тема: системная" title="Тема: системная">🖥️</button>
         </div>
       </header>
+
+      <div class="offline-status-slot" role="status" aria-live="polite">
+        <div id="offlineIndicator" class="offline-indicator" hidden></div>
+      </div>
 
       <main class="container">
         <!-- Вкладка: Галерея шпаргалок -->

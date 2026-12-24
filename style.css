@@ -7263,3 +7263,95 @@ html[data-theme="dark"] .gs-badge-npcs {
     font-size: 0.72rem;
   }
 }
+
+/* =========================================================
+   ИНДИКАТОР ОФЛАЙН-РЕЖИМА (под шапкой, в обычном потоке)
+   ========================================================= */
+.offline-status-slot {
+  margin-top: -18px;
+}
+
+.offline-indicator[hidden] {
+  display: none;
+}
+
+.offline-indicator {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 18px;
+  padding: 9px 14px;
+  border-radius: 14px;
+  border: 2.5px solid var(--outline);
+  background: var(--honey);
+  color: var(--on-honey);
+  box-shadow: 0 4px 0 var(--outline);
+  font-family: var(--font-heading);
+  font-size: 0.9rem;
+  font-weight: 800;
+  line-height: 1.35;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 860px) {
+  .offline-status-slot {
+    margin-top: -14px;
+    padding: 0 12px;
+  }
+
+  .offline-indicator {
+    margin-top: 14px;
+    padding: 8px 12px;
+    border-radius: 13px;
+    box-shadow: 0 3px 0 var(--outline);
+    font-size: 0.84rem;
+  }
+}
+
+/* =========================================================
+   ДИАГНОСТИЧЕСКАЯ ПЛАШКА ПРОВЕРКИ ДАННЫХ (?check=1)
+   ========================================================= */
+.data-check-banner {
+  background: var(--hive-green-soft);
+  color: var(--hive-green-text);
+  border: 2.5px solid var(--hive-green);
+  border-radius: 16px;
+  box-shadow: 0 4px 0 var(--outline);
+  padding: 12px 15px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.data-check-banner[data-status="warn"] {
+  background: var(--hive-red-soft);
+  color: var(--hive-red-text);
+  border-color: var(--hive-red);
+}
+
+.data-check-title {
+  font-family: var(--font-heading);
+  font-size: 0.94rem;
+  font-weight: 900;
+}
+
+.data-check-list {
+  margin: 8px 0 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-weight: 600;
+}
+
+@media (max-width: 860px) {
+  .data-check-banner {
+    margin: 0 12px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    font-size: 0.84rem;
+  }
+}

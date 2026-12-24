@@ -6,6 +6,7 @@ const todayBoxEl = document.getElementById("todayBox");
 const galleryFavoritesEl = document.getElementById("galleryFavorites");
 const galleryFavHintEl = document.getElementById("galleryFavHint");
 const backToTopBtn = document.getElementById("backToTopBtn");
+const offlineIndicatorEl = document.getElementById("offlineIndicator");
 const memosEl = document.getElementById("memosGrid");
 const newsViewEl = document.getElementById("newsView");
 const timersViewEl = document.getElementById("timersView");
@@ -363,6 +364,7 @@ document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") {
     refreshSeasonTheme();
     applyBeesmasMode();
+    maybeRefreshStaleNews();
   }
   syncTimersLoop();
 });
@@ -4663,6 +4665,8 @@ let newsData = null;
 let newsLoading = false;
 let newsError = null;
 let newsDescExpanded = false;
+let hasStartedNewsFetch = false;
+let backgroundNewsTimerId = null;
 
 const CODES_STORAGE_KEY = "bss_hub_codes_v1";
 const CODE_NEW_TTL_MS = 3 * 24 * 60 * 60 * 1000; // 3 дня
@@ -4768,8 +4772,8 @@ function togglePromoCodeUsed(cleanCode) {
   };
   saveCodesState();
   renderNewsView();
-  if (typeof renderTodayBox === "function") {
-    renderTodayBox();
+  if (typeof updateTodayCodesSection === "function") {
+    updateTodayCodesSection();
   }
 }
 
@@ -4892,10 +4896,49 @@ function fallbackCopy(text, onDone) {
   } catch (_) {}
 }
 
+function isNewsStale() {
+  if (!newsData || !newsData.fetchedAt) return true;
+  const fetchedMs = new Date(newsData.fetchedAt).getTime();
+  if (!Number.isFinite(fetchedMs)) return true;
+  return Date.now() - fetchedMs > NEWS_CLIENT_TTL_MS;
+}
+
+function maybeRefreshStaleNews() {
+  if (isNewsStale() && !newsLoading) {
+    fetchLiveNews(false);
+  }
+}
+
+function scheduleBackgroundNewsFetch() {
+  if (backgroundNewsTimerId !== null) return;
+  const startTimer = () => {
+    if (backgroundNewsTimerId !== null) return;
+    backgroundNewsTimerId = setTimeout(() => {
+      backgroundNewsTimerId = null;
+      if (!hasStartedNewsFetch && isNewsStale() && !newsLoading) {
+        fetchLiveNews(false);
+      }
+    }, 1500);
+  };
+
+  if (document.readyState === "complete") {
+    startTimer();
+  } else {
+    window.addEventListener("load", startTimer, { once: true });
+  }
+}
+
+window.addEventListener("online", () => {
+  updateOfflineIndicator();
+  maybeRefreshStaleNews();
+});
+
 async function fetchLiveNews(force = false) {
   if (newsLoading) return;
+  hasStartedNewsFetch = true;
   newsLoading = true;
   newsError = null;
+  let didNewsUpdate = false;
   renderNewsView();
 
   const endpoint = force ? "/.netlify/functions/news?force=1" : "/.netlify/functions/news";
@@ -4914,6 +4957,7 @@ async function fetchLiveNews(force = false) {
       throw new Error("Получен некорректный ответ от функции новостей.");
     }
     newsData = payload;
+    didNewsUpdate = true;
     if (Array.isArray(payload.codes) && payload.codes.length > 0) {
       syncPromoCodesState(payload.codes);
     }
@@ -4932,19 +4976,15 @@ async function fetchLiveNews(force = false) {
   } finally {
     newsLoading = false;
     renderNewsView();
-    if (typeof renderTodayBox === "function") {
-      renderTodayBox();
+    if (didNewsUpdate && typeof updateTodayCodesSection === "function") {
+      updateTodayCodesSection();
     }
   }
 }
 
 function initNewsTab() {
   renderNewsView();
-  const isStale =
-    !newsData ||
-    !newsData.fetchedAt ||
-    Date.now() - new Date(newsData.fetchedAt).getTime() > NEWS_CLIENT_TTL_MS;
-  if (isStale && !newsLoading) {
+  if (isNewsStale() && !newsLoading) {
     fetchLiveNews(false);
   }
 }
@@ -5213,7 +5253,9 @@ function renderNewsView() {
     });
   });
 
-  observeReveal(newsViewEl, "news");
+  if (renderedTabs.has("news")) {
+    observeReveal(newsViewEl, "news");
+  }
 }
 
 
@@ -6349,16 +6391,17 @@ function updateHash(replace = false) {
     return;
   }
   lastHandledHash = nextHash;
+  const nextUrl = `${window.location.search || ""}${nextHash}`;
   try {
     if (replace) {
-      history.replaceState(null, "", nextHash);
+      history.replaceState(null, "", nextUrl);
     } else {
-      history.pushState(null, "", nextHash);
+      history.pushState(null, "", nextUrl);
     }
   } catch (_) {
     try {
       if (replace) {
-        window.location.replace(nextHash);
+        window.location.replace(nextUrl);
       } else {
         window.location.hash = nextHash;
       }
@@ -6506,7 +6549,7 @@ function handleHashNavigation() {
   const canonicalHash = buildHashFromState();
   if (canonicalHash !== (window.location.hash || "")) {
     try {
-      history.replaceState(null, "", canonicalHash);
+      history.replaceState(null, "", `${window.location.search || ""}${canonicalHash}`);
     } catch (_) {}
   }
   lastHandledHash = window.location.hash || canonicalHash;
@@ -7190,6 +7233,114 @@ function updateTodayTimersDisplay() {
   }
 }
 
+function getTodayCodesSignature(activeCodes) {
+  return activeCodes.map((entry) => `${entry.code}\0${entry.reward || ""}`).join("\n");
+}
+
+function fillTodayCodesList(listEl, activeCodes, sig) {
+  listEl.replaceChildren();
+  for (const entry of activeCodes) {
+    const row = document.createElement("div");
+    row.className = "today-code-row";
+
+    const infoWrap = document.createElement("div");
+    infoWrap.className = "today-code-info";
+
+    const codeSpan = document.createElement("span");
+    codeSpan.className = "today-code-val";
+    codeSpan.textContent = entry.code;
+    infoWrap.appendChild(codeSpan);
+
+    if (entry.reward) {
+      const rewardSpan = document.createElement("span");
+      rewardSpan.className = "today-code-reward";
+      rewardSpan.textContent = entry.reward;
+      infoWrap.appendChild(rewardSpan);
+    }
+
+    const copyBtn = document.createElement("button");
+    copyBtn.type = "button";
+    copyBtn.className = "small-btn today-copy-btn";
+    copyBtn.textContent = "📋 Копировать";
+    copyBtn.addEventListener("click", () => {
+      copyTextToClipboard(entry.code, copyBtn);
+    });
+
+    row.appendChild(infoWrap);
+    row.appendChild(copyBtn);
+    listEl.appendChild(row);
+  }
+  listEl.dataset.codesSig = sig;
+}
+
+function buildTodayCodesColEl(activeCodes) {
+  const col = document.createElement("div");
+  col.className = "today-col";
+  col.dataset.todaySection = "codes";
+
+  const colHead = document.createElement("div");
+  colHead.className = "today-col-head";
+
+  const colTitle = document.createElement("span");
+  colTitle.className = "today-col-title";
+  colTitle.textContent = "🎁 Активные промокоды";
+
+  const moreLink = document.createElement("a");
+  moreLink.className = "today-more-link";
+  moreLink.href = "#news";
+  moreLink.textContent = "Все →";
+
+  colHead.appendChild(colTitle);
+  colHead.appendChild(moreLink);
+
+  const listEl = document.createElement("div");
+  listEl.className = "today-codes-list";
+  listEl.id = "todayCodesList";
+  fillTodayCodesList(listEl, activeCodes, getTodayCodesSignature(activeCodes));
+
+  col.appendChild(colHead);
+  col.appendChild(listEl);
+  return col;
+}
+
+function updateTodayCodesSection() {
+  if (!todayBoxEl) return;
+  const activeCodes = getTodayActiveCodes();
+  const existingCol = todayBoxEl.querySelector('[data-today-section="codes"]');
+
+  if (!activeCodes.length) {
+    if (!existingCol) return;
+    existingCol.remove();
+    const gridEl = todayBoxEl.querySelector(".today-grid");
+    if (!gridEl || !gridEl.children.length) {
+      todayBoxEl.hidden = true;
+      todayBoxEl.replaceChildren();
+      todayRenderedTimerIds = [];
+      syncTimersLoop();
+    }
+    return;
+  }
+
+  const nextSig = getTodayCodesSignature(activeCodes);
+  if (existingCol) {
+    const listEl = existingCol.querySelector("#todayCodesList");
+    if (listEl) {
+      if (listEl.dataset.codesSig === nextSig) return;
+      fillTodayCodesList(listEl, activeCodes, nextSig);
+      return;
+    }
+  }
+
+  const gridEl = todayBoxEl.querySelector(".today-grid");
+  if (todayBoxEl.hidden || !gridEl) {
+    renderTodayBox();
+    return;
+  }
+
+  const recentCol = gridEl.querySelector('[data-today-section="recent"]');
+  gridEl.insertBefore(buildTodayCodesColEl(activeCodes), recentCol || null);
+}
+
 function renderTodayBox() {
   if (!todayBoxEl) return;
 
@@ -7222,6 +7373,7 @@ function renderTodayBox() {
   if (topTimers.length) {
     const col = document.createElement("div");
     col.className = "today-col";
+    col.dataset.todaySection = "timers";
 
     const colHead = document.createElement("div");
     colHead.className = "today-col-head";
@@ -7252,68 +7404,14 @@ function renderTodayBox() {
 
   // 2. Активные промокоды (первые 3 из новостей/кэша)
   if (activeCodes.length) {
-    const col = document.createElement("div");
-    col.className = "today-col";
-
-    const colHead = document.createElement("div");
-    colHead.className = "today-col-head";
-
-    const colTitle = document.createElement("span");
-    colTitle.className = "today-col-title";
-    colTitle.textContent = "🎁 Активные промокоды";
-
-    const moreLink = document.createElement("a");
-    moreLink.className = "today-more-link";
-    moreLink.href = "#news";
-    moreLink.textContent = "Все →";
-
-    colHead.appendChild(colTitle);
-    colHead.appendChild(moreLink);
-
-    const listEl = document.createElement("div");
-    listEl.className = "today-codes-list";
-
-    for (const entry of activeCodes) {
-      const row = document.createElement("div");
-      row.className = "today-code-row";
-
-      const infoWrap = document.createElement("div");
-      infoWrap.className = "today-code-info";
-
-      const codeSpan = document.createElement("span");
-      codeSpan.className = "today-code-val";
-      codeSpan.textContent = entry.code;
-      infoWrap.appendChild(codeSpan);
-
-      if (entry.reward) {
-        const rewardSpan = document.createElement("span");
-        rewardSpan.className = "today-code-reward";
-        rewardSpan.textContent = entry.reward;
-        infoWrap.appendChild(rewardSpan);
-      }
-
-      const copyBtn = document.createElement("button");
-      copyBtn.type = "button";
-      copyBtn.className = "small-btn today-copy-btn";
-      copyBtn.textContent = "📋 Копировать";
-      copyBtn.addEventListener("click", () => {
-        copyTextToClipboard(entry.code, copyBtn);
-      });
-
-      row.appendChild(infoWrap);
-      row.appendChild(copyBtn);
-      listEl.appendChild(row);
-    }
-
-    col.appendChild(colHead);
-    col.appendChild(listEl);
-    grid.appendChild(col);
+    grid.appendChild(buildTodayCodesColEl(activeCodes));
   }
 
   // 3. Недавнее (до 4 разделов/подразделов через hash-роутинг, без gallery)
   if (recentList.length) {
     const col = document.createElement("div");
     col.className = "today-col";
+    col.dataset.todaySection = "recent";
 
     const colHead = document.createElement("div");
     colHead.className = "today-col-head";
@@ -7356,6 +7454,33 @@ function initTodayBoxObserver() {
     { threshold: 0 }
   );
   obs.observe(todayBoxEl);
+}
+
+function updateOfflineIndicator() {
+  if (!offlineIndicatorEl) return;
+  if (navigator.onLine === false) {
+    const hasController = Boolean(navigator.serviceWorker && navigator.serviceWorker.controller);
+    const msg = hasController
+      ? "📡 Вы офлайн — показаны сохранённые данные"
+      : "📡 Нет сети — часть данных может быть недоступна";
+    if (offlineIndicatorEl.textContent !== msg) {
+      offlineIndicatorEl.textContent = msg;
+    }
+    offlineIndicatorEl.hidden = false;
+  } else {
+    offlineIndicatorEl.hidden = true;
+    if (offlineIndicatorEl.textContent) {
+      offlineIndicatorEl.textContent = "";
+    }
+  }
+}
+
+function initOfflineIndicator() {
+  updateOfflineIndicator();
+  window.addEventListener("offline", updateOfflineIndicator);
+  if ("serviceWorker" in navigator && navigator.serviceWorker && typeof navigator.serviceWorker.addEventListener === "function") {
+    navigator.serviceWorker.addEventListener("controllerchange", updateOfflineIndicator);
+  }
 }
 
 function registerServiceWorker() {
@@ -7493,7 +7618,10 @@ function initBackToTopButton() {
   updateVisibility();
 }
 
-// Запуск: применяем режим «Бисмас идёт», читаем адрес из URL (важнее localStorage) и рендерим активную вкладку
+// Запуск: синхронизируем коды из кэша, применяем режим «Бисмас идёт», читаем адрес из URL и рендерим активную вкладку
+if (newsData && Array.isArray(newsData.codes) && newsData.codes.length > 0) {
+  syncPromoCodesState(newsData.codes);
+}
 applyBeesmasMode();
 if (window.location.hash && window.location.hash !== "#") {
   applyHashToState(window.location.hash);
@@ -7502,11 +7630,10 @@ if (window.location.hash && window.location.hash !== "#") {
   switchMainTab(uiState.tab, false);
   updateHash(true);
 }
-if (newsData && Array.isArray(newsData.codes) && newsData.codes.length > 0) {
-  syncPromoCodesState(newsData.codes);
-}
 recordRecentHash(buildHashFromState());
 renderTodayBox();
 initTodayBoxObserver();
 initBackToTopButton();
+initOfflineIndicator();
 registerServiceWorker();
+scheduleBackgroundNewsFetch();
