@@ -9,6 +9,7 @@ const backToTopBtn = document.getElementById("backToTopBtn");
 const offlineIndicatorEl = document.getElementById("offlineIndicator");
 const memosEl = document.getElementById("memosGrid");
 const newsViewEl = document.getElementById("newsView");
+const updateViewEl = document.getElementById("updateView");
 const timersViewEl = document.getElementById("timersView");
 const beesmasSwitcherEl = document.getElementById("beesmasSwitcher");
 const beesmasViewEl = document.getElementById("beesmasView");
@@ -29,7 +30,7 @@ const mobileMoreBtn = document.getElementById("mobileMoreBtn");
 const mobileMoreSheet = document.getElementById("mobileMoreSheet");
 const mobileMoreBackdrop = document.getElementById("mobileMoreBackdrop");
 const mobileMoreClose = document.getElementById("mobileMoreClose");
-const MOBILE_MORE_TABS = new Set(["boost", "challenges", "memos", "timers", "beesmas", "npcs", "news"]);
+const MOBILE_MORE_TABS = new Set(["boost", "challenges", "memos", "timers", "beesmas", "npcs", "update", "news"]);
 const mobileBottomNavEl = document.querySelector(".mobile-bottom-nav");
 const mobileMoreGridEl = document.querySelector("#mobileMoreSheet .mobile-more-grid");
 const mobileProgressGroupEl = mobileMoreGridEl ? mobileMoreGridEl.querySelector('.mobile-more-group[data-mobile-group="progress"]') : null;
@@ -37,6 +38,7 @@ const mobileNowGroupEl = mobileMoreGridEl ? mobileMoreGridEl.querySelector('.mob
 const mobileCalcNavBtn = mobileBottomNavEl ? mobileBottomNavEl.querySelector('.tab-btn[data-tab="calc"]') : null;
 const mobileBeesmasSheetBtn = mobileMoreGridEl ? mobileMoreGridEl.querySelector('.tab-btn[data-tab="beesmas"]') : null;
 const mobileNpcsSheetBtn = mobileMoreGridEl ? mobileMoreGridEl.querySelector('.tab-btn[data-tab="npcs"]') : null;
+const mobileUpdateSheetBtn = mobileMoreGridEl ? mobileMoreGridEl.querySelector('.tab-btn[data-tab="update"]') : null;
 const mobileNewsSheetBtn = mobileMoreGridEl ? mobileMoreGridEl.querySelector('.tab-btn[data-tab="news"]') : null;
 
 const hiveSwitcherEl = document.getElementById("hiveSwitcher");
@@ -183,7 +185,7 @@ let isProgressReloading = false;
 
 // Состояние интерфейса (вкладка, выбранный улей, буст, челлендж и параметры Bee Bond)
 const UI_STATE_KEY = "bss_hub_ui_v1";
-const VALID_TABS = new Set(["gallery", "hives", "boost", "challenges", "farm", "calc", "memos", "timers", "beesmas", "npcs", "news"]);
+const VALID_TABS = new Set(["gallery", "hives", "boost", "challenges", "farm", "calc", "memos", "timers", "beesmas", "npcs", "update", "news"]);
 const VALID_SEASON_THEMES = new Set(["auto", ...(typeof THEMES !== "undefined" && Array.isArray(THEMES) ? THEMES.map((t) => t.id) : [])]);
 const VALID_HIVES = new Set([...HIVES.map((h) => h.id), "progression", "helpers", "combos"]);
 const VALID_HELPER_HIVES = new Set(HELPER_HIVES.map((h) => h.id));
@@ -546,6 +548,8 @@ function ensureTabRendered(tabId) {
   } else if (tabId === "npcs") {
     renderNpcFilters();
     renderNpcGrid();
+  } else if (tabId === "update") {
+    renderUpdateView();
   } else if (tabId === "news") {
     initNewsTab();
   }
@@ -4020,9 +4024,11 @@ function applyBeesmasMode(date) {
         mobileBeesmasSheetBtn.classList.add("mobile-sheet-btn");
         if (beesmasLabel) beesmasLabel.textContent = "Бисмас";
         const refBeforeBeesmas =
-          mobileNewsSheetBtn && mobileNewsSheetBtn.parentElement === nowTarget
-            ? mobileNewsSheetBtn
-            : null;
+          mobileUpdateSheetBtn && mobileUpdateSheetBtn.parentElement === nowTarget
+            ? mobileUpdateSheetBtn
+            : mobileNewsSheetBtn && mobileNewsSheetBtn.parentElement === nowTarget
+              ? mobileNewsSheetBtn
+              : null;
         nowTarget.insertBefore(mobileBeesmasSheetBtn, refBeforeBeesmas);
       }
       MOBILE_MORE_TABS.delete("calc");
@@ -4654,6 +4660,255 @@ if (npcClearBtn) {
   npcClearBtn.addEventListener("click", () => {
     if (npcSearchInput) npcSearchInput.value = "";
     renderNpcGrid();
+  });
+}
+
+// 9.4. Вкладка «Обновление» (курируемая вручную сводка без автозагрузки)
+const UPDATE_STATUS_META = {
+  announced: { label: "Анонс", cls: "announced" },
+  active: { label: "Идёт", cls: "active" },
+  ended: { label: "Завершено", cls: "ended" }
+};
+
+function formatUpdateDateRu(raw) {
+  const str = String(raw || "").trim();
+  if (!str) return "";
+  const m = str.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (m) return `${m[3]}.${m[2]}.${m[1]}`;
+  return str;
+}
+
+function formatUpdateDatesRange(startDate, endDate) {
+  const start = formatUpdateDateRu(startDate);
+  const end = formatUpdateDateRu(endDate);
+  if (start && end) return `${start} — ${end}`;
+  if (start) return `Старт: ${start}`;
+  if (end) return `До: ${end}`;
+  return "";
+}
+
+function renderUpdateView() {
+  if (!updateViewEl) return;
+  if (typeof UPDATE_INFO === "undefined" || !isPlainObject(UPDATE_INFO)) {
+    updateViewEl.innerHTML = `<div class="update-empty">Подробности появятся после проверки</div>`;
+    return;
+  }
+
+  const info = UPDATE_INFO;
+  const title = String(info.title || "Обновление").trim() || "Обновление";
+  const statusMeta = UPDATE_STATUS_META[info.status] || UPDATE_STATUS_META.announced;
+  const datesLabel = formatUpdateDatesRange(info.startDate, info.endDate);
+  const verifiedLabel = formatVerifiedDate(info.verifiedAt);
+  const summary = String(info.summary || "").trim();
+
+  const metaChips = [];
+  if (datesLabel) {
+    metaChips.push(`<span class="update-meta-chip">📅 ${escapeAttr(datesLabel)}</span>`);
+  }
+  if (verifiedLabel) {
+    metaChips.push(`<span class="update-meta-chip update-meta-verified">Проверено: ${escapeAttr(verifiedLabel)}</span>`);
+  }
+
+  const secObj = isPlainObject(info.sections) ? info.sections : {};
+  const sectionDefs = [
+    { key: "added", title: "➕ Добавили", tone: "added" },
+    { key: "changed", title: "🔄 Изменили", tone: "changed" },
+    { key: "removed", title: "➖ Убрали", tone: "removed" },
+    { key: "notes", title: "📝 Заметки", tone: "notes" }
+  ];
+
+  const nonEmptySections = sectionDefs
+    .map((def) => {
+      const items = Array.isArray(secObj[def.key])
+        ? secObj[def.key].map((x) => String(x || "").trim()).filter(Boolean)
+        : [];
+      return { ...def, items };
+    })
+    .filter((s) => s.items.length > 0);
+
+  const sectionsHtml = nonEmptySections.length
+    ? `
+      <div class="update-sections-grid">
+        ${nonEmptySections
+          .map(
+            (sec) => `
+          <section class="update-section update-section-${sec.tone}">
+            <h3 class="update-section-title">${escapeAttr(sec.title)}</h3>
+            <ul class="update-list">
+              ${sec.items.map((item) => `<li>${escapeAttr(item)}</li>`).join("")}
+            </ul>
+          </section>
+        `
+          )
+          .join("")}
+      </div>
+    `
+    : `<div class="update-empty">Подробности появятся после проверки</div>`;
+
+  const validRewardGroups = Array.isArray(info.rewards)
+    ? info.rewards
+        .filter((grp) => isPlainObject(grp) && typeof grp.title === "string" && grp.title.trim() && Array.isArray(grp.items))
+        .map((grp) => ({
+          title: grp.title.trim(),
+          subtitle: typeof grp.subtitle === "string" ? grp.subtitle.trim() : "",
+          items: grp.items
+            .filter((it) => isPlainObject(it) && typeof it.name === "string" && it.name.trim() && Array.isArray(it.rewards))
+            .map((it) => ({
+              name: it.name.trim(),
+              rewards: it.rewards.map((r) => String(r || "").trim()).filter(Boolean)
+            }))
+            .filter((it) => it.rewards.length > 0)
+        }))
+        .filter((grp) => grp.items.length > 0)
+    : [];
+
+  const rewardsHtml = validRewardGroups.length
+    ? validRewardGroups
+        .map(
+          (grp) => `
+      <details class="update-card update-details">
+        <summary class="update-details-summary">
+          <span class="update-details-title">${escapeAttr(grp.title)}</span>
+          <span class="update-details-meta">
+            <span class="update-details-count">${grp.items.length}</span>
+            <span class="update-details-arrow" aria-hidden="true">▾</span>
+          </span>
+        </summary>
+        ${grp.subtitle ? `<p class="update-details-sub">${escapeAttr(grp.subtitle)}</p>` : ""}
+        <div class="update-rewards-grid">
+          ${grp.items
+            .map(
+              (it) => `
+            <article class="update-reward-card">
+              <h4 class="update-reward-title">${escapeAttr(it.name)}</h4>
+              <ul class="update-reward-list">
+                ${it.rewards.map((r) => `<li>${escapeAttr(r)}</li>`).join("")}
+              </ul>
+            </article>
+          `
+            )
+            .join("")}
+        </div>
+      </details>
+    `
+        )
+        .join("")
+    : "";
+
+  const validLinks = Array.isArray(info.links)
+    ? info.links.filter(
+        (lnk) =>
+          isPlainObject(lnk) &&
+          typeof lnk.label === "string" &&
+          lnk.label.trim() &&
+          typeof lnk.hash === "string" &&
+          lnk.hash.trim().startsWith("#")
+      )
+    : [];
+
+  const linksHtml = validLinks.length
+    ? `
+      <section class="update-card">
+        <h3 class="update-block-title">🔗 Полезные разделы</h3>
+        <div class="update-links-list">
+          ${validLinks
+            .map(
+              (lnk) =>
+                `<a class="update-link-btn" href="${escapeAttr(lnk.hash.trim())}">${escapeAttr(lnk.label.trim())}</a>`
+            )
+            .join("")}
+        </div>
+      </section>
+    `
+    : "";
+
+  const validImages = Array.isArray(info.images)
+    ? info.images.filter(
+        (img) =>
+          isPlainObject(img) &&
+          typeof img.src === "string" &&
+          /^img\/[a-z0-9._-]+\.(?:webp|png|jpg|jpeg|svg)$/i.test(img.src.trim())
+      )
+    : [];
+
+  const imagesHtml = validImages.length
+    ? `
+      <section class="update-card">
+        <h3 class="update-block-title">🖼️ Схемы и картинки</h3>
+        <div class="update-images-grid">
+          ${validImages
+            .map((img) => {
+              const src = img.src.trim();
+              const alt = String(img.alt || title).trim();
+              const caption = String(img.caption || "").trim();
+              const lbTitle = caption || alt || title;
+              return `
+                <figure class="update-img-card" data-update-img="${escapeAttr(src)}" data-update-img-title="${escapeAttr(lbTitle)}" tabindex="0" role="button" aria-label="Открыть картинку: ${escapeAttr(lbTitle)}">
+                  <div class="update-img-wrap">
+                    <img src="${escapeAttr(src)}" alt="${escapeAttr(alt)}" loading="lazy">
+                  </div>
+                  ${caption ? `<figcaption class="update-img-caption">${escapeAttr(caption)}</figcaption>` : ""}
+                </figure>
+              `;
+            })
+            .join("")}
+        </div>
+      </section>
+    `
+    : "";
+
+  const validSources = Array.isArray(info.sources)
+    ? info.sources
+        .filter((s) => isPlainObject(s) && typeof s.label === "string" && s.label.trim())
+        .map((s) => ({ label: s.label.trim(), url: safeExternalUrl(s.url) }))
+        .filter((s) => Boolean(s.url))
+    : [];
+
+  const sourcesHtml = validSources.length
+    ? `
+      <section class="update-card">
+        <h3 class="update-block-title">📚 Источники</h3>
+        <div class="update-sources-list">
+          ${validSources
+            .map(
+              (s) =>
+                `<a class="update-source-link" href="${escapeAttr(s.url)}" target="_blank" rel="noopener noreferrer">${escapeAttr(s.label)} ↗</a>`
+            )
+            .join("")}
+        </div>
+      </section>
+    `
+    : "";
+
+  updateViewEl.innerHTML = `
+    <div class="update-layout">
+      <section class="update-card update-header-card">
+        <div class="update-head-row">
+          <h2 class="update-title">${escapeAttr(title)}</h2>
+          <span class="update-status-badge update-status-${statusMeta.cls}">${escapeAttr(statusMeta.label)}</span>
+        </div>
+        ${metaChips.length ? `<div class="update-meta-row">${metaChips.join("")}</div>` : ""}
+        ${summary ? `<p class="update-summary">${escapeAttr(summary)}</p>` : ""}
+        <p class="update-manual-note">Заполняется вручную. Автоматическая лента в <a class="update-news-link" href="#news">Новостях</a></p>
+      </section>
+
+      ${sectionsHtml}
+      ${rewardsHtml}
+      ${linksHtml}
+      ${imagesHtml}
+      ${sourcesHtml}
+    </div>
+  `;
+
+  updateViewEl.querySelectorAll("[data-update-img]").forEach((el) => {
+    const open = () => openLightbox(el.dataset.updateImg, el.dataset.updateImgTitle);
+    el.addEventListener("click", open);
+    el.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        open();
+      }
+    });
   });
 }
 
@@ -5631,6 +5886,36 @@ function buildGlobalSearchIndex() {
     });
   }
 
+  // 10. Обновление (ручная сводка)
+  if (typeof UPDATE_INFO !== "undefined" && isPlainObject(UPDATE_INFO)) {
+    const u = UPDATE_INFO;
+    const statusLabel = (UPDATE_STATUS_META[u.status] || UPDATE_STATUS_META.announced).label;
+    const datesLabel = formatUpdateDatesRange(u.startDate, u.endDate);
+    const sec = isPlainObject(u.sections) ? u.sections : {};
+    pushEntry({
+      section: "Обновление",
+      badgeClass: "update-search-badge",
+      title: `📋 ${String(u.title || "Обновление").trim() || "Обновление"}`,
+      subtitle: datesLabel ? `${statusLabel} • ${datesLabel}` : `${statusLabel} • ручная сводка`,
+      keywords: "обновление патч апдейт update patch изменения сводка анонс добавили изменили убрали заметки",
+      body: joinCleanParts([
+        u.summary || "",
+        sec.added || [],
+        sec.changed || [],
+        sec.removed || [],
+        sec.notes || [],
+        (u.links || []).map((l) => l && l.label),
+        (u.images || []).map((im) => [im && im.alt, im && im.caption]),
+        (u.sources || []).map((s) => s && s.label),
+        (u.rewards || []).map((g) => [
+          g && g.title,
+          ...((g && Array.isArray(g.items) ? g.items : []).map((it) => [it && it.name, ...(it && Array.isArray(it.rewards) ? it.rewards : [])]))
+        ])
+      ]),
+      action: { type: "update" }
+    });
+  }
+
   globalSearchIndex = list;
   return list;
 }
@@ -5945,6 +6230,11 @@ function openGlobalSearchResult(entry) {
     const card = npcGridEl ? npcGridEl.querySelector(`.npc-card[data-npc-id="${act.id}"]`) : null;
     if (card) scrollAndHighlightEl(card);
     else window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  if (act.type === "update") {
+    switchMainTab("update");
+    window.scrollTo({ top: 0, behavior: getPreferredScrollBehavior() });
   }
 }
 
@@ -7071,6 +7361,7 @@ function getLabelForHash(hash) {
     return "🎄 Бисмас: Подготовка";
   }
   if (tab === "npcs") return "🐻 NPC и квесты";
+  if (tab === "update") return "📋 Обновление";
   if (tab === "news") return "📰 Новости Onett";
   return tab || "";
 }

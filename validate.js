@@ -54,7 +54,9 @@ function validateDataIntegrity() {
   // Ссылки на собранные наборы ID для перекрёстных проверок
   const hiveIds = new Set();
   const helperIds = new Set();
+  const boostIds = new Set();
   const challengeIds = new Set();
+  const switchRouteIds = new Set();
   const craftItemIds = new Set();
   const craftGoalIds = new Set();
   const craftMilestoneKeys = new Set();
@@ -300,7 +302,8 @@ function validateDataIntegrity() {
     } else if (!BOOST_ROTATIONS.length) {
       addIssue("BOOST_ROTATIONS", null, "массив пуст");
     } else {
-      checkUniqueIds("BOOST_ROTATIONS", BOOST_ROTATIONS, "id");
+      const seenBoosts = checkUniqueIds("BOOST_ROTATIONS", BOOST_ROTATIONS, "id");
+      seenBoosts.forEach((id) => boostIds.add(id));
       BOOST_ROTATIONS.forEach((b, idx) => {
         if (!isObj(b)) return;
         const bid = isNonEmptyStr(b.id) ? b.id : `#${idx}`;
@@ -560,7 +563,8 @@ function validateDataIntegrity() {
       if (!Array.isArray(HIVE_SWITCHING_GUIDE.routes) || !HIVE_SWITCHING_GUIDE.routes.length) {
         addIssue("HIVE_SWITCHING_GUIDE", "routes", "поле routes должно быть непустым массивом (script.js читает routes[0].id)");
       } else {
-        checkUniqueIds("HIVE_SWITCHING_GUIDE.routes", HIVE_SWITCHING_GUIDE.routes, "id");
+        const seenRoutes = checkUniqueIds("HIVE_SWITCHING_GUIDE.routes", HIVE_SWITCHING_GUIDE.routes, "id");
+        seenRoutes.forEach((id) => switchRouteIds.add(id));
         const validHiveTargets = new Set([...hiveIds, "progression", "helpers", "combos"]);
         HIVE_SWITCHING_GUIDE.routes.forEach((r, idx) => {
           if (!isObj(r)) return;
@@ -824,6 +828,269 @@ function validateDataIntegrity() {
     }
   } catch (err) {
     addIssue("TIMERS", null, `ошибка проверки: ${err && err.message ? err.message : String(err)}`);
+  }
+
+  // 18. UPDATE_INFO (ручная сводка обновления)
+  try {
+    if (typeof UPDATE_INFO === "undefined") {
+      addIssue("UPDATE_INFO", null, "константа не определена");
+    } else if (!isObj(UPDATE_INFO)) {
+      addIssue("UPDATE_INFO", null, "ожидался объект");
+    } else {
+      const validStatuses = new Set(["announced", "active", "ended"]);
+      const isValidCalendarIsoDate = (str) => {
+        if (!ISO_DATE_RE.test(str)) return false;
+        const [y, m, d] = str.split("-").map(Number);
+        const dt = new Date(Date.UTC(y, m - 1, d));
+        return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+      };
+
+      if (!isNonEmptyStr(UPDATE_INFO.title)) {
+        addIssue("UPDATE_INFO", "title", "отсутствует или пустое название обновления");
+      }
+      if (!validStatuses.has(UPDATE_INFO.status)) {
+        addIssue(
+          "UPDATE_INFO",
+          "status",
+          `недопустимый статус "${String(UPDATE_INFO.status)}" (ожидается announced|active|ended)`
+        );
+      }
+
+      const startRaw = UPDATE_INFO.startDate;
+      const endRaw = UPDATE_INFO.endDate;
+      let startValid = false;
+      let endValid = false;
+
+      if (typeof startRaw !== "string") {
+        addIssue("UPDATE_INFO", "startDate", "ожидалась строка (пустая или YYYY-MM-DD)");
+      } else if (startRaw.trim()) {
+        if (!isValidCalendarIsoDate(startRaw.trim())) {
+          addIssue("UPDATE_INFO", "startDate", `неверный формат даты "${startRaw}" (ожидается YYYY-MM-DD)`);
+        } else {
+          startValid = true;
+        }
+      }
+
+      if (typeof endRaw !== "string") {
+        addIssue("UPDATE_INFO", "endDate", "ожидалась строка (пустая или YYYY-MM-DD)");
+      } else if (endRaw.trim()) {
+        if (!isValidCalendarIsoDate(endRaw.trim())) {
+          addIssue("UPDATE_INFO", "endDate", `неверный формат даты "${endRaw}" (ожидается YYYY-MM-DD)`);
+        } else {
+          endValid = true;
+        }
+      }
+
+      if (startValid && endValid && startRaw.trim() > endRaw.trim()) {
+        addIssue("UPDATE_INFO", "dates", `startDate ("${startRaw.trim()}") позже endDate ("${endRaw.trim()}")`);
+      }
+
+      if (typeof UPDATE_INFO.verifiedAt !== "string") {
+        addIssue("UPDATE_INFO", "verifiedAt", "ожидалась строка");
+      } else if (UPDATE_INFO.verifiedAt.trim()) {
+        const vStr = UPDATE_INFO.verifiedAt.trim();
+        if (/^\d/.test(vStr)) {
+          const ymMatch = vStr.match(/^(\d{4})[-.\/](\d{1,2})(?:[-.\/](\d{1,2}))?$/);
+          const myMatch = vStr.match(/^(\d{1,2})[-.\/](\d{4})$/);
+          let okV = false;
+          if (ymMatch) {
+            const yr = Number(ymMatch[1]);
+            const mo = Number(ymMatch[2]);
+            const da = ymMatch[3] ? Number(ymMatch[3]) : 1;
+            if (mo >= 1 && mo <= 12 && da >= 1 && da <= 31) {
+              const dt = new Date(Date.UTC(yr, mo - 1, da));
+              okV = dt.getUTCFullYear() === yr && dt.getUTCMonth() === mo - 1 && dt.getUTCDate() === da;
+            }
+          } else if (myMatch) {
+            const mo = Number(myMatch[1]);
+            okV = mo >= 1 && mo <= 12;
+          }
+          if (!okV) {
+            addIssue("UPDATE_INFO", "verifiedAt", `некорректная дата проверки "${vStr}"`);
+          }
+        }
+      }
+
+      if (typeof UPDATE_INFO.summary !== "string") {
+        addIssue("UPDATE_INFO", "summary", "ожидалась строка");
+      }
+
+      if (!isObj(UPDATE_INFO.sections)) {
+        addIssue("UPDATE_INFO", "sections", "ожидался объект { added, changed, removed, notes }");
+      } else {
+        ["added", "changed", "removed", "notes"].forEach((secKey) => {
+          const arr = UPDATE_INFO.sections[secKey];
+          if (!Array.isArray(arr)) {
+            addIssue("UPDATE_INFO", `sections.${secKey}`, "ожидался массив строк");
+            return;
+          }
+          arr.forEach((item, idx) => {
+            if (!isNonEmptyStr(item)) {
+              addIssue("UPDATE_INFO", `sections.${secKey}[${idx}]`, "пункт должен быть непустой строкой");
+            }
+          });
+        });
+      }
+
+      const validRouteTabs = new Set([
+        "gallery", "hives", "boost", "challenges", "farm",
+        "calc", "memos", "timers", "beesmas", "npcs", "update", "news"
+      ]);
+      const validHiveSegs = new Set([...hiveIds, "progression", "helpers", "combos"]);
+      const validProgSegs = new Set(["roadmap", "early", "midlate", "switching"]);
+      const validFarmSegs = new Set(["resources", "guide"]);
+      const validCalcSegs = new Set(["bond", "craft"]);
+      const validBeesmasSegs = new Set(["prep", "gifts", "flowers"]);
+
+      const validateHashLink = (rawHash, idx) => {
+        if (!isNonEmptyStr(rawHash) || !rawHash.trim().startsWith("#")) {
+          addIssue("UPDATE_INFO", `links[${idx}]`, `hash должен начинаться с "#" ("${String(rawHash)}")`);
+          return;
+        }
+        const cleaned = rawHash.trim().replace(/^#+/, "").replace(/^\/+|\/+$/g, "");
+        if (!cleaned) {
+          addIssue("UPDATE_INFO", `links[${idx}]`, "пустой hash после #");
+          return;
+        }
+        const parts = cleaned.split("/").map((seg) => {
+          try {
+            return decodeURIComponent(seg).trim();
+          } catch (_) {
+            return seg.trim();
+          }
+        }).filter(Boolean);
+
+        const tab = parts[0];
+        if (!validRouteTabs.has(tab)) {
+          addIssue("UPDATE_INFO", `links[${idx}]`, `неизвестный раздел "${tab}" в hash "${rawHash}"`);
+          return;
+        }
+        if (tab === "hives" && parts.length > 1) {
+          if (!validHiveSegs.has(parts[1])) {
+            addIssue("UPDATE_INFO", `links[${idx}]`, `неизвестный подраздел улья "${parts[1]}" в hash "${rawHash}"`);
+            return;
+          }
+          if (parts[1] === "progression" && parts.length > 2) {
+            if (!validProgSegs.has(parts[2])) {
+              addIssue("UPDATE_INFO", `links[${idx}]`, `неизвестная подвкладка прогрессии "${parts[2]}" в hash "${rawHash}"`);
+              return;
+            }
+            if (parts[2] === "switching" && parts.length > 3 && !switchRouteIds.has(parts[3])) {
+              addIssue("UPDATE_INFO", `links[${idx}]`, `неизвестный маршрут смены цвета "${parts[3]}" в hash "${rawHash}"`);
+            }
+          } else if (parts[1] === "helpers" && parts.length > 2 && !helperIds.has(parts[2])) {
+            addIssue("UPDATE_INFO", `links[${idx}]`, `неизвестный альт "${parts[2]}" в hash "${rawHash}"`);
+          }
+        } else if (tab === "boost" && parts.length > 1 && !boostIds.has(parts[1])) {
+          addIssue("UPDATE_INFO", `links[${idx}]`, `неизвестный буст "${parts[1]}" в hash "${rawHash}"`);
+        } else if (tab === "challenges" && parts.length > 1 && !challengeIds.has(parts[1])) {
+          addIssue("UPDATE_INFO", `links[${idx}]`, `неизвестный челлендж "${parts[1]}" в hash "${rawHash}"`);
+        } else if (tab === "farm" && parts.length > 1 && !validFarmSegs.has(parts[1])) {
+          addIssue("UPDATE_INFO", `links[${idx}]`, `неизвестный подраздел фарма "${parts[1]}" в hash "${rawHash}"`);
+        } else if (tab === "calc" && parts.length > 1) {
+          if (!validCalcSegs.has(parts[1])) {
+            addIssue("UPDATE_INFO", `links[${idx}]`, `неизвестный подраздел калькулятора "${parts[1]}" в hash "${rawHash}"`);
+            return;
+          }
+          if (parts[1] === "craft" && parts.length > 2 && !craftGoalIds.has(parts[2])) {
+            addIssue("UPDATE_INFO", `links[${idx}]`, `неизвестная цель крафта "${parts[2]}" в hash "${rawHash}"`);
+          }
+        } else if (tab === "beesmas" && parts.length > 1 && !validBeesmasSegs.has(parts[1])) {
+          addIssue("UPDATE_INFO", `links[${idx}]`, `неизвестный подраздел Бисмаса "${parts[1]}" в hash "${rawHash}"`);
+        } else if (["gallery", "memos", "timers", "npcs", "update", "news"].includes(tab) && parts.length > 1) {
+          addIssue("UPDATE_INFO", `links[${idx}]`, `у раздела "${tab}" нет подразделов в hash "${rawHash}"`);
+        }
+      };
+
+      if (!Array.isArray(UPDATE_INFO.links)) {
+        addIssue("UPDATE_INFO", "links", "ожидался массив");
+      } else {
+        UPDATE_INFO.links.forEach((lnk, idx) => {
+          if (!isObj(lnk)) {
+            addIssue("UPDATE_INFO", `links[${idx}]`, "элемент не является объектом");
+            return;
+          }
+          if (!isNonEmptyStr(lnk.label)) {
+            addIssue("UPDATE_INFO", `links[${idx}]`, "отсутствует label");
+          }
+          validateHashLink(lnk.hash, idx);
+        });
+      }
+
+      if (!Array.isArray(UPDATE_INFO.images)) {
+        addIssue("UPDATE_INFO", "images", "ожидался массив");
+      } else {
+        UPDATE_INFO.images.forEach((img, idx) => {
+          if (!isObj(img)) {
+            addIssue("UPDATE_INFO", `images[${idx}]`, "элемент не является объектом");
+            return;
+          }
+          checkImgPath("UPDATE_INFO", `images[${idx}]`, "src", img.src);
+          if (!isNonEmptyStr(img.alt)) {
+            addIssue("UPDATE_INFO", `images[${idx}]`, "отсутствует alt");
+          }
+          if (img.caption !== undefined && typeof img.caption !== "string") {
+            addIssue("UPDATE_INFO", `images[${idx}]`, "поле caption должно быть строкой");
+          }
+        });
+      }
+
+      if (!Array.isArray(UPDATE_INFO.sources)) {
+        addIssue("UPDATE_INFO", "sources", "ожидался массив");
+      } else {
+        UPDATE_INFO.sources.forEach((src, idx) => {
+          if (!isObj(src)) {
+            addIssue("UPDATE_INFO", `sources[${idx}]`, "элемент не является объектом");
+            return;
+          }
+          if (!isNonEmptyStr(src.label)) {
+            addIssue("UPDATE_INFO", `sources[${idx}]`, "отсутствует label");
+          }
+          if (!isNonEmptyStr(src.url) || !HTTPS_RE.test(src.url.trim())) {
+            addIssue("UPDATE_INFO", `sources[${idx}]`, "поле url должно начинаться с https://");
+          }
+        });
+      }
+
+      if (UPDATE_INFO.rewards !== undefined) {
+        if (!Array.isArray(UPDATE_INFO.rewards)) {
+          addIssue("UPDATE_INFO", "rewards", "ожидался массив групп наград");
+        } else {
+          checkUniqueIds("UPDATE_INFO.rewards", UPDATE_INFO.rewards, "id");
+          UPDATE_INFO.rewards.forEach((grp, gIdx) => {
+            if (!isObj(grp)) return;
+            const gid = isNonEmptyStr(grp.id) ? grp.id : `rewards[${gIdx}]`;
+            if (!isNonEmptyStr(grp.title)) {
+              addIssue("UPDATE_INFO", gid, "отсутствует title у группы наград");
+            }
+            if (!Array.isArray(grp.items)) {
+              addIssue("UPDATE_INFO", gid, "поле items должно быть массивом");
+              return;
+            }
+            grp.items.forEach((it, iIdx) => {
+              if (!isObj(it)) {
+                addIssue("UPDATE_INFO", `${gid}.items[${iIdx}]`, "элемент не является объектом");
+                return;
+              }
+              if (!isNonEmptyStr(it.name)) {
+                addIssue("UPDATE_INFO", `${gid}.items[${iIdx}]`, "отсутствует name");
+              }
+              if (!Array.isArray(it.rewards) || !it.rewards.length) {
+                addIssue("UPDATE_INFO", `${gid}.${it.name || iIdx}`, "поле rewards должно быть непустым массивом строк");
+              } else {
+                it.rewards.forEach((r, rIdx) => {
+                  if (!isNonEmptyStr(r)) {
+                    addIssue("UPDATE_INFO", `${gid}.${it.name || iIdx}[${rIdx}]`, "награда должна быть непустой строкой");
+                  }
+                });
+              }
+            });
+          });
+        }
+      }
+    }
+  } catch (err) {
+    addIssue("UPDATE_INFO", null, `ошибка проверки: ${err && err.message ? err.message : String(err)}`);
   }
 
   return issues;

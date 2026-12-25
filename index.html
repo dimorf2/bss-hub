@@ -58,6 +58,7 @@
         <div class="tabs-group" role="group" aria-labelledby="tabsGroup_now">
           <div class="tabs-group-title" id="tabsGroup_now">🔔 Сейчас</div>
           <button type="button" class="tab-btn sidebar-tab-btn" data-tab="beesmas"><span class="nav-hex" aria-hidden="true"><svg class="nav-hex-bg" viewBox="0 0 40 44" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 2.5L36.5 12V32L20 41.5L3.5 32V12L20 2.5Z" stroke="#2B2118" stroke-width="3.2" stroke-linejoin="round"/></svg><span class="nav-hex-ico">🎄</span></span><span class="nav-label">Бисмас</span></button>
+          <button type="button" class="tab-btn sidebar-tab-btn" data-tab="update"><span class="nav-hex" aria-hidden="true"><svg class="nav-hex-bg" viewBox="0 0 40 44" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 2.5L36.5 12V32L20 41.5L3.5 32V12L20 2.5Z" stroke="#2B2118" stroke-width="3.2" stroke-linejoin="round"/></svg><span class="nav-hex-ico">📋</span></span><span class="nav-label">Обновление</span></button>
           <button type="button" class="tab-btn sidebar-tab-btn" data-tab="news"><span class="nav-hex" aria-hidden="true"><svg class="nav-hex-bg" viewBox="0 0 40 44" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 2.5L36.5 12V32L20 41.5L3.5 32V12L20 2.5Z" stroke="#2B2118" stroke-width="3.2" stroke-linejoin="round"/></svg><span class="nav-hex-ico">📰</span></span><span class="nav-label">Новости</span></button>
         </div>
       </nav>
@@ -285,6 +286,15 @@
           <div class="npc-grid" id="npcGrid"></div>
         </section>
 
+        <!-- Вкладка: Обновление (курируемая вручную сводка) -->
+        <section id="tab-update" class="tab-content section-panel">
+          <div class="section-head-bar">
+            <h1 class="section-game-title">📋 Обновление</h1>
+            <p class="section-game-sub">Короткая ручная сводка об обновлении игры: статус, изменения, полезные ссылки и источники.</p>
+          </div>
+          <div id="updateView"></div>
+        </section>
+
         <!-- Вкладка: Новости Onett (автообновление + автоперевод) -->
         <section id="tab-news" class="tab-content section-panel">
           <div class="section-head-bar">
@@ -337,6 +347,7 @@
       <div class="mobile-more-group" data-mobile-group="now" role="group" aria-labelledby="mobileGroup_now">
         <div class="tabs-group-title" id="mobileGroup_now">🔔 Сейчас</div>
         <button type="button" class="tab-btn mobile-sheet-btn" data-tab="beesmas"><span class="nav-hex" aria-hidden="true"><svg class="nav-hex-bg" viewBox="0 0 40 44" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 2.5L36.5 12V32L20 41.5L3.5 32V12L20 2.5Z" stroke="#2B2118" stroke-width="3.2" stroke-linejoin="round"/></svg><span class="nav-hex-ico">🎄</span></span><span class="nav-label">Бисмас</span></button>
+        <button type="button" class="tab-btn mobile-sheet-btn" data-tab="update"><span class="nav-hex" aria-hidden="true"><svg class="nav-hex-bg" viewBox="0 0 40 44" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 2.5L36.5 12V32L20 41.5L3.5 32V12L20 2.5Z" stroke="#2B2118" stroke-width="3.2" stroke-linejoin="round"/></svg><span class="nav-hex-ico">📋</span></span><span class="nav-label">Обновление</span></button>
         <button type="button" class="tab-btn mobile-sheet-btn" data-tab="news"><span class="nav-hex" aria-hidden="true"><svg class="nav-hex-bg" viewBox="0 0 40 44" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 2.5L36.5 12V32L20 41.5L3.5 32V12L20 2.5Z" stroke="#2B2118" stroke-width="3.2" stroke-linejoin="round"/></svg><span class="nav-hex-ico">📰</span></span><span class="nav-label">Новости</span></button>
       </div>
     </div>
