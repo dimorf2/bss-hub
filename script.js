@@ -40,6 +40,11 @@ const mobileBeesmasSheetBtn = mobileMoreGridEl ? mobileMoreGridEl.querySelector(
 const mobileNpcsSheetBtn = mobileMoreGridEl ? mobileMoreGridEl.querySelector('.tab-btn[data-tab="npcs"]') : null;
 const mobileUpdateSheetBtn = mobileMoreGridEl ? mobileMoreGridEl.querySelector('.tab-btn[data-tab="update"]') : null;
 const mobileNewsSheetBtn = mobileMoreGridEl ? mobileMoreGridEl.querySelector('.tab-btn[data-tab="news"]') : null;
+const sidebarTabsEl = document.querySelector(".sidebar .tabs");
+const sidebarNowGroupEl = sidebarTabsEl
+  ? sidebarTabsEl.querySelector('.tabs-group[aria-labelledby="tabsGroup_now"]')
+  : null;
+const sidebarNowOrigNextSibling = sidebarNowGroupEl ? sidebarNowGroupEl.nextElementSibling : null;
 
 const hiveSwitcherEl = document.getElementById("hiveSwitcher");
 const hiveViewEl = document.getElementById("hiveView");
@@ -3985,6 +3990,22 @@ function applyBeesmasMode(date) {
 
   if (beesmasBannerEl) {
     beesmasBannerEl.hidden = !active || isDismissed;
+  }
+
+  if (sidebarTabsEl && sidebarNowGroupEl) {
+    if (active) {
+      if (sidebarTabsEl.firstElementChild !== sidebarNowGroupEl) {
+        sidebarTabsEl.insertBefore(sidebarNowGroupEl, sidebarTabsEl.firstElementChild);
+      }
+    } else {
+      const targetRef =
+        sidebarNowOrigNextSibling && sidebarNowOrigNextSibling.parentElement === sidebarTabsEl
+          ? sidebarNowOrigNextSibling
+          : null;
+      if (sidebarNowGroupEl.nextElementSibling !== targetRef) {
+        sidebarTabsEl.insertBefore(sidebarNowGroupEl, targetRef);
+      }
+    }
   }
 
   if (mobileBottomNavEl && mobileMoreGridEl && mobileCalcNavBtn && mobileBeesmasSheetBtn) {

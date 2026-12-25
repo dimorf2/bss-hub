@@ -3851,6 +3851,24 @@ select {
   }
 }
 
+@media (max-width: 380px) {
+  .mobile-bottom-nav {
+    gap: 2px;
+    padding-left: 3px;
+    padding-right: 3px;
+  }
+
+  .mobile-nav-btn {
+    padding-left: 1px;
+    padding-right: 1px;
+  }
+
+  .mobile-nav-btn .nav-label {
+    font-size: 10px;
+    letter-spacing: -0.02em;
+  }
+}
+
 @media (max-width: 740px) {
   .craft-row {
     grid-template-columns: minmax(0, 1fr);
