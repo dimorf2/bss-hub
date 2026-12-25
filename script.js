@@ -4687,6 +4687,34 @@ function formatUpdateDatesRange(startDate, endDate) {
   return "";
 }
 
+const UPDATE_IMG_PATH_RE = /^img\/[a-z0-9._-]+\.(?:webp|png|jpg|jpeg|svg)$/i;
+
+function normalizeUpdateImages(rawList, fallbackTitle) {
+  if (!Array.isArray(rawList)) return [];
+  return rawList
+    .filter((img) => isPlainObject(img) && typeof img.src === "string" && UPDATE_IMG_PATH_RE.test(img.src.trim()))
+    .map((img) => {
+      const src = img.src.trim();
+      const alt = String(img.alt || fallbackTitle || "").trim() || String(fallbackTitle || "Скриншот");
+      const caption = String(img.caption || "").trim();
+      return { src, alt, caption, lbTitle: caption || alt };
+    });
+}
+
+function normalizeUpdateSectionItem(raw, fallbackTitle) {
+  if (typeof raw === "string") {
+    const text = raw.trim();
+    return text ? { text, images: [] } : null;
+  }
+  if (isPlainObject(raw)) {
+    const text = String(raw.text || "").trim();
+    if (!text) return null;
+    const images = normalizeUpdateImages(raw.images, fallbackTitle);
+    return { text, images };
+  }
+  return null;
+}
+
 function renderUpdateView() {
   if (!updateViewEl) return;
   if (typeof UPDATE_INFO === "undefined" || !isPlainObject(UPDATE_INFO)) {
@@ -4720,30 +4748,137 @@ function renderUpdateView() {
   const nonEmptySections = sectionDefs
     .map((def) => {
       const items = Array.isArray(secObj[def.key])
-        ? secObj[def.key].map((x) => String(x || "").trim()).filter(Boolean)
+        ? secObj[def.key].map((x) => normalizeUpdateSectionItem(x, title)).filter(Boolean)
         : [];
       return { ...def, items };
     })
     .filter((s) => s.items.length > 0);
 
+  const UPDATE_SECTION_PREVIEW_LIMIT = 6;
   const sectionsHtml = nonEmptySections.length
     ? `
       <div class="update-sections-grid">
         ${nonEmptySections
-          .map(
-            (sec) => `
-          <section class="update-section update-section-${sec.tone}">
-            <h3 class="update-section-title">${escapeAttr(sec.title)}</h3>
-            <ul class="update-list">
-              ${sec.items.map((item) => `<li>${escapeAttr(item)}</li>`).join("")}
+          .map((sec) => {
+            const isLarge = sec.items.length > UPDATE_SECTION_PREVIEW_LIMIT;
+            const hasMedia = sec.items.some((it) => it.images.length > 0);
+            const hiddenCount = isLarge ? sec.items.length - UPDATE_SECTION_PREVIEW_LIMIT : 0;
+
+            const entriesHtml = sec.items
+              .map((item, idx) => {
+                const isExtra = isLarge && idx >= UPDATE_SECTION_PREVIEW_LIMIT;
+                const thumbsHtml = item.images.length
+                  ? `
+                    <div class="update-entry-media">
+                      ${item.images
+                        .map(
+                          (img) => `
+                        <button type="button" class="update-thumb-btn" data-update-img="${escapeAttr(img.src)}" data-update-img-title="${escapeAttr(img.lbTitle)}" aria-label="Открыть скриншот: ${escapeAttr(img.lbTitle)}" title="${escapeAttr(img.lbTitle)}">
+                          <img src="${escapeAttr(img.src)}" alt="${escapeAttr(img.alt)}" loading="lazy">
+                        </button>
+                      `
+                        )
+                        .join("")}
+                    </div>
+                  `
+                  : "";
+
+                const entryClasses = [
+                  "update-entry",
+                  item.images.length ? "update-entry-with-media" : "",
+                  isExtra ? "update-list-extra" : ""
+                ]
+                  .filter(Boolean)
+                  .join(" ");
+
+                return `
+                  <li class="${entryClasses}">
+                    <span class="update-entry-text">${escapeAttr(item.text)}</span>
+                    ${thumbsHtml}
+                  </li>
+                `;
+              })
+              .join("");
+
+            const secClasses = [
+              "update-section",
+              `update-section-${sec.tone}`,
+              isLarge ? "update-section-wide is-collapsed" : ""
+            ]
+              .filter(Boolean)
+              .join(" ");
+
+            return `
+          <section class="${secClasses}" data-update-section="${sec.key}">
+            <div class="update-section-head">
+              <h3 class="update-section-title">${escapeAttr(sec.title)}</h3>
+              <span class="update-section-count">${sec.items.length}</span>
+            </div>
+            <ul class="update-entries${hasMedia ? " update-entries-media" : ""}">
+              ${entriesHtml}
             </ul>
+            ${
+              isLarge
+                ? `<div class="update-section-footer">
+                    <button type="button" class="update-more-btn" data-update-toggle="${sec.key}" data-hidden-count="${hiddenCount}" aria-expanded="false">Показать ещё ${hiddenCount} (всего ${sec.items.length})</button>
+                  </div>`
+                : ""
+            }
           </section>
-        `
-          )
+        `;
+          })
           .join("")}
       </div>
     `
     : `<div class="update-empty">Подробности появятся после проверки</div>`;
+
+  const validGalleries = Array.isArray(info.galleries)
+    ? info.galleries
+        .filter((g) => isPlainObject(g) && typeof g.title === "string" && g.title.trim())
+        .map((g) => ({
+          id: typeof g.id === "string" ? g.id.trim() : "",
+          title: g.title.trim(),
+          subtitle: typeof g.subtitle === "string" ? g.subtitle.trim() : "",
+          open: Boolean(g.open),
+          images: normalizeUpdateImages(g.images, g.title.trim())
+        }))
+        .filter((g) => g.images.length > 0)
+    : [];
+
+  const galleriesHtml = validGalleries.length
+    ? validGalleries
+        .map(
+          (g) => `
+      <details class="update-card update-details"${g.open ? " open" : ""}>
+        <summary class="update-details-summary">
+          <span class="update-details-title">${escapeAttr(g.title)}</span>
+          <span class="update-details-meta">
+            <span class="update-details-count">${g.images.length}</span>
+            <span class="update-details-arrow" aria-hidden="true">▾</span>
+          </span>
+        </summary>
+        ${g.subtitle ? `<p class="update-details-sub">${escapeAttr(g.subtitle)}</p>` : ""}
+        <div class="update-gallery-body">
+          <div class="update-gallery-grid">
+            ${g.images
+              .map(
+                (img) => `
+              <figure class="update-img-card update-gift-card" data-update-img="${escapeAttr(img.src)}" data-update-img-title="${escapeAttr(img.lbTitle)}" tabindex="0" role="button" aria-label="Открыть картинку: ${escapeAttr(img.lbTitle)}">
+                <div class="update-img-wrap update-gift-wrap">
+                  <img src="${escapeAttr(img.src)}" alt="${escapeAttr(img.alt)}" loading="lazy">
+                </div>
+                ${img.caption ? `<figcaption class="update-img-caption">${escapeAttr(img.caption)}</figcaption>` : ""}
+              </figure>
+            `
+              )
+              .join("")}
+          </div>
+        </div>
+      </details>
+    `
+        )
+        .join("")
+    : "";
 
   const validRewardGroups = Array.isArray(info.rewards)
     ? info.rewards
@@ -4822,14 +4957,7 @@ function renderUpdateView() {
     `
     : "";
 
-  const validImages = Array.isArray(info.images)
-    ? info.images.filter(
-        (img) =>
-          isPlainObject(img) &&
-          typeof img.src === "string" &&
-          /^img\/[a-z0-9._-]+\.(?:webp|png|jpg|jpeg|svg)$/i.test(img.src.trim())
-      )
-    : [];
+  const validImages = normalizeUpdateImages(info.images, title);
 
   const imagesHtml = validImages.length
     ? `
@@ -4837,20 +4965,16 @@ function renderUpdateView() {
         <h3 class="update-block-title">🖼️ Схемы и картинки</h3>
         <div class="update-images-grid">
           ${validImages
-            .map((img) => {
-              const src = img.src.trim();
-              const alt = String(img.alt || title).trim();
-              const caption = String(img.caption || "").trim();
-              const lbTitle = caption || alt || title;
-              return `
-                <figure class="update-img-card" data-update-img="${escapeAttr(src)}" data-update-img-title="${escapeAttr(lbTitle)}" tabindex="0" role="button" aria-label="Открыть картинку: ${escapeAttr(lbTitle)}">
+            .map(
+              (img) => `
+                <figure class="update-img-card" data-update-img="${escapeAttr(img.src)}" data-update-img-title="${escapeAttr(img.lbTitle)}" tabindex="0" role="button" aria-label="Открыть картинку: ${escapeAttr(img.lbTitle)}">
                   <div class="update-img-wrap">
-                    <img src="${escapeAttr(src)}" alt="${escapeAttr(alt)}" loading="lazy">
+                    <img src="${escapeAttr(img.src)}" alt="${escapeAttr(img.alt)}" loading="lazy">
                   </div>
-                  ${caption ? `<figcaption class="update-img-caption">${escapeAttr(caption)}</figcaption>` : ""}
+                  ${img.caption ? `<figcaption class="update-img-caption">${escapeAttr(img.caption)}</figcaption>` : ""}
                 </figure>
-              `;
-            })
+              `
+            )
             .join("")}
         </div>
       </section>
@@ -4893,6 +5017,7 @@ function renderUpdateView() {
       </section>
 
       ${sectionsHtml}
+      ${galleriesHtml}
       ${rewardsHtml}
       ${linksHtml}
       ${imagesHtml}
@@ -4903,11 +5028,27 @@ function renderUpdateView() {
   updateViewEl.querySelectorAll("[data-update-img]").forEach((el) => {
     const open = () => openLightbox(el.dataset.updateImg, el.dataset.updateImgTitle);
     el.addEventListener("click", open);
-    el.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" || e.key === " ") {
-        e.preventDefault();
-        open();
-      }
+    if (el.tagName !== "BUTTON") {
+      el.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          open();
+        }
+      });
+    }
+  });
+
+  updateViewEl.querySelectorAll("[data-update-toggle]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const secEl = btn.closest(".update-section");
+      if (!secEl) return;
+      const collapsed = secEl.classList.toggle("is-collapsed");
+      const hiddenCount = Number(btn.dataset.hiddenCount || 0);
+      const totalCount = secEl.querySelectorAll(".update-entries > li").length;
+      btn.setAttribute("aria-expanded", collapsed ? "false" : "true");
+      btn.textContent = collapsed
+        ? `Показать ещё ${hiddenCount} (всего ${totalCount})`
+        : "Свернуть список";
     });
   });
 }
@@ -5892,18 +6033,34 @@ function buildGlobalSearchIndex() {
     const statusLabel = (UPDATE_STATUS_META[u.status] || UPDATE_STATUS_META.announced).label;
     const datesLabel = formatUpdateDatesRange(u.startDate, u.endDate);
     const sec = isPlainObject(u.sections) ? u.sections : {};
+    const extractSecParts = (arr) =>
+      (Array.isArray(arr) ? arr : []).map((it) => {
+        if (typeof it === "string") return it;
+        if (isPlainObject(it)) {
+          return [
+            it.text || "",
+            ...(Array.isArray(it.images) ? it.images.map((im) => [im && im.alt, im && im.caption]) : [])
+          ];
+        }
+        return "";
+      });
     pushEntry({
       section: "Обновление",
       badgeClass: "update-search-badge",
       title: `📋 ${String(u.title || "Обновление").trim() || "Обновление"}`,
       subtitle: datesLabel ? `${statusLabel} • ${datesLabel}` : `${statusLabel} • ручная сводка`,
-      keywords: "обновление патч апдейт update patch изменения сводка анонс добавили изменили убрали заметки",
+      keywords: "обновление патч апдейт update patch изменения сводка анонс добавили изменили убрали заметки подарки gift boxes",
       body: joinCleanParts([
         u.summary || "",
-        sec.added || [],
-        sec.changed || [],
-        sec.removed || [],
-        sec.notes || [],
+        extractSecParts(sec.added),
+        extractSecParts(sec.changed),
+        extractSecParts(sec.removed),
+        extractSecParts(sec.notes),
+        (u.galleries || []).map((g) => [
+          g && g.title,
+          g && g.subtitle,
+          ...((g && Array.isArray(g.images) ? g.images : []).map((im) => [im && im.alt, im && im.caption]))
+        ]),
         (u.links || []).map((l) => l && l.label),
         (u.images || []).map((im) => [im && im.alt, im && im.caption]),
         (u.sources || []).map((s) => s && s.label),

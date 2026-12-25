@@ -3386,35 +3386,176 @@ const UPDATE_INFO = {
   summary: "Частичная сводка изменений с тестового сервера (PTR). Материал дополняется по мере появления новых подробностей — до релиза в основной игре детали могут измениться.",
   sections: {
     added: [
-      "Поиск по индексу стикеров (Sticker Index) и разделу Hive Stickers.",
-      "Выбор стикеров Looking For / Trading в индексе: выбранные стикеры отображаются над головой игрока (Display Looking For), также появилась кнопка Post in Chat.",
-      "Предпросмотр 3D-модельки при нажатии на Cub Buddy или скин улья прямо в индексе.",
-      "2 новых лимитированных скина на улей (в стеке оба дают +10 000 Capacity и 5 билетов): Black Crowned Hive Skin (источник пока «???») и Hex Trim Hive Skin (за получение всех 4 Special Offers Beesmas 2026).",
-      "Рядом с подарком за 8 квестов каждые 2 часа появляются сбежавшие муравьи (Escaped Ant).",
-      "Новые апгрейды в Robo Bear Challenge (RBC): [Virus] (10 Cogs, до 3 ур.: +1 Bee Attack, +1% Critical Chance, x0.9 Pollen), [DDoS] (14 Cogs, макс. 1 ур.: 10% шанс у пчёл с бомбами бросить бомбу при атаке и сборе), [Credit] (8 Cogs, до 3 ур.: +4 Cogs за раунд на 2 ур.), [Monetize] (10 Cogs, макс. 1 ур.: +1 Cog за раунд за каждое активное Hive Combo) и [Autocomplete] (14 Cogs, макс. 1 ур.: один из вариантов пчелы всегда продолжает Hive Combo).",
-      "4 новых Бисмас-пака (лимит 1 на аккаунт, эксклюзивно для ивента): Frosty's Fun Pack (400 Robux: 1 Gifted Frosty Bee Egg, 3 Festive Beans, 3 Ticket Vouchers, 5 Slot Swappers, 25 Glitters, 25 Enzymes, 500 Snowflakes); Lion's Royal Riches (800 Robux: 1 Gifted Lion Bee Egg, 1 Toy Drum, 1 Paper Angel, 5 Super Smoothies, 5 Festive Planters, 25 Glues, 25 Gingerbread Bears, 500 Tickets); Snowy Starlight Special (1700 Robux: 1 Star Egg, 1 Offline Voucher, 1 Pinecone, 10 Slot Swappers, 10 Loaded Dice, 25 Bloom Shakers, 50 Glitters, 1 000 Snowflakes); Merry Mythic Megabundle (4500 Robux: 1 Choose-A-Mythic Egg, 1 Star Treat, 1 Turpentine, 10 Nectar Shower Vials, 25 Rune Shards, 25 Caustic и Swirled Waxes, 100 Gingerbread Bears, 1 500 Tickets).",
-      "King Beetle (Королевский жук): добавлен новый дроп (Bloom Shakers и Rune Shards) и новые статы для King Beetle Amulet — например, +1 Max Blue Boost Stacks.",
-      "Wind Shrine (Храм ветра): если есть бейдж на Hive Combos (предположительно любой редкости) и задонатить Slot Swapper, храм активирует все аномалии (с ветрами x10, на скрине — Sunflower, Rose и Bamboo) и выдаст +5 Rune Shards. Срабатывает только 1 раз!",
-      "Предупреждение при сдаче квеста со стикерами: перед завершением квеста, который забирает стикеры, на экране появляется окно подтверждения (Yes / No) со списком стикеров.",
-      "Новый каталог Bee Bear (Beesmas Catalog): Present, Slot Swappers, Beesmas Blooms (25 Bloom Shakers), Runes of Ruin (Rune Shards + Caustic Waxes), Winter Princess Pack (Snow Tiara), Drummer Boy Bundle (Toy Drum), Puppy's Reindeer Antlers, Wonderful Turpentine, яйца до Gifted Mythic Egg, Star Treat, 50 Super Smoothies, Wavy Festive Hive Skin, Flying Festive Bee Sticker и другие наборы (полная таблица — на картинке ниже с зумом).",
+      {
+        text: "Новый каталог Bee Bear (Beesmas Catalog): Present, Slot Swappers, Bloom Shakers, Rune Shards, Snow Tiara, Toy Drum, Antlers, Turpentine, яйца до Gifted Mythic Egg, Star Treat, 50 Super Smoothies и скины.",
+        images: [
+          { src: "img/update-beesmas-catalog.webp", alt: "Новый каталог Bee Bear (Beesmas 2026)", caption: "Новый каталог Bee Bear — нажми, чтобы приблизить все наборы и цены" }
+        ]
+      },
+      {
+        text: "4 новых Бисмас-пака (400 / 800 / 1 700 / 4 500 Robux, лимит 1 на аккаунт) — подробный состав также вынесен в сворачиваемый блок ниже.",
+        images: [
+          { src: "img/update-packs-frosty-lion.webp", alt: "Бисмас-паки: Lion's Royal Riches (800 R$) и Frosty's Fun Pack (400 R$)", caption: "Lion's Royal Riches (800 R$) и Frosty's Fun Pack (400 R$)" },
+          { src: "img/update-packs-starlight-mythic.webp", alt: "Бисмас-паки: Merry Mythic Megabundle (4500 R$) и Snowy Starlight Special (1700 R$)", caption: "Merry Mythic Megabundle (4500 R$) и Snowy Starlight Special (1700 R$)" }
+        ]
+      },
+      {
+        text: "5 новых апгрейдов в Robo Bear Challenge (RBC): [Virus], [DDoS], [Credit], [Monetize] и [Autocomplete] — полные статы в блоке ниже.",
+        images: [
+          { src: "img/update-rbc-upgrades-1.webp", alt: "Новые апгрейды в Robo Bear Challenge: Virus, DDoS, Credit", caption: "Новые апгрейды в RBC: Virus, DDoS и Credit" },
+          { src: "img/update-rbc-monetize.webp", alt: "Новый апгрейд в Robo Bear Challenge: Monetize", caption: "Новый апгрейд в RBC: Monetize (+1 Cog за раунд за каждое активное Hive Combo)" },
+          { src: "img/update-rbc-autocomplete.webp", alt: "Новый апгрейд в Robo Bear Challenge: Autocomplete", caption: "Новый апгрейд в RBC: Autocomplete (14 Cogs — один вариант пчелы всегда продолжает Hive Combo)" }
+        ]
+      },
+      {
+        text: "King Beetle: новый дроп (Bloom Shakers, Rune Shards) и новые статы King Beetle Amulet (например, +1 Max Blue Boost Stacks).",
+        images: [
+          { src: "img/update-king-beetle-amulet.webp", alt: "Дроп и новый амулет King Beetle Amulet с +1 Max Blue Boost Stacks", caption: "King Beetle: новый дроп (Bloom Shakers, Rune Shards) и стат +1 Max Blue Boost Stacks" }
+        ]
+      },
+      {
+        text: "Wind Shrine: одноразовый донат Slot Swapper с бейджем Hive Combos активирует все аномалии (ветры x10: Sunflower, Rose, Bamboo) и выдаёт +5 Rune Shards.",
+        images: [
+          { src: "img/update-shrine-slot-swapper.webp", alt: "Активация аномалий, ветров x10 и +5 Rune Shards за донат Slot Swapper в Wind Shrine", caption: "Wind Shrine: одноразовый донат Slot Swapper с бейджем Hive Combos" }
+        ]
+      },
+      {
+        text: "Поиск по Sticker Index и Hive Stickers + слоты Looking For / Trading над головой (Display Looking For) и кнопка Post in Chat.",
+        images: [
+          { src: "img/update-sticker-trade-ui.webp", alt: "Окно Sticker Index с поиском и слотами Looking For / Trading", caption: "Sticker Index: поиск, слоты Looking For / Trading и кнопка Post in Chat" },
+          { src: "img/update-sticker-overhead.webp", alt: "Отображение Looking For и Trading над головой игрока", caption: "Выбранные стикеры Looking For и Trading над головой" },
+          { src: "img/update-sticker-search.webp", alt: "Строка поиска в индексе стикеров Hive Stickers", caption: "Поиск по индексу стикеров" }
+        ]
+      },
+      {
+        text: "Предпросмотр 3D-модельки при нажатии на Cub Buddy или скин улья прямо в индексе.",
+        images: [
+          { src: "img/update-preview-hive.webp", alt: "3D-предпросмотр скина Black Crowned Hive Skin из индекса", caption: "Предпросмотр 3D-модельки скина улья в индексе" },
+          { src: "img/update-preview-cub.webp", alt: "3D-предпросмотр модельки Cub Buddy в индексе", caption: "Предпросмотр 3D-модельки Cub Buddy в индексе" }
+        ]
+      },
+      {
+        text: "2 новых лимитированных скина на улей (+10 000 Capacity и 5 билетов в стеке): Black Crowned (источник «???») и Hex Trim (за все 4 Special Offers Beesmas 2026).",
+        images: [
+          { src: "img/update-skin-black-crowned.webp", alt: "Карточка скина Black Crowned Hive Skin", caption: "Black Crowned Hive Skin (+10 000 Capacity в стеке)" },
+          { src: "img/update-skin-hex-trim.webp", alt: "Карточка скина Hex Trim Hive Skin", caption: "Hex Trim Hive Skin (за все 4 Special Offers Beesmas 2026)" }
+        ]
+      },
+      {
+        text: "Предупреждение (Yes / No) перед сдачей квеста, который забирает стикеры.",
+        images: [
+          { src: "img/update-sticker-quest-warning.webp", alt: "Окно предупреждения перед сдачей квеста со стикерами", caption: "Предупреждение перед сдачей квеста со стикерами (Yes / No)" }
+        ]
+      },
+      {
+        text: "Сбежавшие муравьи (Escaped Ant) появляются каждые 2 часа рядом с подарком за 8 квестов.",
+        images: [
+          { src: "img/update-escaped-ants.webp", alt: "Сбежавшие муравьи Escaped Ant у подарка за 8 квестов", caption: "Сбежавшие муравьи (Escaped Ant) рядом с подарком за 8 квестов" }
+        ]
+      },
       "За разговор с Onett выдают бафф Honeyday."
     ],
     changed: [
       "Snowbear (Сноубир): HP больше не останавливается на 200 000 на 30-м уровне — по новой формуле Onett после 30-го уровня добавляется по +5 000 HP за каждый уровень.",
       "King Beetle (Королевский жук): появилась новая фаза — полностью пропадает полоска HP, и босс становится сильнее.",
       "Tunnel Bear (Туннельный медведь): похожая механика с 500 000 HP, причём снятое HP сохраняется между попытками (как у Stump Snail).",
-      "Hive Combos (Комбо улья): Onett немного ребаланснул часть комбо (например, «Unexpected Surprise»: +20% Capacity и 0.5% шанс у бомб выдать Inspire) и сообщил, что продолжит дальше их менять."
+      {
+        text: "Hive Combos (Комбо улья): Onett немного ребаланснул часть комбо (например, «Unexpected Surprise»: +20% Capacity и 0.5% шанс у бомб выдать Inspire) и сообщил, что продолжит дальше их менять.",
+        images: [
+          { src: "img/update-combo-rebalance.webp", alt: "Карточка комбо Unexpected Surprise после ребаланса", caption: "Ребаланс Hive Combos: пример «Unexpected Surprise»" }
+        ]
+      }
     ],
     removed: [],
     notes: [
-      "Все 5 скрытых предметов на карте: 1) под пандусом в локации за 30 пчёл; 2) под ёлкой; 3) на вершине ёлки; 4) у входа в испытание муравьёв; 5) на вершине магазина с блендером.",
-      "Подарочные коробки Бисмаса (Gift Boxes): в галерее ниже добавлены скриншоты расположения коробок №3–14 и №16 (подарка №15 пока нет).",
+      {
+        text: "Все 5 скрытых предметов на карте: 1) под пандусом в локации за 30 пчёл; 2) под ёлкой; 3) на вершине ёлки; 4) у входа в испытание муравьёв; 5) на вершине магазина с блендером.",
+        images: [
+          { src: "img/update-hidden-30bee-ramp.webp", alt: "Скрытый предмет под пандусом в локации за 30 пчёл", caption: "Скрытый предмет #1: под пандусом за 30 пчёл" },
+          { src: "img/update-hidden-tree.webp", alt: "Скрытые предметы у ёлки (под ёлкой и на вершине ёлки)", caption: "Скрытые предметы #2–3: под ёлкой и на вершине ёлки" },
+          { src: "img/update-hidden-ant-entrance.webp", alt: "Скрытый предмет у входа в испытание муравьёв", caption: "Скрытый предмет #4: у входа в испытание муравьёв" },
+          { src: "img/update-hidden-blender-roof.webp", alt: "Скрытый предмет на вершине магазина с блендером", caption: "Скрытый предмет #5: на вершине магазина с блендером" }
+        ]
+      },
       "По текущему таймеру Бисмас заканчивается 1 марта 2027 (даты могут измениться до/после релиза).",
       "Это пока только часть изменений — сводка будет дополняться по мере выхода новых подробностей.",
       "Скриншоты сделаны на тестовом сервере (PTR), до релиза в основной игре баланс и детали могут измениться."
     ]
   },
+  galleries: [
+    {
+      id: "gift_locations",
+      title: "🎁 Где находятся подарки Бисмаса (Gift Boxes)",
+      subtitle: "Расположение коробок №3–14 и №16 (подарка №15 пока нет) — нажми на фото, чтобы приблизить",
+      open: true,
+      images: [
+        { src: "img/update-gift-03.webp", alt: "Подарочная коробка Бисмаса №3", caption: "Подарок №3 (3 квеста)" },
+        { src: "img/update-gift-04.webp", alt: "Подарочная коробка Бисмаса №4", caption: "Подарок №4 (4 квеста)" },
+        { src: "img/update-gift-05.webp", alt: "Подарочная коробка Бисмаса №5", caption: "Подарок №5 (5 квестов)" },
+        { src: "img/update-gift-06.webp", alt: "Подарочная коробка Бисмаса №6", caption: "Подарок №6 (6 квестов)" },
+        { src: "img/update-gift-07.webp", alt: "Подарочная коробка Бисмаса №7", caption: "Подарок №7 (7 квестов)" },
+        { src: "img/update-gift-08.webp", alt: "Подарочная коробка Бисмаса №8", caption: "Подарок №8 (8 квестов)" },
+        { src: "img/update-gift-09.webp", alt: "Подарочная коробка Бисмаса №9", caption: "Подарок №9 (9 квестов)" },
+        { src: "img/update-gift-10.webp", alt: "Подарочная коробка Бисмаса №10", caption: "Подарок №10 (10 квестов)" },
+        { src: "img/update-gift-11.webp", alt: "Подарочная коробка Бисмаса №11", caption: "Подарок №11 (11 квестов)" },
+        { src: "img/update-gift-12.webp", alt: "Подарочная коробка Бисмаса №12", caption: "Подарок №12 (12 квестов)" },
+        { src: "img/update-gift-13.webp", alt: "Подарочная коробка Бисмаса №13", caption: "Подарок №13 (13 квестов)" },
+        { src: "img/update-gift-14.webp", alt: "Подарочная коробка Бисмаса №14", caption: "Подарок №14 (14 квестов)" },
+        { src: "img/update-gift-16.webp", alt: "Подарочная коробка Бисмаса №16", caption: "Подарок №16 (16 квестов)" }
+      ]
+    }
+  ],
   rewards: [
+    {
+      id: "beesmas_packs",
+      title: "🛍️ Новые Бисмас-паки (Robux)",
+      subtitle: "Лимит 1 на аккаунт, эксклюзивно для ивента Beesmas 2026",
+      items: [
+        {
+          name: "Frosty's Fun Pack — 400 Robux",
+          rewards: ["Gifted Frosty Bee Egg ×1", "Festive Bean ×3", "Ticket Voucher ×3", "Slot Swapper ×5", "Glitter ×25", "Enzymes ×25", "Snowflakes ×500"]
+        },
+        {
+          name: "Lion's Royal Riches — 800 Robux",
+          rewards: ["Gifted Lion Bee Egg ×1", "Toy Drum ×1", "Paper Angel ×1", "Super Smoothie ×5", "Festive Planter ×5", "Glue ×25", "Gingerbread Bear ×25", "Tickets ×500"]
+        },
+        {
+          name: "Snowy Starlight Special — 1 700 Robux",
+          rewards: ["Star Egg ×1", "Offline Voucher ×1", "Pinecone ×1", "Slot Swapper ×10", "Loaded Dice ×10", "Bloom Shaker ×25", "Glitter ×50", "Snowflakes ×1 000"]
+        },
+        {
+          name: "Merry Mythic Megabundle — 4 500 Robux",
+          rewards: ["Choose-A-Mythic Egg ×1", "Star Treat ×1", "Turpentine ×1", "Nectar Shower Vial ×10", "Rune Shards ×25", "Caustic & Swirled Wax ×25", "Gingerbread Bear ×100", "Tickets ×1 500"]
+        }
+      ]
+    },
+    {
+      id: "rbc_upgrades",
+      title: "🤖 Новые апгрейды в Robo Bear Challenge (RBC)",
+      subtitle: "5 новых апгрейдов с тестового сервера (PTR)",
+      items: [
+        {
+          name: "[Virus] — 10 Cogs (до 3 ур.)",
+          rewards: ["+1 Bee Attack", "+1% Critical Chance", "x0.9 Pollen"]
+        },
+        {
+          name: "[DDoS] — 14 Cogs (макс. 1 ур.)",
+          rewards: ["10% шанс у пчёл с бомбами бросить бомбу при атаке и сборе"]
+        },
+        {
+          name: "[Credit] — 8 Cogs (до 3 ур.)",
+          rewards: ["+4 Cogs за раунд (на 2 ур.)"]
+        },
+        {
+          name: "[Monetize] — 10 Cogs (макс. 1 ур.)",
+          rewards: ["+1 Cog за раунд за каждое активное Hive Combo"]
+        },
+        {
+          name: "[Autocomplete] — 14 Cogs (макс. 1 ур.)",
+          rewards: ["Один из вариантов пчелы всегда продолжает Hive Combo"]
+        }
+      ]
+    },
     {
       id: "beesmas_quests",
       title: "🎄 Награды за Бисмас-квесты NPC",
@@ -3563,42 +3704,6 @@ const UPDATE_INFO = {
     { label: "🤖 Гайд по RBC", hash: "#challenges/rbc" },
     { label: "✨ Hive Combos (PTR)", hash: "#hives/combos" }
   ],
-  images: [
-    { src: "img/update-sticker-trade-ui.webp", alt: "Окно Sticker Index с поиском и слотами Looking For / Trading", caption: "Sticker Index: поиск, слоты Looking For / Trading и кнопка Post in Chat" },
-    { src: "img/update-sticker-overhead.webp", alt: "Отображение Looking For и Trading над головой игрока", caption: "Выбранные стикеры Looking For и Trading над головой" },
-    { src: "img/update-sticker-search.webp", alt: "Строка поиска в индексе стикеров Hive Stickers", caption: "Поиск по индексу стикеров" },
-    { src: "img/update-preview-hive.webp", alt: "3D-предпросмотр скина Black Crowned Hive Skin из индекса", caption: "Предпросмотр 3D-модельки скина улья при нажатии в индексе" },
-    { src: "img/update-preview-cub.webp", alt: "3D-предпросмотр модельки Cub Buddy в индексе", caption: "Предпросмотр 3D-модельки Cub Buddy при нажатии в индексе" },
-    { src: "img/update-skin-black-crowned.webp", alt: "Карточка скина Black Crowned Hive Skin", caption: "Новый скин: Black Crowned Hive Skin (+10 000 Capacity в стеке)" },
-    { src: "img/update-skin-hex-trim.webp", alt: "Карточка скина Hex Trim Hive Skin", caption: "Новый скин: Hex Trim Hive Skin (за все 4 Special Offers Beesmas 2026)" },
-    { src: "img/update-escaped-ants.webp", alt: "Сбежавшие муравьи Escaped Ant у подарка за 8 квестов", caption: "Сбежавшие муравьи (Escaped Ant) рядом с подарком за 8 квестов (раз в 2 часа)" },
-    { src: "img/update-rbc-upgrades-1.webp", alt: "Новые апгрейды в Robo Bear Challenge: Virus, DDoS, Credit", caption: "Новые апгрейды в RBC: Virus, DDoS и Credit" },
-    { src: "img/update-rbc-monetize.webp", alt: "Новый апгрейд в Robo Bear Challenge: Monetize", caption: "Новый апгрейд в RBC: Monetize (+1 Cog за раунд за каждое активное Hive Combo)" },
-    { src: "img/update-rbc-autocomplete.webp", alt: "Новый апгрейд в Robo Bear Challenge: Autocomplete", caption: "Новый апгрейд в RBC: Autocomplete (14 Cogs — один вариант пчелы всегда продолжает Hive Combo)" },
-    { src: "img/update-packs-frosty-lion.webp", alt: "Бисмас-паки: Lion's Royal Riches (800 R$) и Frosty's Fun Pack (400 R$)", caption: "Новые Бисмас-паки: Lion's Royal Riches (800 R$) и Frosty's Fun Pack (400 R$)" },
-    { src: "img/update-packs-starlight-mythic.webp", alt: "Бисмас-паки: Merry Mythic Megabundle (4500 R$) и Snowy Starlight Special (1700 R$)", caption: "Новые Бисмас-паки: Merry Mythic Megabundle (4500 R$) и Snowy Starlight Special (1700 R$)" },
-    { src: "img/update-hidden-30bee-ramp.webp", alt: "Скрытый предмет под пандусом в локации за 30 пчёл", caption: "Скрытый предмет #1: под пандусом в локации за 30 пчёл" },
-    { src: "img/update-hidden-tree.webp", alt: "Скрытые предметы у ёлки (под ёлкой и на вершине ёлки)", caption: "Скрытые предметы #2–3: под ёлкой и на вершине ёлки" },
-    { src: "img/update-hidden-ant-entrance.webp", alt: "Скрытый предмет у входа в испытание муравьёв", caption: "Скрытый предмет #4: у входа в испытание муравьёв" },
-    { src: "img/update-hidden-blender-roof.webp", alt: "Скрытый предмет на вершине магазина с блендером", caption: "Скрытый предмет #5: на вершине магазина с блендером" },
-    { src: "img/update-king-beetle-amulet.webp", alt: "Дроп и новый амулет King Beetle Amulet с +1 Max Blue Boost Stacks", caption: "King Beetle: новый дроп (Bloom Shakers, Rune Shards) и новый стат амулета (+1 Max Blue Boost Stacks)" },
-    { src: "img/update-shrine-slot-swapper.webp", alt: "Активация аномалий, ветров x10 и +5 Rune Shards за донат Slot Swapper в Wind Shrine", caption: "Wind Shrine: одноразовый донат Slot Swapper с бейджем Hive Combos (аномалии, ветры x10 и +5 Rune Shards)" },
-    { src: "img/update-sticker-quest-warning.webp", alt: "Окно предупреждения перед сдачей квеста со стикерами", caption: "Предупреждение перед сдачей квеста, который забирает стикеры (Yes / No)" },
-    { src: "img/update-combo-rebalance.webp", alt: "Карточка комбо Unexpected Surprise после ребаланса", caption: "Ребаланс Hive Combos: пример «Unexpected Surprise» (+20% Capacity, 0.5% шанс бомб на Inspire)" },
-    { src: "img/update-beesmas-catalog.webp", alt: "Новый каталог Bee Bear (Beesmas 2026)", caption: "Новый каталог Bee Bear — нажми на картинку, чтобы приблизить все наборы и цены" },
-    { src: "img/update-gift-03.webp", alt: "Подарочная коробка Бисмаса №3", caption: "Подарок №3 (3 квеста)" },
-    { src: "img/update-gift-04.webp", alt: "Подарочная коробка Бисмаса №4", caption: "Подарок №4 (4 квеста)" },
-    { src: "img/update-gift-05.webp", alt: "Подарочная коробка Бисмаса №5", caption: "Подарок №5 (5 квестов)" },
-    { src: "img/update-gift-06.webp", alt: "Подарочная коробка Бисмаса №6", caption: "Подарок №6 (6 квестов)" },
-    { src: "img/update-gift-07.webp", alt: "Подарочная коробка Бисмаса №7", caption: "Подарок №7 (7 квестов)" },
-    { src: "img/update-gift-08.webp", alt: "Подарочная коробка Бисмаса №8", caption: "Подарок №8 (8 квестов)" },
-    { src: "img/update-gift-09.webp", alt: "Подарочная коробка Бисмаса №9", caption: "Подарок №9 (9 квестов)" },
-    { src: "img/update-gift-10.webp", alt: "Подарочная коробка Бисмаса №10", caption: "Подарок №10 (10 квестов)" },
-    { src: "img/update-gift-11.webp", alt: "Подарочная коробка Бисмаса №11", caption: "Подарок №11 (11 квестов)" },
-    { src: "img/update-gift-12.webp", alt: "Подарочная коробка Бисмаса №12", caption: "Подарок №12 (12 квестов)" },
-    { src: "img/update-gift-13.webp", alt: "Подарочная коробка Бисмаса №13", caption: "Подарок №13 (13 квестов)" },
-    { src: "img/update-gift-14.webp", alt: "Подарочная коробка Бисмаса №14", caption: "Подарок №14 (14 квестов)" },
-    { src: "img/update-gift-16.webp", alt: "Подарочная коробка Бисмаса №16", caption: "Подарок №16 (16 квестов)" }
-  ],
+  images: [],
   sources: []
 };

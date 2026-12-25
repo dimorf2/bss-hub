@@ -7808,3 +7808,239 @@ html[data-theme="dark"] .gs-badge-npcs {
     gap: 10px;
   }
 }
+
+.update-section-wide {
+  grid-column: 1 / -1;
+}
+
+.update-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.update-section-head .update-section-title {
+  margin-bottom: 0;
+}
+
+.update-section-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 2px solid var(--outline);
+  background: var(--cream);
+  color: var(--ink);
+  font-family: var(--font-heading);
+  font-size: 0.76rem;
+  font-weight: 800;
+  line-height: 1.25;
+  flex-shrink: 0;
+}
+
+.update-list-cols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 24px;
+}
+
+.update-section.is-collapsed .update-list-extra {
+  display: none;
+}
+
+.update-section-footer {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 2px dashed var(--cream-border);
+  display: flex;
+  justify-content: flex-start;
+}
+
+.update-more-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--cream);
+  color: var(--ink);
+  border: 2.5px solid var(--outline);
+  border-radius: 12px;
+  padding: 6px 12px;
+  font-family: var(--font-heading);
+  font-size: 0.84rem;
+  font-weight: 800;
+  box-shadow: 0 3px 0 var(--outline);
+  cursor: pointer;
+  transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.12s ease;
+}
+
+.update-more-btn:hover {
+  background: var(--honey);
+  color: var(--on-honey);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 0 var(--outline);
+}
+
+.update-more-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--outline);
+}
+
+.update-more-btn:focus-visible {
+  outline: 3px solid var(--hive-blue);
+  outline-offset: 2px;
+}
+
+@media (max-width: 860px) {
+  .update-list-cols {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 7px;
+  }
+
+  .update-more-btn {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+.update-entries {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.update-entry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 12px;
+  background: var(--cream);
+  border: 2px solid var(--cream-border);
+  border-radius: 13px;
+  min-width: 0;
+}
+
+.update-entry-text {
+  flex: 1 1 220px;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.42;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.update-entry-media {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  flex-shrink: 0;
+  max-width: 44%;
+}
+
+.update-thumb-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 96px;
+  height: 68px;
+  padding: 3px;
+  background: var(--cream-card);
+  border: 2px solid var(--outline);
+  border-radius: 10px;
+  box-shadow: 0 2px 0 var(--outline);
+  cursor: zoom-in;
+  overflow: hidden;
+  flex-shrink: 0;
+  transition: transform 0.08s ease, box-shadow 0.08s ease, border-color 0.12s ease;
+}
+
+.update-thumb-btn img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.update-thumb-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 3px 0 var(--outline);
+  border-color: var(--honey-dark);
+}
+
+.update-thumb-btn:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 var(--outline);
+}
+
+.update-thumb-btn:focus-visible {
+  outline: 3px solid var(--hive-blue);
+  outline-offset: 2px;
+}
+
+.update-gallery-body {
+  padding: 14px 20px 18px;
+  border-top: 2px dashed var(--cream-border);
+}
+
+.update-gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr));
+  gap: 12px;
+}
+
+.update-gift-wrap {
+  height: 145px;
+}
+
+@media (max-width: 860px) {
+  .update-entry {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 9px 10px;
+  }
+
+  .update-entry-text {
+    flex: 0 1 auto;
+    font-size: 0.88rem;
+  }
+
+  .update-entry-media {
+    justify-content: flex-start;
+    max-width: 100%;
+  }
+
+  .update-thumb-btn {
+    width: 88px;
+    height: 64px;
+  }
+
+  .update-gallery-body {
+    padding: 12px 14px 14px;
+  }
+
+  .update-gallery-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+
+  .update-gift-wrap {
+    height: 118px;
+  }
+}
+
+@media (max-width: 390px) {
+  .update-gallery-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

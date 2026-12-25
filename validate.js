@@ -925,8 +925,37 @@ function validateDataIntegrity() {
             return;
           }
           arr.forEach((item, idx) => {
-            if (!isNonEmptyStr(item)) {
-              addIssue("UPDATE_INFO", `sections.${secKey}[${idx}]`, "пункт должен быть непустой строкой");
+            if (typeof item === "string") {
+              if (!isNonEmptyStr(item)) {
+                addIssue("UPDATE_INFO", `sections.${secKey}[${idx}]`, "пункт должен быть непустой строкой");
+              }
+              return;
+            }
+            if (!isObj(item)) {
+              addIssue("UPDATE_INFO", `sections.${secKey}[${idx}]`, "пункт должен быть строкой или объектом { text, images }");
+              return;
+            }
+            if (!isNonEmptyStr(item.text)) {
+              addIssue("UPDATE_INFO", `sections.${secKey}[${idx}]`, "отсутствует или пустое поле text");
+            }
+            if (item.images !== undefined) {
+              if (!Array.isArray(item.images)) {
+                addIssue("UPDATE_INFO", `sections.${secKey}[${idx}].images`, "ожидался массив картинок");
+              } else {
+                item.images.forEach((img, imIdx) => {
+                  if (!isObj(img)) {
+                    addIssue("UPDATE_INFO", `sections.${secKey}[${idx}].images[${imIdx}]`, "элемент не является объектом");
+                    return;
+                  }
+                  checkImgPath("UPDATE_INFO", `sections.${secKey}[${idx}].images[${imIdx}]`, "src", img.src);
+                  if (!isNonEmptyStr(img.alt)) {
+                    addIssue("UPDATE_INFO", `sections.${secKey}[${idx}].images[${imIdx}]`, "отсутствует alt");
+                  }
+                  if (img.caption !== undefined && typeof img.caption !== "string") {
+                    addIssue("UPDATE_INFO", `sections.${secKey}[${idx}].images[${imIdx}]`, "поле caption должно быть строкой");
+                  }
+                });
+              }
             }
           });
         });
@@ -1050,6 +1079,38 @@ function validateDataIntegrity() {
             addIssue("UPDATE_INFO", `sources[${idx}]`, "поле url должно начинаться с https://");
           }
         });
+      }
+
+      if (UPDATE_INFO.galleries !== undefined) {
+        if (!Array.isArray(UPDATE_INFO.galleries)) {
+          addIssue("UPDATE_INFO", "galleries", "ожидался массив галерей");
+        } else {
+          checkUniqueIds("UPDATE_INFO.galleries", UPDATE_INFO.galleries, "id");
+          UPDATE_INFO.galleries.forEach((g, gIdx) => {
+            if (!isObj(g)) return;
+            const gid = isNonEmptyStr(g.id) ? g.id : `galleries[${gIdx}]`;
+            if (!isNonEmptyStr(g.title)) {
+              addIssue("UPDATE_INFO", gid, "отсутствует title у галереи");
+            }
+            if (!Array.isArray(g.images) || !g.images.length) {
+              addIssue("UPDATE_INFO", gid, "поле images должно быть непустым массивом");
+            } else {
+              g.images.forEach((img, imIdx) => {
+                if (!isObj(img)) {
+                  addIssue("UPDATE_INFO", `${gid}.images[${imIdx}]`, "элемент не является объектом");
+                  return;
+                }
+                checkImgPath("UPDATE_INFO", `${gid}.images[${imIdx}]`, "src", img.src);
+                if (!isNonEmptyStr(img.alt)) {
+                  addIssue("UPDATE_INFO", `${gid}.images[${imIdx}]`, "отсутствует alt");
+                }
+                if (img.caption !== undefined && typeof img.caption !== "string") {
+                  addIssue("UPDATE_INFO", `${gid}.images[${imIdx}]`, "поле caption должно быть строкой");
+                }
+              });
+            }
+          });
+        }
       }
 
       if (UPDATE_INFO.rewards !== undefined) {
