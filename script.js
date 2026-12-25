@@ -4704,15 +4704,46 @@ function normalizeUpdateImages(rawList, fallbackTitle) {
 function normalizeUpdateSectionItem(raw, fallbackTitle) {
   if (typeof raw === "string") {
     const text = raw.trim();
-    return text ? { text, images: [] } : null;
+    return text ? { title: text, group: "", text, images: [] } : null;
   }
   if (isPlainObject(raw)) {
     const text = String(raw.text || "").trim();
     if (!text) return null;
-    const images = normalizeUpdateImages(raw.images, fallbackTitle);
-    return { text, images };
+    const title = String(raw.title || "").trim() || text;
+    const group = String(raw.group || "").trim();
+    const images = normalizeUpdateImages(raw.images, title || fallbackTitle);
+    return { title, group, text, images };
   }
   return null;
+}
+
+function buildUpdateImageCardsHtml(images) {
+  return images
+    .map(
+      (img) => `
+      <figure class="update-img-card" data-update-img="${escapeAttr(img.src)}" data-update-img-title="${escapeAttr(img.lbTitle)}" tabindex="0" role="button" aria-label="Открыть картинку: ${escapeAttr(img.lbTitle)}">
+        <div class="update-img-wrap">
+          <img src="${escapeAttr(img.src)}" alt="${escapeAttr(img.alt)}" loading="lazy">
+        </div>
+        ${img.caption ? `<figcaption class="update-img-caption">${escapeAttr(img.caption)}</figcaption>` : ""}
+      </figure>
+    `
+    )
+    .join("");
+}
+
+function syncUpdateExpandAllBtn() {
+  if (!updateViewEl) return;
+  const btn = updateViewEl.querySelector("#updateExpandAllBtn");
+  if (!btn) return;
+  const allDetails = Array.from(updateViewEl.querySelectorAll("details.update-collapsible"));
+  if (!allDetails.length) {
+    btn.hidden = true;
+    return;
+  }
+  const allOpen = allDetails.every((d) => d.open);
+  btn.textContent = allOpen ? "Свернуть всё" : "Развернуть всё";
+  btn.setAttribute("aria-expanded", allOpen ? "true" : "false");
 }
 
 function renderUpdateView() {
@@ -4727,6 +4758,7 @@ function renderUpdateView() {
   const statusMeta = UPDATE_STATUS_META[info.status] || UPDATE_STATUS_META.announced;
   const datesLabel = formatUpdateDatesRange(info.startDate, info.endDate);
   const verifiedLabel = formatVerifiedDate(info.verifiedAt);
+  const ptrWarning = String(info.ptrWarning || "").trim();
   const summary = String(info.summary || "").trim();
 
   const metaChips = [];
@@ -4739,151 +4771,45 @@ function renderUpdateView() {
 
   const secObj = isPlainObject(info.sections) ? info.sections : {};
   const sectionDefs = [
-    { key: "added", title: "➕ Добавили", tone: "added" },
-    { key: "changed", title: "🔄 Изменили", tone: "changed" },
-    { key: "removed", title: "➖ Убрали", tone: "removed" },
-    { key: "notes", title: "📝 Заметки", tone: "notes" }
+    { key: "added", title: "➕ Добавили", tocLabel: "➕ Добавили", tone: "added", isNotes: false },
+    { key: "changed", title: "🔄 Изменили", tocLabel: "🔄 Изменили", tone: "changed", isNotes: false },
+    { key: "removed", title: "➖ Убрали", tocLabel: "➖ Убрали", tone: "removed", isNotes: false },
+    { key: "notes", title: "📝 Заметки", tocLabel: "📝 Заметки", tone: "notes", isNotes: true }
   ];
 
   const nonEmptySections = sectionDefs
     .map((def) => {
       const items = Array.isArray(secObj[def.key])
-        ? secObj[def.key].map((x) => normalizeUpdateSectionItem(x, title)).filter(Boolean)
+        ? secObj[def.key]
+            .map((x, origIdx) => {
+              const norm = normalizeUpdateSectionItem(x, title);
+              return norm ? { ...norm, origIdx } : null;
+            })
+            .filter(Boolean)
         : [];
       return { ...def, items };
     })
     .filter((s) => s.items.length > 0);
 
-  const UPDATE_SECTION_PREVIEW_LIMIT = 6;
-  const sectionsHtml = nonEmptySections.length
-    ? `
-      <div class="update-sections-grid">
-        ${nonEmptySections
-          .map((sec) => {
-            const isLarge = sec.items.length > UPDATE_SECTION_PREVIEW_LIMIT;
-            const hasMedia = sec.items.some((it) => it.images.length > 0);
-            const hiddenCount = isLarge ? sec.items.length - UPDATE_SECTION_PREVIEW_LIMIT : 0;
-
-            const entriesHtml = sec.items
-              .map((item, idx) => {
-                const isExtra = isLarge && idx >= UPDATE_SECTION_PREVIEW_LIMIT;
-                const thumbsHtml = item.images.length
-                  ? `
-                    <div class="update-entry-media">
-                      ${item.images
-                        .map(
-                          (img) => `
-                        <button type="button" class="update-thumb-btn" data-update-img="${escapeAttr(img.src)}" data-update-img-title="${escapeAttr(img.lbTitle)}" aria-label="Открыть скриншот: ${escapeAttr(img.lbTitle)}" title="${escapeAttr(img.lbTitle)}">
-                          <img src="${escapeAttr(img.src)}" alt="${escapeAttr(img.alt)}" loading="lazy">
-                        </button>
-                      `
-                        )
-                        .join("")}
-                    </div>
-                  `
-                  : "";
-
-                const entryClasses = [
-                  "update-entry",
-                  item.images.length ? "update-entry-with-media" : "",
-                  isExtra ? "update-list-extra" : ""
-                ]
-                  .filter(Boolean)
-                  .join(" ");
-
-                return `
-                  <li class="${entryClasses}">
-                    <span class="update-entry-text">${escapeAttr(item.text)}</span>
-                    ${thumbsHtml}
-                  </li>
-                `;
-              })
-              .join("");
-
-            const secClasses = [
-              "update-section",
-              `update-section-${sec.tone}`,
-              isLarge ? "update-section-wide is-collapsed" : ""
-            ]
-              .filter(Boolean)
-              .join(" ");
-
-            return `
-          <section class="${secClasses}" data-update-section="${sec.key}">
-            <div class="update-section-head">
-              <h3 class="update-section-title">${escapeAttr(sec.title)}</h3>
-              <span class="update-section-count">${sec.items.length}</span>
-            </div>
-            <ul class="update-entries${hasMedia ? " update-entries-media" : ""}">
-              ${entriesHtml}
-            </ul>
-            ${
-              isLarge
-                ? `<div class="update-section-footer">
-                    <button type="button" class="update-more-btn" data-update-toggle="${sec.key}" data-hidden-count="${hiddenCount}" aria-expanded="false">Показать ещё ${hiddenCount} (всего ${sec.items.length})</button>
-                  </div>`
-                : ""
-            }
-          </section>
-        `;
-          })
-          .join("")}
-      </div>
-    `
-    : `<div class="update-empty">Подробности появятся после проверки</div>`;
-
   const validGalleries = Array.isArray(info.galleries)
     ? info.galleries
         .filter((g) => isPlainObject(g) && typeof g.title === "string" && g.title.trim())
-        .map((g) => ({
-          id: typeof g.id === "string" ? g.id.trim() : "",
+        .map((g, idx) => ({
+          id: typeof g.id === "string" && g.id.trim() ? g.id.trim() : `gal_${idx}`,
+          tocLabel: typeof g.tocLabel === "string" && g.tocLabel.trim() ? g.tocLabel.trim() : g.title.trim(),
           title: g.title.trim(),
           subtitle: typeof g.subtitle === "string" ? g.subtitle.trim() : "",
-          open: Boolean(g.open),
           images: normalizeUpdateImages(g.images, g.title.trim())
         }))
         .filter((g) => g.images.length > 0)
     : [];
 
-  const galleriesHtml = validGalleries.length
-    ? validGalleries
-        .map(
-          (g) => `
-      <details class="update-card update-details"${g.open ? " open" : ""}>
-        <summary class="update-details-summary">
-          <span class="update-details-title">${escapeAttr(g.title)}</span>
-          <span class="update-details-meta">
-            <span class="update-details-count">${g.images.length}</span>
-            <span class="update-details-arrow" aria-hidden="true">▾</span>
-          </span>
-        </summary>
-        ${g.subtitle ? `<p class="update-details-sub">${escapeAttr(g.subtitle)}</p>` : ""}
-        <div class="update-gallery-body">
-          <div class="update-gallery-grid">
-            ${g.images
-              .map(
-                (img) => `
-              <figure class="update-img-card update-gift-card" data-update-img="${escapeAttr(img.src)}" data-update-img-title="${escapeAttr(img.lbTitle)}" tabindex="0" role="button" aria-label="Открыть картинку: ${escapeAttr(img.lbTitle)}">
-                <div class="update-img-wrap update-gift-wrap">
-                  <img src="${escapeAttr(img.src)}" alt="${escapeAttr(img.alt)}" loading="lazy">
-                </div>
-                ${img.caption ? `<figcaption class="update-img-caption">${escapeAttr(img.caption)}</figcaption>` : ""}
-              </figure>
-            `
-              )
-              .join("")}
-          </div>
-        </div>
-      </details>
-    `
-        )
-        .join("")
-    : "";
-
   const validRewardGroups = Array.isArray(info.rewards)
     ? info.rewards
         .filter((grp) => isPlainObject(grp) && typeof grp.title === "string" && grp.title.trim() && Array.isArray(grp.items))
-        .map((grp) => ({
+        .map((grp, idx) => ({
+          id: typeof grp.id === "string" && grp.id.trim() ? grp.id.trim() : `rew_${idx}`,
+          tocLabel: typeof grp.tocLabel === "string" && grp.tocLabel.trim() ? grp.tocLabel.trim() : grp.title.trim(),
           title: grp.title.trim(),
           subtitle: typeof grp.subtitle === "string" ? grp.subtitle.trim() : "",
           items: grp.items
@@ -4897,11 +4823,145 @@ function renderUpdateView() {
         .filter((grp) => grp.items.length > 0)
     : [];
 
+  const validImages = normalizeUpdateImages(info.images, title);
+
+  // Оглавление строго в том же порядке, что и секции ниже; пустые не показываем
+  const tocItems = [];
+  for (const sec of nonEmptySections) {
+    tocItems.push({ targetId: `updateSec_${sec.key}`, label: sec.tocLabel, count: sec.items.length });
+  }
+  for (const g of validGalleries) {
+    tocItems.push({ targetId: `updateGallery_${g.id}`, label: g.tocLabel, count: g.images.length });
+  }
+  for (const grp of validRewardGroups) {
+    tocItems.push({ targetId: `updateReward_${grp.id}`, label: grp.tocLabel, count: grp.items.length });
+  }
+  if (validImages.length) {
+    tocItems.push({ targetId: "updateSec_images", label: "🖼️ Картинки", count: validImages.length });
+  }
+
+  let hasAnyCollapsible = validGalleries.length > 0 || validRewardGroups.length > 0 || validImages.length > 0;
+
+  const renderSectionCardHtml = (sec) => {
+    const secId = `updateSec_${sec.key}`;
+    if (sec.isNotes) {
+      return `
+        <section id="${secId}" class="update-section update-section-${sec.tone} update-anchor">
+          <div class="update-section-head">
+            <h3 class="update-section-title">${escapeAttr(sec.title)}</h3>
+            <span class="update-section-count">${sec.items.length}</span>
+          </div>
+          <ul class="update-notes-list">
+            ${sec.items.map((it) => `<li>${escapeAttr(it.text)}</li>`).join("")}
+          </ul>
+        </section>
+      `;
+    }
+
+    // Группировка по темам (group) в порядке первого появления
+    const grouped = [];
+    const groupMap = new Map();
+    for (const item of sec.items) {
+      const gKey = item.group || "";
+      if (!groupMap.has(gKey)) {
+        const bucket = { name: gKey, items: [] };
+        groupMap.set(gKey, bucket);
+        grouped.push(bucket);
+      }
+      groupMap.get(gKey).items.push(item);
+    }
+
+    const groupsHtml = grouped
+      .map((grp) => {
+        const rowsHtml = grp.items
+          .map((item) => {
+            const itemId = `updateItem_${sec.key}_${item.origIdx}`;
+            const hasDetails = item.images.length > 0 || item.text !== item.title;
+            if (!hasDetails) {
+              return `
+                <div id="${itemId}" class="update-item update-item-plain update-anchor">
+                  <span class="update-item-title">${escapeAttr(item.title)}</span>
+                </div>
+              `;
+            }
+            hasAnyCollapsible = true;
+            const imgBadge = item.images.length
+              ? `<span class="update-img-badge" aria-label="Скриншотов: ${item.images.length}" title="Скриншотов: ${item.images.length}">🖼️ ${item.images.length}</span>`
+              : "";
+            const mediaHtml = item.images.length
+              ? `<div class="update-images-grid">${buildUpdateImageCardsHtml(item.images)}</div>`
+              : "";
+            return `
+              <details id="${itemId}" class="update-item update-collapsible update-anchor">
+                <summary class="update-item-summary">
+                  <span class="update-item-title">${escapeAttr(item.title)}</span>
+                  <span class="update-item-meta">
+                    ${imgBadge}
+                    <span class="update-item-arrow" aria-hidden="true">▾</span>
+                  </span>
+                </summary>
+                <div class="update-item-body">
+                  <p class="update-item-text">${escapeAttr(item.text)}</p>
+                  ${mediaHtml}
+                </div>
+              </details>
+            `;
+          })
+          .join("");
+
+        return `
+          <div class="update-group">
+            ${grp.name ? `<h4 class="update-group-title">${escapeAttr(grp.name)}</h4>` : ""}
+            <div class="update-items-list">${rowsHtml}</div>
+          </div>
+        `;
+      })
+      .join("");
+
+    return `
+      <section id="${secId}" class="update-section update-section-${sec.tone} update-anchor">
+        <div class="update-section-head">
+          <h3 class="update-section-title">${escapeAttr(sec.title)}</h3>
+          <span class="update-section-count">${sec.items.length}</span>
+        </div>
+        <div class="update-groups">${groupsHtml}</div>
+      </section>
+    `;
+  };
+
+  const sectionsHtml = nonEmptySections.length
+    ? nonEmptySections.map(renderSectionCardHtml).join("")
+    : `<div class="update-empty">Подробности появятся после проверки</div>`;
+
+  const galleriesHtml = validGalleries.length
+    ? validGalleries
+        .map(
+          (g) => `
+      <details id="updateGallery_${escapeAttr(g.id)}" class="update-card update-details update-collapsible update-anchor">
+        <summary class="update-details-summary">
+          <span class="update-details-title">${escapeAttr(g.title)}</span>
+          <span class="update-details-meta">
+            <span class="update-img-badge" aria-label="Картинок: ${g.images.length}" title="Картинок: ${g.images.length}">🖼️ ${g.images.length}</span>
+            <span class="update-details-arrow" aria-hidden="true">▾</span>
+          </span>
+        </summary>
+        <div class="update-details-body">
+          ${g.subtitle ? `<p class="update-details-sub">${escapeAttr(g.subtitle)}</p>` : ""}
+          <div class="update-images-grid">
+            ${buildUpdateImageCardsHtml(g.images)}
+          </div>
+        </div>
+      </details>
+    `
+        )
+        .join("")
+    : "";
+
   const rewardsHtml = validRewardGroups.length
     ? validRewardGroups
         .map(
           (grp) => `
-      <details class="update-card update-details">
+      <details id="updateReward_${escapeAttr(grp.id)}" class="update-card update-details update-collapsible update-anchor">
         <summary class="update-details-summary">
           <span class="update-details-title">${escapeAttr(grp.title)}</span>
           <span class="update-details-meta">
@@ -4909,26 +4969,68 @@ function renderUpdateView() {
             <span class="update-details-arrow" aria-hidden="true">▾</span>
           </span>
         </summary>
-        ${grp.subtitle ? `<p class="update-details-sub">${escapeAttr(grp.subtitle)}</p>` : ""}
-        <div class="update-rewards-grid">
-          ${grp.items
-            .map(
-              (it) => `
-            <article class="update-reward-card">
-              <h4 class="update-reward-title">${escapeAttr(it.name)}</h4>
-              <ul class="update-reward-list">
-                ${it.rewards.map((r) => `<li>${escapeAttr(r)}</li>`).join("")}
-              </ul>
-            </article>
-          `
-            )
-            .join("")}
+        <div class="update-details-body">
+          ${grp.subtitle ? `<p class="update-details-sub">${escapeAttr(grp.subtitle)}</p>` : ""}
+          <div class="update-rewards-grid">
+            ${grp.items
+              .map(
+                (it) => `
+              <article class="update-reward-card">
+                <h4 class="update-reward-title">${escapeAttr(it.name)}</h4>
+                <ul class="update-reward-list">
+                  ${it.rewards.map((r) => `<li>${escapeAttr(r)}</li>`).join("")}
+                </ul>
+              </article>
+            `
+              )
+              .join("")}
+          </div>
         </div>
       </details>
     `
         )
         .join("")
     : "";
+
+  const imagesHtml = validImages.length
+    ? `
+      <details id="updateSec_images" class="update-card update-details update-collapsible update-anchor">
+        <summary class="update-details-summary">
+          <span class="update-details-title">🖼️ Схемы и картинки</span>
+          <span class="update-details-meta">
+            <span class="update-img-badge" aria-label="Картинок: ${validImages.length}" title="Картинок: ${validImages.length}">🖼️ ${validImages.length}</span>
+            <span class="update-details-arrow" aria-hidden="true">▾</span>
+          </span>
+        </summary>
+        <div class="update-details-body">
+          <div class="update-images-grid">
+            ${buildUpdateImageCardsHtml(validImages)}
+          </div>
+        </div>
+      </details>
+    `
+    : "";
+
+  const tocBarHtml =
+    tocItems.length || hasAnyCollapsible
+      ? `
+      <nav class="update-toc-bar" aria-label="Оглавление обновления">
+        <div class="update-toc-list">
+          ${tocItems
+            .map(
+              (t) =>
+                `<button type="button" class="update-toc-btn" data-update-scroll="${escapeAttr(t.targetId)}"><span class="update-toc-label">${escapeAttr(t.label)}</span><span class="update-toc-count">${t.count}</span></button>`
+            )
+            .join("")}
+        </div>
+        ${
+          hasAnyCollapsible
+            ? `<button type="button" class="update-expand-all-btn" id="updateExpandAllBtn" aria-expanded="false">Развернуть всё</button>`
+            : ""
+        }
+      </nav>
+    `
+      : "";
 
   const validLinks = Array.isArray(info.links)
     ? info.links.filter(
@@ -4950,30 +5052,6 @@ function renderUpdateView() {
             .map(
               (lnk) =>
                 `<a class="update-link-btn" href="${escapeAttr(lnk.hash.trim())}">${escapeAttr(lnk.label.trim())}</a>`
-            )
-            .join("")}
-        </div>
-      </section>
-    `
-    : "";
-
-  const validImages = normalizeUpdateImages(info.images, title);
-
-  const imagesHtml = validImages.length
-    ? `
-      <section class="update-card">
-        <h3 class="update-block-title">🖼️ Схемы и картинки</h3>
-        <div class="update-images-grid">
-          ${validImages
-            .map(
-              (img) => `
-                <figure class="update-img-card" data-update-img="${escapeAttr(img.src)}" data-update-img-title="${escapeAttr(img.lbTitle)}" tabindex="0" role="button" aria-label="Открыть картинку: ${escapeAttr(img.lbTitle)}">
-                  <div class="update-img-wrap">
-                    <img src="${escapeAttr(img.src)}" alt="${escapeAttr(img.alt)}" loading="lazy">
-                  </div>
-                  ${img.caption ? `<figcaption class="update-img-caption">${escapeAttr(img.caption)}</figcaption>` : ""}
-                </figure>
-              `
             )
             .join("")}
         </div>
@@ -5012,19 +5090,48 @@ function renderUpdateView() {
           <span class="update-status-badge update-status-${statusMeta.cls}">${escapeAttr(statusMeta.label)}</span>
         </div>
         ${metaChips.length ? `<div class="update-meta-row">${metaChips.join("")}</div>` : ""}
+        ${ptrWarning ? `<p class="update-ptr-warning">⚠️ ${escapeAttr(ptrWarning)}</p>` : ""}
         ${summary ? `<p class="update-summary">${escapeAttr(summary)}</p>` : ""}
-        <p class="update-manual-note">Заполняется вручную. Автоматическая лента в <a class="update-news-link" href="#news">Новостях</a></p>
       </section>
 
+      ${tocBarHtml}
       ${sectionsHtml}
       ${galleriesHtml}
       ${rewardsHtml}
-      ${linksHtml}
       ${imagesHtml}
+      ${linksHtml}
       ${sourcesHtml}
+
+      <p class="update-footer-note">Заполняется вручную. Автоматическая лента в <a class="update-news-link" href="#news">Новостях</a></p>
     </div>
   `;
 
+  // Прокрутка по оглавлению без изменения location.hash
+  updateViewEl.querySelectorAll("[data-update-scroll]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const target = document.getElementById(btn.dataset.updateScroll);
+      if (!target) return;
+      target.scrollIntoView({ behavior: getPreferredScrollBehavior(), block: "start" });
+    });
+  });
+
+  // Единая кнопка «Развернуть всё / Свернуть всё»
+  const expandAllBtn = updateViewEl.querySelector("#updateExpandAllBtn");
+  const allDetails = Array.from(updateViewEl.querySelectorAll("details.update-collapsible"));
+  if (expandAllBtn && allDetails.length) {
+    expandAllBtn.addEventListener("click", () => {
+      const shouldOpen = !allDetails.every((d) => d.open);
+      allDetails.forEach((d) => {
+        d.open = shouldOpen;
+      });
+      syncUpdateExpandAllBtn();
+    });
+    allDetails.forEach((d) => {
+      d.addEventListener("toggle", syncUpdateExpandAllBtn);
+    });
+  }
+
+  // Открытие миниатюр существующим лайтбоксом
   updateViewEl.querySelectorAll("[data-update-img]").forEach((el) => {
     const open = () => openLightbox(el.dataset.updateImg, el.dataset.updateImgTitle);
     el.addEventListener("click", open);
@@ -5036,20 +5143,6 @@ function renderUpdateView() {
         }
       });
     }
-  });
-
-  updateViewEl.querySelectorAll("[data-update-toggle]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const secEl = btn.closest(".update-section");
-      if (!secEl) return;
-      const collapsed = secEl.classList.toggle("is-collapsed");
-      const hiddenCount = Number(btn.dataset.hiddenCount || 0);
-      const totalCount = secEl.querySelectorAll(".update-entries > li").length;
-      btn.setAttribute("aria-expanded", collapsed ? "false" : "true");
-      btn.textContent = collapsed
-        ? `Показать ещё ${hiddenCount} (всего ${totalCount})`
-        : "Свернуть список";
-    });
   });
 }
 
@@ -6027,49 +6120,104 @@ function buildGlobalSearchIndex() {
     });
   }
 
-  // 10. Обновление (ручная сводка)
+  // 10. Обновление (ручная сводка: общий обзор + отдельные пункты, галереи и награды с раскрытием)
   if (typeof UPDATE_INFO !== "undefined" && isPlainObject(UPDATE_INFO)) {
     const u = UPDATE_INFO;
+    const updTitle = String(u.title || "Обновление").trim() || "Обновление";
     const statusLabel = (UPDATE_STATUS_META[u.status] || UPDATE_STATUS_META.announced).label;
     const datesLabel = formatUpdateDatesRange(u.startDate, u.endDate);
     const sec = isPlainObject(u.sections) ? u.sections : {};
-    const extractSecParts = (arr) =>
-      (Array.isArray(arr) ? arr : []).map((it) => {
-        if (typeof it === "string") return it;
-        if (isPlainObject(it)) {
-          return [
-            it.text || "",
-            ...(Array.isArray(it.images) ? it.images.map((im) => [im && im.alt, im && im.caption]) : [])
-          ];
-        }
-        return "";
-      });
+
     pushEntry({
       section: "Обновление",
       badgeClass: "update-search-badge",
-      title: `📋 ${String(u.title || "Обновление").trim() || "Обновление"}`,
+      title: `📋 ${updTitle}`,
       subtitle: datesLabel ? `${statusLabel} • ${datesLabel}` : `${statusLabel} • ручная сводка`,
-      keywords: "обновление патч апдейт update patch изменения сводка анонс добавили изменили убрали заметки подарки gift boxes",
+      keywords: "обновление патч апдейт update patch изменения сводка анонс добавили изменили убрали заметки",
       body: joinCleanParts([
+        u.ptrWarning || "",
         u.summary || "",
-        extractSecParts(sec.added),
-        extractSecParts(sec.changed),
-        extractSecParts(sec.removed),
-        extractSecParts(sec.notes),
-        (u.galleries || []).map((g) => [
-          g && g.title,
-          g && g.subtitle,
-          ...((g && Array.isArray(g.images) ? g.images : []).map((im) => [im && im.alt, im && im.caption]))
-        ]),
         (u.links || []).map((l) => l && l.label),
-        (u.images || []).map((im) => [im && im.alt, im && im.caption]),
-        (u.sources || []).map((s) => s && s.label),
-        (u.rewards || []).map((g) => [
-          g && g.title,
-          ...((g && Array.isArray(g.items) ? g.items : []).map((it) => [it && it.name, ...(it && Array.isArray(it.rewards) ? it.rewards : [])]))
-        ])
+        (u.sources || []).map((s) => s && s.label)
       ]),
       action: { type: "update" }
+    });
+
+    const secMetaList = [
+      { key: "added", label: "Добавили" },
+      { key: "changed", label: "Изменили" },
+      { key: "removed", label: "Убрали" }
+    ];
+    secMetaList.forEach(({ key, label }) => {
+      const arr = Array.isArray(sec[key]) ? sec[key] : [];
+      arr.forEach((raw, idx) => {
+        const item = normalizeUpdateSectionItem(raw, updTitle);
+        if (!item) return;
+        pushEntry({
+          section: "Обновление",
+          badgeClass: "update-search-badge",
+          title: item.title,
+          subtitle: item.group ? `${label} • ${item.group}` : `${label} • ${updTitle}`,
+          keywords: `обновление ${label} ${item.group} ${updTitle}`,
+          body: joinCleanParts([
+            item.text,
+            item.images.map((im) => [im.alt, im.caption])
+          ]),
+          action: { type: "update", targetId: `updateItem_${key}_${idx}` }
+        });
+      });
+    });
+
+    if (Array.isArray(sec.notes) && sec.notes.length) {
+      const noteTexts = sec.notes
+        .map((raw) => normalizeUpdateSectionItem(raw, updTitle))
+        .filter(Boolean)
+        .map((it) => it.text);
+      if (noteTexts.length) {
+        pushEntry({
+          section: "Обновление",
+          badgeClass: "update-search-badge",
+          title: `📝 Заметки — ${updTitle}`,
+          subtitle: `Заметки • ${updTitle}`,
+          keywords: `обновление заметки таймер даты ${updTitle}`,
+          body: joinCleanParts(noteTexts),
+          action: { type: "update", targetId: "updateSec_notes" }
+        });
+      }
+    }
+
+    (Array.isArray(u.galleries) ? u.galleries : []).forEach((g, idx) => {
+      if (!isPlainObject(g) || !g.title) return;
+      const gid = typeof g.id === "string" && g.id.trim() ? g.id.trim() : `gal_${idx}`;
+      pushEntry({
+        section: "Обновление",
+        badgeClass: "update-search-badge",
+        title: g.title,
+        subtitle: g.subtitle || `Галерея • ${updTitle}`,
+        keywords: `обновление подарки gift boxes расположение ${updTitle}`,
+        body: joinCleanParts([
+          g.subtitle || "",
+          (Array.isArray(g.images) ? g.images : []).map((im) => [im && im.alt, im && im.caption])
+        ]),
+        action: { type: "update", targetId: `updateGallery_${gid}` }
+      });
+    });
+
+    (Array.isArray(u.rewards) ? u.rewards : []).forEach((grp, idx) => {
+      if (!isPlainObject(grp) || !grp.title || !Array.isArray(grp.items)) return;
+      const gid = typeof grp.id === "string" && grp.id.trim() ? grp.id.trim() : `rew_${idx}`;
+      pushEntry({
+        section: "Обновление",
+        badgeClass: "update-search-badge",
+        title: grp.title,
+        subtitle: grp.subtitle || `Награды • ${updTitle}`,
+        keywords: `обновление награды квесты подарки паки апгрейды ${updTitle}`,
+        body: joinCleanParts([
+          grp.subtitle || "",
+          grp.items.map((it) => [it && it.name, ...(it && Array.isArray(it.rewards) ? it.rewards : [])])
+        ]),
+        action: { type: "update", targetId: `updateReward_${gid}` }
+      });
     });
   }
 
@@ -6391,6 +6539,14 @@ function openGlobalSearchResult(entry) {
 
   if (act.type === "update") {
     switchMainTab("update");
+    if (act.targetId) {
+      const targetEl = document.getElementById(act.targetId);
+      if (targetEl) {
+        scrollAndHighlightEl(targetEl);
+        syncUpdateExpandAllBtn();
+        return;
+      }
+    }
     window.scrollTo({ top: 0, behavior: getPreferredScrollBehavior() });
   }
 }
@@ -7971,6 +8127,9 @@ function expandCollapsibleFor(el) {
   while (cur && cur !== document.body) {
     if (cur.dataset && cur.dataset.collapsibleInit === "1" && cur.classList.contains("is-collapsed")) {
       setCollapsibleState(cur, false);
+    }
+    if (cur.tagName === "DETAILS" && !cur.open) {
+      cur.open = true;
     }
     cur = cur.parentElement;
   }

@@ -314,8 +314,8 @@ function validateDataIntegrity() {
         } else {
           checkUniqueIds(`BOOST_ROTATIONS(${bid}).prepChecklist`, b.prepChecklist, "id");
         }
-        if (!Array.isArray(b.timeline)) {
-          addIssue("BOOST_ROTATIONS", bid, "поле timeline должно быть массивом");
+        if (!Array.isArray(b.steps)) {
+          addIssue("BOOST_ROTATIONS", bid, "поле steps должно быть массивом");
         }
       });
     }
@@ -911,6 +911,10 @@ function validateDataIntegrity() {
         }
       }
 
+      if (UPDATE_INFO.ptrWarning !== undefined && typeof UPDATE_INFO.ptrWarning !== "string") {
+        addIssue("UPDATE_INFO", "ptrWarning", "ожидалась строка");
+      }
+
       if (typeof UPDATE_INFO.summary !== "string") {
         addIssue("UPDATE_INFO", "summary", "ожидалась строка");
       }
@@ -932,11 +936,22 @@ function validateDataIntegrity() {
               return;
             }
             if (!isObj(item)) {
-              addIssue("UPDATE_INFO", `sections.${secKey}[${idx}]`, "пункт должен быть строкой или объектом { text, images }");
+              addIssue("UPDATE_INFO", `sections.${secKey}[${idx}]`, "пункт должен быть строкой или объектом { title, group, text, images }");
               return;
             }
             if (!isNonEmptyStr(item.text)) {
               addIssue("UPDATE_INFO", `sections.${secKey}[${idx}]`, "отсутствует или пустое поле text");
+            }
+            const requireTitleGroup = secKey === "added" || secKey === "changed";
+            if (requireTitleGroup || item.title !== undefined) {
+              if (!isNonEmptyStr(item.title)) {
+                addIssue("UPDATE_INFO", `sections.${secKey}[${idx}]`, "отсутствует или пустое поле title");
+              }
+            }
+            if (requireTitleGroup || item.group !== undefined) {
+              if (!isNonEmptyStr(item.group)) {
+                addIssue("UPDATE_INFO", `sections.${secKey}[${idx}]`, "отсутствует или пустое поле group");
+              }
             }
             if (item.images !== undefined) {
               if (!Array.isArray(item.images)) {
@@ -1092,6 +1107,9 @@ function validateDataIntegrity() {
             if (!isNonEmptyStr(g.title)) {
               addIssue("UPDATE_INFO", gid, "отсутствует title у галереи");
             }
+            if (g.tocLabel !== undefined && !isNonEmptyStr(g.tocLabel)) {
+              addIssue("UPDATE_INFO", gid, "поле tocLabel должно быть непустой строкой");
+            }
             if (!Array.isArray(g.images) || !g.images.length) {
               addIssue("UPDATE_INFO", gid, "поле images должно быть непустым массивом");
             } else {
@@ -1123,6 +1141,9 @@ function validateDataIntegrity() {
             const gid = isNonEmptyStr(grp.id) ? grp.id : `rewards[${gIdx}]`;
             if (!isNonEmptyStr(grp.title)) {
               addIssue("UPDATE_INFO", gid, "отсутствует title у группы наград");
+            }
+            if (grp.tocLabel !== undefined && !isNonEmptyStr(grp.tocLabel)) {
+              addIssue("UPDATE_INFO", gid, "поле tocLabel должно быть непустой строкой");
             }
             if (!Array.isArray(grp.items)) {
               addIssue("UPDATE_INFO", gid, "поле items должно быть массивом");
