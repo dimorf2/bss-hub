@@ -1,6 +1,6 @@
 // BSS Hub Service Worker (без сборщиков и сторонних библиотек)
 // При каждом новом деплое, если нужно сбросить кэш, обнови CACHE_VERSION.
-const CACHE_VERSION = "v66";
+const CACHE_VERSION = "v68";
 const CACHE_PREFIX = "bss-hub-";
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 
@@ -11,6 +11,7 @@ const SHELL_ASSETS = [
   "./themes.js",
   "./theme-init.js",
   "./data.js",
+  "./combos-data.js",
   "./validate.js",
   "./script.js",
   "./manifest.webmanifest"

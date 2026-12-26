@@ -270,23 +270,11 @@ function validateDataIntegrity() {
     } else if (!isObj(HIVE_COMBOS)) {
       addIssue("HIVE_COMBOS", null, "ожидался объект");
     } else {
-      ["rules", "bonusExamples", "slotSwapper", "savedCombos"].forEach((field) => {
-        if (!Array.isArray(HIVE_COMBOS[field])) {
-          addIssue("HIVE_COMBOS", field, "ожидался массив");
-        }
-      });
-      if (Array.isArray(HIVE_COMBOS.savedCombos)) {
-        HIVE_COMBOS.savedCombos.forEach((c, idx) => {
-          if (!isObj(c)) {
-            addIssue("HIVE_COMBOS", `savedCombos[${idx}]`, "элемент не является объектом");
-            return;
-          }
-          const cid = isNonEmptyStr(c.name) ? c.name : `savedCombos[${idx}]`;
-          if (!isNonEmptyStr(c.name)) addIssue("HIVE_COMBOS", cid, "отсутствует name");
-          if (!isNonEmptyStr(c.hive)) addIssue("HIVE_COMBOS", cid, "отсутствует hive");
-          if (!isNonEmptyStr(c.pattern)) addIssue("HIVE_COMBOS", cid, "отсутствует pattern");
-          if (!isNonEmptyStr(c.effect)) addIssue("HIVE_COMBOS", cid, "отсутствует effect");
-        });
+      if (!Array.isArray(HIVE_COMBOS.rules) || !HIVE_COMBOS.rules.length) {
+        addIssue("HIVE_COMBOS", "rules", "поле rules должно быть непустым массивом");
+      }
+      if (HIVE_COMBOS.verifiedAt !== undefined && typeof HIVE_COMBOS.verifiedAt !== "string") {
+        addIssue("HIVE_COMBOS", "verifiedAt", "ожидалась строка");
       }
     }
   } catch (err) {
@@ -1173,6 +1161,114 @@ function validateDataIntegrity() {
     }
   } catch (err) {
     addIssue("UPDATE_INFO", null, `ошибка проверки: ${err && err.message ? err.message : String(err)}`);
+  }
+
+  // 19. COMBOS_DATA (combos-data.js: уникальные id, непустые cells, без дублей сот, связность фигуры)
+  try {
+    if (typeof COMBOS_DATA === "undefined") {
+      addIssue("COMBOS_DATA", null, "константа не определена (combos-data.js не загружен?)");
+    } else if (!Array.isArray(COMBOS_DATA)) {
+      addIssue("COMBOS_DATA", null, "ожидался массив");
+    } else {
+      const hexDirs = [
+        [1, 0], [-1, 0],
+        [0, 1], [0, -1],
+        [1, -1], [-1, 1]
+      ];
+      checkUniqueIds("COMBOS_DATA", COMBOS_DATA, "id");
+      COMBOS_DATA.forEach((combo, idx) => {
+        if (!isObj(combo)) return;
+        const cid = isNonEmptyStr(combo.id) ? combo.id : `#${idx}`;
+
+        if (typeof combo.order !== "number" || !Number.isInteger(combo.order) || combo.order < 1) {
+          addIssue("COMBOS_DATA", cid, `некорректный order (${String(combo.order)}, ожидается целое >= 1)`);
+        }
+        if (!isNonEmptyStr(combo.name)) {
+          addIssue("COMBOS_DATA", cid, "отсутствует или пустое поле name");
+        }
+        if (!Array.isArray(combo.category)) {
+          addIssue("COMBOS_DATA", cid, "поле category должно быть массивом");
+        } else {
+          combo.category.forEach((cat, cIdx) => {
+            if (!isNonEmptyStr(cat)) {
+              addIssue("COMBOS_DATA", cid, `category[${cIdx}] должна быть непустой строкой`);
+            }
+          });
+        }
+        if (!Array.isArray(combo.effects) || !combo.effects.length) {
+          addIssue("COMBOS_DATA", cid, "поле effects должно быть непустым массивом строк");
+        } else {
+          combo.effects.forEach((ef, eIdx) => {
+            if (!isNonEmptyStr(ef)) {
+              addIssue("COMBOS_DATA", cid, `effects[${eIdx}] должен быть непустой строкой`);
+            }
+          });
+        }
+        if (combo.verifiedAt !== undefined && typeof combo.verifiedAt !== "string") {
+          addIssue("COMBOS_DATA", cid, "поле verifiedAt должно быть строкой");
+        }
+
+        if (!Array.isArray(combo.cells) || !combo.cells.length) {
+          addIssue("COMBOS_DATA", cid, "поле cells должно быть непустым массивом сот");
+          return;
+        }
+
+        const coordMap = new Map();
+        combo.cells.forEach((cell, cellIdx) => {
+          if (!isObj(cell)) {
+            addIssue("COMBOS_DATA", cid, `cells[${cellIdx}] не является объектом`);
+            return;
+          }
+          const validQ = typeof cell.q === "number" && Number.isInteger(cell.q);
+          const validR = typeof cell.r === "number" && Number.isInteger(cell.r);
+          if (!validQ || !validR) {
+            addIssue("COMBOS_DATA", cid, `cells[${cellIdx}] имеет некорректные координаты q/r (${String(cell.q)}, ${String(cell.r)})`);
+          } else {
+            const key = `${cell.q},${cell.r}`;
+            if (coordMap.has(key)) {
+              addIssue("COMBOS_DATA", cid, `две пчелы в одной соте (${cell.q}, ${cell.r})`);
+            } else {
+              coordMap.set(key, [cell.q, cell.r]);
+            }
+          }
+          if (!isNonEmptyStr(cell.bee)) {
+            addIssue("COMBOS_DATA", cid, `отсутствует имя пчелы bee в cells[${cellIdx}]`);
+          }
+          if (typeof cell.gifted !== "boolean") {
+            addIssue("COMBOS_DATA", cid, `поле gifted в cells[${cellIdx}] должно быть boolean`);
+          }
+          if (cell.mutation !== undefined && typeof cell.mutation !== "string") {
+            addIssue("COMBOS_DATA", cid, `поле mutation в cells[${cellIdx}] должно быть строкой`);
+          }
+        });
+
+        // Проверка связности сот фигуры (BFS по 6 соседям в осевых координатах)
+        if (coordMap.size > 1) {
+          const allKeys = Array.from(coordMap.keys());
+          const visited = new Set([allKeys[0]]);
+          const queue = [coordMap.get(allKeys[0])];
+          while (queue.length) {
+            const [cq, cr] = queue.shift();
+            for (const [dq, dr] of hexDirs) {
+              const nk = `${cq + dq},${cr + dr}`;
+              if (coordMap.has(nk) && !visited.has(nk)) {
+                visited.add(nk);
+                queue.push(coordMap.get(nk));
+              }
+            }
+          }
+          if (visited.size !== coordMap.size) {
+            addIssue(
+              "COMBOS_DATA",
+              cid,
+              `соты фигуры не связаны между собой (связано ${visited.size} из ${coordMap.size})`
+            );
+          }
+        }
+      });
+    }
+  } catch (err) {
+    addIssue("COMBOS_DATA", null, `ошибка проверки: ${err && err.message ? err.message : String(err)}`);
   }
 
   return issues;

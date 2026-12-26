@@ -914,7 +914,7 @@ function renderHiveSwitcher() {
     ...HIVES.map((h) => ({ id: h.id, label: h.label })),
     { id: "progression", label: "🌱 Прогрессия и смена цвета" },
     { id: "helpers", label: "🤝 Хелпер-ульи (Альты)" },
-    { id: "combos", label: "✨ Hive Combos (PTR)" }
+    { id: "combos", label: "✨ Hive Combos" }
   ];
 
   hiveSwitcherEl.innerHTML = pills
@@ -1437,56 +1437,7 @@ function renderHiveView() {
   }
 
   if (activeHiveId === "combos") {
-    const savedList = Array.isArray(HIVE_COMBOS.savedCombos) ? HIVE_COMBOS.savedCombos : [];
-    const combosContentHtml = savedList.length
-      ? `
-          <div class="combo-grid">
-            ${savedList
-              .map(
-                (c) => `
-              <div class="combo-card">
-                <h4>${c.name}</h4>
-                <p><strong>Улей:</strong> ${c.hive} • <strong>Фигура:</strong> ${c.pattern}</p>
-                <p>${c.effect}</p>
-              </div>
-            `
-              )
-              .join("")}
-          </div>
-        `
-      : `<div class="hive-note" style="margin-top:0;">🧩 Связки для синего, красного и белого ульев появятся после релиза</div>`;
-
-    hiveViewEl.innerHTML = `
-      <div class="hive-details theme-combos">
-        <section class="hive-section">
-          <h3>✨ Hive Combos (Комбо улья) <span class="status-badge">${HIVE_COMBOS.status}</span></h3>
-          ${renderVerifiedTag(HIVE_COMBOS.verifiedAt, "verified-date-block")}
-          <div class="hive-note" style="margin-top:0;">
-            <strong>Важно:</strong> ${HIVE_COMBOS.warning}
-          </div>
-          <h4>Как работает система</h4>
-          <ul class="hive-list">${HIVE_COMBOS.rules.map((r) => `<li>${r}</li>`).join("")}</ul>
-        </section>
-
-        <div class="two-col-grid">
-          <section class="hive-section">
-            <h3>⚡ Примеры бонусов с тестов</h3>
-            <ul class="hive-list">${HIVE_COMBOS.bonusExamples.map((b) => `<li>${b}</li>`).join("")}</ul>
-          </section>
-
-          <section class="hive-section">
-            <h3>🔄 Slot Swapper (Обменник слотов)</h3>
-            <ul class="hive-list">${HIVE_COMBOS.slotSwapper.map((s) => `<li>${s}</li>`).join("")}</ul>
-          </section>
-        </div>
-
-        <section class="hive-section">
-          <h3>📌 Проверенные комбо (после релиза)</h3>
-          ${combosContentHtml}
-        </section>
-      </div>
-    `;
-    observeReveal(hiveViewEl, "hive:combos");
+    renderCombosCatalogView();
     return;
   }
 
@@ -1567,6 +1518,772 @@ function renderHiveView() {
   });
 
   observeReveal(hiveViewEl, `hive:${hive.id}`);
+}
+
+// 5.5. Каталог Hive Combos (combos-data.js + «Мои пчёлы» + inline SVG шестиугольников)
+const COMBOS_TOTAL_GAME = 204;
+const COMBOS_PAGE_SIZE = 24;
+const MY_BEES_STORAGE_KEY = "bss_hub_my_bees_v1";
+
+const KNOWN_BSS_BEES = [
+  "Basic", "Bomber", "Brave", "Bumble", "Cool", "Hasty", "Looker", "Rad", "Rascal", "Stubborn",
+  "Bubble", "Bucko", "Commander", "Demo", "Exhausted", "Fire", "Frosty", "Honey", "Rage", "Riley", "Shocked",
+  "Baby", "Carpenter", "Demon", "Diamond", "Lion", "Music", "Ninja", "Shy",
+  "Buoyant", "Fuzzy", "Precise", "Spicy", "Tadpole", "Vector",
+  "Bear", "Cobalt", "Crimson", "Digital", "Festive", "Gummy", "Photon", "Puppy", "Tabby", "Vicious", "Windy"
+];
+
+let myBeesState = {};
+const comboUiState = {
+  query: "",
+  category: "all",
+  req: "all",        // "all" | "no_gifted" | "need_gifted" | "with_mutation"
+  sort: "order",     // "order" | "size_asc" | "size_desc" | "name"
+  myBeesMode: "all", // "all" | "can" | "any"
+  beeSearch: "",
+  limit: COMBOS_PAGE_SIZE,
+  myBeesOpen: false
+};
+
+function normalizeBeeKey(raw) {
+  return String(raw || "").trim().replace(/\s+bee$/i, "").trim();
+}
+
+function getShortBeeLabel(raw) {
+  const clean = normalizeBeeKey(raw);
+  if (clean.length <= 8) return clean;
+  const shortMap = {
+    Carpenter: "Carp.",
+    Commander: "Comm.",
+    Exhausted: "Exh.",
+    Stubborn: "Stubb."
+  };
+  if (shortMap[clean]) return shortMap[clean];
+  return clean.slice(0, 7) + ".";
+}
+
+function sanitizeMyBeesEntry(val) {
+  if (!isPlainObject(val)) return null;
+  const count = Math.max(0, Math.min(3, Math.floor(Number(val.count) || 0)));
+  if (count <= 0) return null;
+  let gifted = 0;
+  if (val.gifted === true) {
+    gifted = count;
+  } else {
+    gifted = Math.max(0, Math.min(count, Math.floor(Number(val.gifted) || 0)));
+  }
+  return { count, gifted };
+}
+
+try {
+  const savedBees = JSON.parse(localStorage.getItem(MY_BEES_STORAGE_KEY) || "null");
+  if (isPlainObject(savedBees)) {
+    for (const [k, v] of Object.entries(savedBees)) {
+      const key = normalizeBeeKey(k);
+      if (!key) continue;
+      const clean = sanitizeMyBeesEntry(v);
+      if (clean) myBeesState[key] = clean;
+    }
+  }
+} catch (_) {}
+
+function saveMyBeesState() {
+  try {
+    const cleanOut = {};
+    for (const [k, v] of Object.entries(myBeesState)) {
+      const clean = sanitizeMyBeesEntry(v);
+      if (clean) cleanOut[k] = clean;
+    }
+    myBeesState = cleanOut;
+    localStorage.setItem(MY_BEES_STORAGE_KEY, JSON.stringify(cleanOut));
+  } catch (_) {}
+}
+
+function getCombosList() {
+  return typeof COMBOS_DATA !== "undefined" && Array.isArray(COMBOS_DATA) ? COMBOS_DATA : [];
+}
+
+function getAllComboBeeNames() {
+  const set = new Set(KNOWN_BSS_BEES);
+  for (const combo of getCombosList()) {
+    if (!isPlainObject(combo) || !Array.isArray(combo.cells)) continue;
+    for (const cell of combo.cells) {
+      const key = normalizeBeeKey(cell && cell.bee);
+      if (key) set.add(key);
+    }
+  }
+  return Array.from(set).sort((a, b) => a.localeCompare(b, "en"));
+}
+
+function getComboStats(combo) {
+  const cells = Array.isArray(combo.cells) ? combo.cells : [];
+  const reqByBee = new Map();
+  let hasGifted = false;
+  const mutationsSet = new Set();
+
+  for (const cell of cells) {
+    if (!isPlainObject(cell)) continue;
+    const bee = normalizeBeeKey(cell.bee);
+    if (!bee) continue;
+    const isGifted = Boolean(cell.gifted);
+    const mut = typeof cell.mutation === "string" ? cell.mutation.trim() : "";
+    if (isGifted) hasGifted = true;
+    if (mut) mutationsSet.add(mut);
+    const entry = reqByBee.get(bee) || { total: 0, gifted: 0 };
+    entry.total += 1;
+    if (isGifted) entry.gifted += 1;
+    reqByBee.set(bee, entry);
+  }
+
+  return {
+    cellCount: cells.length,
+    reqByBee,
+    hasGifted,
+    mutations: Array.from(mutationsSet)
+  };
+}
+
+function evaluateComboWithMyBees(combo, stats) {
+  const st = stats || getComboStats(combo);
+  const myEntries = Object.keys(myBeesState);
+  if (!myEntries.length) {
+    return { hasSelection: false, canBuild: false, hasAny: false };
+  }
+  let canBuild = st.reqByBee.size > 0;
+  let hasAny = false;
+
+  for (const [bee, req] of st.reqByBee.entries()) {
+    const owned = myBeesState[bee];
+    const haveTotal = owned ? (owned.count >= 3 ? Infinity : owned.count) : 0;
+    const haveGifted = owned ? (owned.gifted >= 3 ? Infinity : owned.gifted) : 0;
+    if (haveTotal > 0) hasAny = true;
+    if (haveTotal < req.total || haveGifted < req.gifted) {
+      canBuild = false;
+    }
+  }
+  return { hasSelection: true, canBuild, hasAny };
+}
+
+function buildComboHexSvg(combo) {
+  const cells = Array.isArray(combo.cells) ? combo.cells.filter((c) => isPlainObject(c)) : [];
+  const comboName = String(combo.name || "Комбо").trim();
+  if (!cells.length) return "";
+
+  const R = 34;
+  const drawR = 31.2;
+  const SQRT3 = Math.sqrt(3);
+  const centers = cells.map((cell) => {
+    const q = Number(cell.q) || 0;
+    const r = Number(cell.r) || 0;
+    const x = R * 1.5 * q;
+    const y = R * SQRT3 * (r + q / 2);
+    return { cell, q, r, x, y };
+  });
+
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minY = Infinity;
+  let maxY = -Infinity;
+  for (const pt of centers) {
+    if (pt.x - R < minX) minX = pt.x - R;
+    if (pt.x + R > maxX) maxX = pt.x + R;
+    if (pt.y - (R * SQRT3) / 2 < minY) minY = pt.y - (R * SQRT3) / 2;
+    if (pt.y + (R * SQRT3) / 2 > maxY) maxY = pt.y + (R * SQRT3) / 2;
+  }
+
+  const pad = 10;
+  const vbX = (minX - pad).toFixed(1);
+  const vbY = (minY - pad).toFixed(1);
+  const vbW = Math.max(80, maxX - minX + pad * 2).toFixed(1);
+  const vbH = Math.max(70, maxY - minY + pad * 2).toFixed(1);
+
+  const hexPointsAt = (cx, cy, radius) => {
+    const pts = [];
+    for (let i = 0; i < 6; i++) {
+      const angle = (Math.PI / 180) * (60 * i);
+      pts.push(`${(cx + radius * Math.cos(angle)).toFixed(1)},${(cy + radius * Math.sin(angle)).toFixed(1)}`);
+    }
+    return pts.join(" ");
+  };
+
+  const descParts = centers.map(({ cell, q, r }) => {
+    const bee = normalizeBeeKey(cell.bee) || "?";
+    const gTxt = cell.gifted ? " gifted" : "";
+    const mTxt = cell.mutation && String(cell.mutation).trim() ? `, мутация ${String(cell.mutation).trim()}` : "";
+    return `${bee}${gTxt}${mTxt} (${q}, ${r})`;
+  });
+  const ariaLabel = `Фигура комбо ${comboName}: ${cells.length} сот — ${descParts.join("; ")}`;
+
+  const cellsSvg = centers
+    .map(({ cell, x, y }) => {
+      const beeFull = normalizeBeeKey(cell.bee) || "?";
+      const shortName = getShortBeeLabel(beeFull);
+      const isGifted = Boolean(cell.gifted);
+      const mut = typeof cell.mutation === "string" ? cell.mutation.trim() : "";
+      const polyCls = [
+        "combo-hex-poly",
+        isGifted ? "combo-hex-gifted" : "",
+        mut ? "combo-hex-mutated" : ""
+      ]
+        .filter(Boolean)
+        .join(" ");
+
+      const tooltipParts = [beeFull + " Bee"];
+      if (isGifted) tooltipParts.push("★ Gifted");
+      if (mut) tooltipParts.push(`мутация: ${mut}`);
+
+      const nameY = isGifted && mut ? y + 1 : isGifted ? y + 4 : mut ? y - 2 : y + 1;
+      const starSvg = isGifted
+        ? `<text class="combo-hex-star" x="${x.toFixed(1)}" y="${(y - 12.5).toFixed(1)}" text-anchor="middle" dominant-baseline="central">★</text>`
+        : "";
+      const mutSvg = mut
+        ? `<text class="combo-hex-mut" x="${x.toFixed(1)}" y="${(y + 15.5).toFixed(1)}" text-anchor="middle" dominant-baseline="central">☢</text>`
+        : "";
+
+      return `
+        <g class="combo-hex-cell">
+          <title>${escapeAttr(tooltipParts.join(" • "))}</title>
+          <polygon class="${polyCls}" points="${hexPointsAt(x, y, drawR)}"></polygon>
+          ${starSvg}
+          <text class="combo-hex-label" x="${x.toFixed(1)}" y="${nameY.toFixed(1)}" text-anchor="middle" dominant-baseline="central">${escapeAttr(shortName)}</text>
+          ${mutSvg}
+        </g>
+      `;
+    })
+    .join("");
+
+  return `<svg class="combo-hex-svg" viewBox="${vbX} ${vbY} ${vbW} ${vbH}" role="img" aria-label="${escapeAttr(ariaLabel)}" xmlns="http://www.w3.org/2000/svg">${cellsSvg}</svg>`;
+}
+
+function buildComboBeesSummaryList(combo) {
+  const cells = Array.isArray(combo.cells) ? combo.cells : [];
+  const grouped = new Map();
+  for (const cell of cells) {
+    if (!isPlainObject(cell)) continue;
+    const bee = normalizeBeeKey(cell.bee);
+    if (!bee) continue;
+    const gifted = Boolean(cell.gifted);
+    const mutation = typeof cell.mutation === "string" ? cell.mutation.trim() : "";
+    const key = `${bee}|${gifted ? 1 : 0}|${mutation}`;
+    const existing = grouped.get(key) || { bee, gifted, mutation, count: 0 };
+    existing.count += 1;
+    grouped.set(key, existing);
+  }
+  return Array.from(grouped.values());
+}
+
+function formatMyBeesSummaryText() {
+  const entries = Object.values(myBeesState);
+  if (!entries.length) return "Не выбрано";
+  const giftedTotal = entries.filter((e) => e.gifted > 0).length;
+  const modeLabels = { can: "Могу собрать", any: "Есть хоть одна" };
+  const parts = [`Отмечено: ${entries.length}`];
+  if (giftedTotal > 0) parts.push(`★ ${giftedTotal}`);
+  if (modeLabels[comboUiState.myBeesMode]) parts.push(modeLabels[comboUiState.myBeesMode]);
+  return parts.join(" • ");
+}
+
+function renderMyBeesPickerGrid() {
+  const gridEl = document.getElementById("comboMyBeesGrid");
+  const summaryMetaEl = document.getElementById("comboMyBeesSummaryMeta");
+  if (summaryMetaEl) {
+    summaryMetaEl.textContent = formatMyBeesSummaryText();
+  }
+  if (!gridEl) return;
+
+  const q = normalizeSearchStr(comboUiState.beeSearch);
+  const allBees = getAllComboBeeNames();
+  const visibleBees = q ? allBees.filter((name) => normalizeSearchStr(name).includes(q)) : allBees;
+
+  if (!visibleBees.length) {
+    gridEl.innerHTML = `<div class="combo-empty-inline">Пчёлы по запросу не найдены.</div>`;
+    return;
+  }
+
+  gridEl.innerHTML = visibleBees
+    .map((bee) => {
+      const entry = myBeesState[bee] || { count: 0, gifted: 0 };
+      const active = entry.count > 0;
+      const countText = entry.count === 0 ? "—" : entry.count >= 3 ? "×3+" : `×${entry.count}`;
+      const giftedText =
+        entry.gifted === 0
+          ? "☆"
+          : entry.count <= 1
+            ? "★"
+            : entry.gifted >= 3
+              ? "★×3+"
+              : `★×${entry.gifted}`;
+      return `
+        <div class="combo-bee-chip ${active ? "combo-bee-chip-active" : ""}">
+          <button type="button" class="combo-bee-main" data-combo-bee-count="${escapeAttr(bee)}" aria-label="${escapeAttr(bee)}: ${countText}">
+            <span class="combo-bee-name">${escapeAttr(bee)}</span>
+            <span class="combo-bee-qty">${countText}</span>
+          </button>
+          <button type="button" class="combo-bee-star ${entry.gifted > 0 ? "combo-bee-star-active" : ""}" data-combo-bee-gifted="${escapeAttr(bee)}" aria-pressed="${entry.gifted > 0 ? "true" : "false"}" title="Gifted (${escapeAttr(bee)}): ${giftedText}">${giftedText}</button>
+        </div>
+      `;
+    })
+    .join("");
+}
+
+function getFilteredSortedCombos() {
+  const all = getCombosList();
+  const normQ = normalizeSearchStr(comboUiState.query);
+  const tokens = normQ ? normQ.split(/\s+/).filter(Boolean) : [];
+
+  const matched = [];
+  for (const combo of all) {
+    if (!isPlainObject(combo)) continue;
+    const stats = getComboStats(combo);
+    const myMatch = evaluateComboWithMyBees(combo, stats);
+
+    if (comboUiState.category !== "all") {
+      const cats = Array.isArray(combo.category) ? combo.category : [];
+      if (!cats.includes(comboUiState.category)) continue;
+    }
+
+    if (comboUiState.req === "no_gifted" && stats.hasGifted) continue;
+    if (comboUiState.req === "need_gifted" && !stats.hasGifted) continue;
+    if (comboUiState.req === "with_mutation" && stats.mutations.length === 0) continue;
+
+    if (comboUiState.myBeesMode === "can" && !myMatch.canBuild) continue;
+    if (comboUiState.myBeesMode === "any" && !myMatch.hasAny) continue;
+
+    if (tokens.length) {
+      const haystack = normalizeSearchStr(
+        [
+          combo.name || "",
+          ...(Array.isArray(combo.category) ? combo.category : []),
+          ...(Array.isArray(combo.effects) ? combo.effects : []),
+          ...(Array.isArray(combo.cells)
+            ? combo.cells.map((c) => `${c && c.bee ? c.bee : ""} ${c && c.mutation ? c.mutation : ""}`)
+            : [])
+        ].join(" ")
+      );
+      if (!tokens.every((tok) => haystack.includes(tok))) continue;
+    }
+
+    matched.push({ combo, stats, myMatch });
+  }
+
+  matched.sort((a, b) => {
+    const orderDiff = (Number(a.combo.order) || 0) - (Number(b.combo.order) || 0);
+    if (comboUiState.sort === "size_asc") {
+      return a.stats.cellCount - b.stats.cellCount || orderDiff;
+    }
+    if (comboUiState.sort === "size_desc") {
+      return b.stats.cellCount - a.stats.cellCount || orderDiff;
+    }
+    if (comboUiState.sort === "name") {
+      return String(a.combo.name || "").localeCompare(String(b.combo.name || ""), "en") || orderDiff;
+    }
+    return orderDiff;
+  });
+
+  return matched;
+}
+
+function updateCombosControlActiveStates() {
+  const root = document.getElementById("comboCatalogRoot");
+  if (!root) return;
+
+  root.querySelectorAll("[data-combo-cat]").forEach((btn) => {
+    const active = btn.dataset.comboCat === comboUiState.category;
+    btn.classList.toggle("combo-pill-active", active);
+    btn.setAttribute("aria-pressed", active ? "true" : "false");
+  });
+
+  root.querySelectorAll("[data-combo-req]").forEach((btn) => {
+    const active = btn.dataset.comboReq === comboUiState.req;
+    btn.classList.toggle("combo-pill-active", active);
+    btn.setAttribute("aria-pressed", active ? "true" : "false");
+  });
+
+  root.querySelectorAll("[data-combo-mybees-mode]").forEach((btn) => {
+    const active = btn.dataset.comboMybeesMode === comboUiState.myBeesMode;
+    btn.classList.toggle("combo-pill-active", active);
+    btn.setAttribute("aria-pressed", active ? "true" : "false");
+  });
+
+  const sortEl = document.getElementById("comboSortSelect");
+  if (sortEl && sortEl.value !== comboUiState.sort) {
+    sortEl.value = comboUiState.sort;
+  }
+
+  const summaryMetaEl = document.getElementById("comboMyBeesSummaryMeta");
+  if (summaryMetaEl) {
+    summaryMetaEl.textContent = formatMyBeesSummaryText();
+  }
+}
+
+function renderCombosResultsOnly() {
+  const wrapEl = document.getElementById("comboResultsWrap");
+  const countEl = document.getElementById("comboShownCount");
+  if (!wrapEl) return;
+
+  const filtered = getFilteredSortedCombos();
+  const visible = filtered.slice(0, comboUiState.limit);
+  const remaining = Math.max(0, filtered.length - visible.length);
+
+  if (countEl) {
+    countEl.textContent = filtered.length
+      ? `Показано ${visible.length} из ${filtered.length}`
+      : "Совпадений: 0";
+  }
+
+  if (!filtered.length) {
+    const hint =
+      comboUiState.myBeesMode !== "all" && !Object.keys(myBeesState).length
+        ? "Отметь своих пчёл в блоке «Мои пчёлы» выше или переключи фильтр на «Все»."
+        : "По текущим фильтрам комбо не найдены. Попробуй сбросить фильтры.";
+    wrapEl.innerHTML = `<div class="combo-empty">${escapeAttr(hint)}</div>`;
+    return;
+  }
+
+  const cardsHtml = visible
+    .map(({ combo, stats, myMatch }) => {
+      const cats = Array.isArray(combo.category) ? combo.category : [];
+      const effects = Array.isArray(combo.effects) ? combo.effects : [];
+      const beesSummary = buildComboBeesSummaryList(combo);
+      const isExample = /^ПРИМЕР\b/i.test(String(combo.name || "").trim());
+
+      let statusBadgeHtml = "";
+      if (myMatch.hasSelection) {
+        if (myMatch.canBuild) {
+          statusBadgeHtml = `<span class="combo-match-badge combo-match-can">✓ Могу собрать</span>`;
+        } else if (myMatch.hasAny) {
+          statusBadgeHtml = `<span class="combo-match-badge combo-match-any">• Есть часть пчёл</span>`;
+        } else {
+          statusBadgeHtml = `<span class="combo-match-badge combo-match-none">✕ Нет нужных пчёл</span>`;
+        }
+      }
+
+      const mutNoteHtml = stats.mutations.length
+        ? `<div class="combo-mut-note">☢️ Нужны мутации (не проверяются): ${escapeAttr(stats.mutations.join(", "))}</div>`
+        : "";
+
+      const catsHtml = cats
+        .map((cat) => `<span class="combo-cat-tag">${escapeAttr(cat)}</span>`)
+        .join("");
+
+      const beesHtml = beesSummary
+        .map((b) => {
+          const qty = b.count > 1 ? ` ×${b.count}` : "";
+          const star = b.gifted ? " ★" : "";
+          const mut = b.mutation ? ` (☢ ${b.mutation})` : "";
+          return `<span class="combo-bee-tag ${b.gifted ? "combo-bee-tag-gifted" : ""}">${escapeAttr(b.bee + qty + star + mut)}</span>`;
+        })
+        .join("");
+
+      const verifiedHtml = combo.verifiedAt ? renderVerifiedTag(combo.verifiedAt, "combo-verified") : "";
+
+      return `
+        <article class="combo-card${isExample ? " combo-card-example" : ""}" data-combo-id="${escapeAttr(combo.id)}">
+          <div class="combo-card-top">
+            <div class="combo-card-heading">
+              <span class="combo-order-num">#${escapeAttr(String(combo.order || ""))}</span>
+              <h4 class="combo-card-title">${escapeAttr(combo.name)}</h4>
+            </div>
+            <div class="combo-card-badges">
+              ${statusBadgeHtml}
+              ${catsHtml}
+            </div>
+          </div>
+          ${verifiedHtml}
+          <div class="combo-figure-box">
+            ${buildComboHexSvg(combo)}
+          </div>
+          <ul class="combo-effects-list">
+            ${effects.map((ef) => `<li>${escapeAttr(ef)}</li>`).join("")}
+          </ul>
+          ${mutNoteHtml}
+          <div class="combo-bees-row">
+            <span class="combo-bees-caption">Пчёлы (${stats.cellCount}):</span>
+            <div class="combo-bees-tags">${beesHtml}</div>
+          </div>
+        </article>
+      `;
+    })
+    .join("");
+
+  const showMoreHtml = remaining > 0
+    ? `
+      <div class="combo-more-wrap">
+        <button type="button" class="combo-more-btn" id="comboShowMoreBtn">
+          Показать ещё (${Math.min(COMBOS_PAGE_SIZE, remaining)} из оставшихся ${remaining})
+        </button>
+      </div>
+    `
+    : "";
+
+  wrapEl.innerHTML = `
+    <div class="combo-grid">${cardsHtml}</div>
+    ${showMoreHtml}
+  `;
+
+  const moreBtn = document.getElementById("comboShowMoreBtn");
+  if (moreBtn) {
+    moreBtn.addEventListener("click", () => {
+      comboUiState.limit += COMBOS_PAGE_SIZE;
+      renderCombosResultsOnly();
+    });
+  }
+}
+
+function renderCombosCatalogView() {
+  const all = getCombosList();
+  const totalCount = all.length;
+  const countBadgeText =
+    totalCount < COMBOS_TOTAL_GAME
+      ? `Добавлено ${totalCount} из ${COMBOS_TOTAL_GAME}`
+      : `Всего в каталоге: ${totalCount}`;
+
+  const catCounts = new Map();
+  for (const combo of all) {
+    if (!isPlainObject(combo) || !Array.isArray(combo.category)) continue;
+    const seen = new Set();
+    for (const rawCat of combo.category) {
+      const cat = String(rawCat || "").trim();
+      if (!cat || seen.has(cat)) continue;
+      seen.add(cat);
+      catCounts.set(cat, (catCounts.get(cat) || 0) + 1);
+    }
+  }
+  if (comboUiState.category !== "all" && !catCounts.has(comboUiState.category)) {
+    comboUiState.category = "all";
+  }
+
+  const catPillsHtml = [
+    `<button type="button" class="combo-pill ${comboUiState.category === "all" ? "combo-pill-active" : ""}" data-combo-cat="all" aria-pressed="${comboUiState.category === "all" ? "true" : "false"}">Все (${totalCount})</button>`,
+    ...Array.from(catCounts.entries()).map(
+      ([cat, cnt]) =>
+        `<button type="button" class="combo-pill ${comboUiState.category === cat ? "combo-pill-active" : ""}" data-combo-cat="${escapeAttr(cat)}" aria-pressed="${comboUiState.category === cat ? "true" : "false"}">${escapeAttr(cat)} (${cnt})</button>`
+    )
+  ].join("");
+
+  const reqDefs = [
+    { id: "all", label: "Любые" },
+    { id: "no_gifted", label: "Без gifted" },
+    { id: "need_gifted", label: "Нужны gifted" },
+    { id: "with_mutation", label: "С мутацией" }
+  ];
+  const reqPillsHtml = reqDefs
+    .map(
+      (r) =>
+        `<button type="button" class="combo-pill ${comboUiState.req === r.id ? "combo-pill-active" : ""}" data-combo-req="${r.id}" aria-pressed="${comboUiState.req === r.id ? "true" : "false"}">${r.label}</button>`
+    )
+    .join("");
+
+  const myBeesModeDefs = [
+    { id: "all", label: "Все" },
+    { id: "can", label: "Могу собрать" },
+    { id: "any", label: "Есть хоть одна" }
+  ];
+  const myBeesModeHtml = myBeesModeDefs
+    .map(
+      (m) =>
+        `<button type="button" class="combo-pill ${comboUiState.myBeesMode === m.id ? "combo-pill-active" : ""}" data-combo-mybees-mode="${m.id}" aria-pressed="${comboUiState.myBeesMode === m.id ? "true" : "false"}">${m.label}</button>`
+    )
+    .join("");
+
+  const rulesList =
+    typeof HIVE_COMBOS !== "undefined" && isPlainObject(HIVE_COMBOS) && Array.isArray(HIVE_COMBOS.rules)
+      ? HIVE_COMBOS.rules
+      : [];
+
+  hiveViewEl.innerHTML = `
+    <div id="comboCatalogRoot" class="hive-details theme-combos combo-catalog">
+      <section class="hive-section combo-intro-card">
+        <div class="combo-intro-head">
+          <h3>✨ Hive Combos (Комбо улья)</h3>
+          <span class="combo-count-badge">${escapeAttr(countBadgeText)}</span>
+        </div>
+        ${typeof HIVE_COMBOS !== "undefined" && HIVE_COMBOS.verifiedAt ? renderVerifiedTag(HIVE_COMBOS.verifiedAt, "verified-date-block") : ""}
+        <p class="combo-lead">Важно, кто с кем соседствует в фигуре, а не место в улье; звезда (★) в соте означает одарённую (Gifted) пчелу, значок ☢ — мутацию.</p>
+        ${rulesList.length ? `<ul class="hive-list combo-rules-list">${rulesList.map((r) => `<li>${r}</li>`).join("")}</ul>` : ""}
+      </section>
+
+      <details class="combo-mybees" id="comboMyBeesDetails"${comboUiState.myBeesOpen ? " open" : ""}>
+        <summary class="combo-mybees-summary">
+          <span class="combo-mybees-title">🐝 Мои пчёлы</span>
+          <span class="combo-mybees-right">
+            <span class="combo-mybees-meta" id="comboMyBeesSummaryMeta">${escapeAttr(formatMyBeesSummaryText())}</span>
+            <span class="combo-mybees-arrow" aria-hidden="true">▾</span>
+          </span>
+        </summary>
+        <div class="combo-mybees-body">
+          <div class="combo-mybees-top">
+            <div class="combo-pills-group" role="group" aria-label="Фильтр по моим пчёлам">
+              ${myBeesModeHtml}
+            </div>
+            <div class="combo-mybees-actions">
+              <input type="search" id="comboBeeSearchInput" class="combo-input combo-bee-search" placeholder="Найти пчелу..." value="${escapeAttr(comboUiState.beeSearch)}" aria-label="Поиск пчелы в списке Мои пчёлы">
+              <button type="button" class="combo-reset-btn" id="comboClearBeesBtn">Очистить</button>
+            </div>
+          </div>
+          <p class="combo-mybees-hint">Нажми на пчелу, чтобы выбрать количество (×1 → ×2 → ×3+ → нет), и на ★ — для Gifted. Мутации не проверяются, а помечаются на карточках.</p>
+          <div id="comboMyBeesGrid" class="combo-bees-picker"></div>
+        </div>
+      </details>
+
+      <section class="combo-controls" aria-label="Поиск и фильтры комбо">
+        <div class="combo-controls-top">
+          <input type="search" id="comboSearchInput" class="combo-input combo-search-input" placeholder="Поиск по названию, бонусу или пчеле..." value="${escapeAttr(comboUiState.query)}" aria-label="Поиск комбо">
+          <select id="comboSortSelect" class="combo-select" aria-label="Сортировка комбо">
+            <option value="order"${comboUiState.sort === "order" ? " selected" : ""}>По порядку</option>
+            <option value="size_asc"${comboUiState.sort === "size_asc" ? " selected" : ""}>Меньшие</option>
+            <option value="size_desc"${comboUiState.sort === "size_desc" ? " selected" : ""}>Большие</option>
+            <option value="name"${comboUiState.sort === "name" ? " selected" : ""}>По названию</option>
+          </select>
+          <button type="button" class="combo-reset-btn" id="comboResetFiltersBtn">Сбросить</button>
+        </div>
+
+        <div class="combo-filter-row">
+          <span class="combo-filter-label">Категория:</span>
+          <div class="combo-pills-group" role="group" aria-label="Фильтр по категории">${catPillsHtml}</div>
+        </div>
+
+        <div class="combo-filter-row">
+          <span class="combo-filter-label">Условия:</span>
+          <div class="combo-pills-group" role="group" aria-label="Фильтр по gifted и мутациям">${reqPillsHtml}</div>
+        </div>
+
+        <div class="combo-results-bar">
+          <span class="combo-shown-count" id="comboShownCount"></span>
+        </div>
+      </section>
+
+      <div id="comboResultsWrap"></div>
+    </div>
+  `;
+
+  const myBeesDetails = document.getElementById("comboMyBeesDetails");
+  if (myBeesDetails) {
+    myBeesDetails.addEventListener("toggle", () => {
+      comboUiState.myBeesOpen = myBeesDetails.open;
+    });
+  }
+
+  const searchEl = document.getElementById("comboSearchInput");
+  if (searchEl) {
+    searchEl.addEventListener("input", () => {
+      comboUiState.query = searchEl.value;
+      comboUiState.limit = COMBOS_PAGE_SIZE;
+      renderCombosResultsOnly();
+    });
+  }
+
+  const sortEl = document.getElementById("comboSortSelect");
+  if (sortEl) {
+    sortEl.addEventListener("change", () => {
+      comboUiState.sort = sortEl.value;
+      comboUiState.limit = COMBOS_PAGE_SIZE;
+      renderCombosResultsOnly();
+    });
+  }
+
+  const resetBtn = document.getElementById("comboResetFiltersBtn");
+  if (resetBtn) {
+    resetBtn.addEventListener("click", () => {
+      comboUiState.query = "";
+      comboUiState.category = "all";
+      comboUiState.req = "all";
+      comboUiState.sort = "order";
+      comboUiState.myBeesMode = "all";
+      comboUiState.limit = COMBOS_PAGE_SIZE;
+      if (searchEl) searchEl.value = "";
+      updateCombosControlActiveStates();
+      renderCombosResultsOnly();
+    });
+  }
+
+  const beeSearchEl = document.getElementById("comboBeeSearchInput");
+  if (beeSearchEl) {
+    beeSearchEl.addEventListener("input", () => {
+      comboUiState.beeSearch = beeSearchEl.value;
+      renderMyBeesPickerGrid();
+    });
+  }
+
+  const clearBeesBtn = document.getElementById("comboClearBeesBtn");
+  if (clearBeesBtn) {
+    clearBeesBtn.addEventListener("click", () => {
+      myBeesState = {};
+      saveMyBeesState();
+      comboUiState.limit = COMBOS_PAGE_SIZE;
+      renderMyBeesPickerGrid();
+      updateCombosControlActiveStates();
+      renderCombosResultsOnly();
+    });
+  }
+
+  const root = document.getElementById("comboCatalogRoot");
+  if (root) {
+    root.addEventListener("click", (e) => {
+      const catBtn = e.target.closest("[data-combo-cat]");
+      if (catBtn) {
+        comboUiState.category = catBtn.dataset.comboCat;
+        comboUiState.limit = COMBOS_PAGE_SIZE;
+        updateCombosControlActiveStates();
+        renderCombosResultsOnly();
+        return;
+      }
+
+      const reqBtn = e.target.closest("[data-combo-req]");
+      if (reqBtn) {
+        comboUiState.req = reqBtn.dataset.comboReq;
+        comboUiState.limit = COMBOS_PAGE_SIZE;
+        updateCombosControlActiveStates();
+        renderCombosResultsOnly();
+        return;
+      }
+
+      const modeBtn = e.target.closest("[data-combo-mybees-mode]");
+      if (modeBtn) {
+        comboUiState.myBeesMode = modeBtn.dataset.comboMybeesMode;
+        comboUiState.limit = COMBOS_PAGE_SIZE;
+        updateCombosControlActiveStates();
+        renderCombosResultsOnly();
+        return;
+      }
+
+      const beeCountBtn = e.target.closest("[data-combo-bee-count]");
+      if (beeCountBtn) {
+        const bee = beeCountBtn.dataset.comboBeeCount;
+        const cur = myBeesState[bee] || { count: 0, gifted: 0 };
+        const nextCount = (cur.count + 1) % 4;
+        if (nextCount === 0) {
+          delete myBeesState[bee];
+        } else {
+          myBeesState[bee] = { count: nextCount, gifted: Math.min(cur.gifted, nextCount) };
+        }
+        saveMyBeesState();
+        comboUiState.limit = COMBOS_PAGE_SIZE;
+        renderMyBeesPickerGrid();
+        renderCombosResultsOnly();
+        return;
+      }
+
+      const beeGiftedBtn = e.target.closest("[data-combo-bee-gifted]");
+      if (beeGiftedBtn) {
+        const bee = beeGiftedBtn.dataset.comboBeeGifted;
+        const cur = myBeesState[bee] || { count: 0, gifted: 0 };
+        if (cur.count === 0) {
+          myBeesState[bee] = { count: 1, gifted: 1 };
+        } else {
+          const nextGifted = (cur.gifted + 1) % (cur.count + 1);
+          myBeesState[bee] = { count: cur.count, gifted: nextGifted };
+        }
+        saveMyBeesState();
+        comboUiState.limit = COMBOS_PAGE_SIZE;
+        renderMyBeesPickerGrid();
+        renderCombosResultsOnly();
+      }
+    });
+  }
+
+  renderMyBeesPickerGrid();
+  renderCombosResultsOnly();
 }
 
 // 6. Ротация буста
@@ -5945,20 +6662,33 @@ function buildGlobalSearchIndex() {
   });
 
   if (typeof HIVE_COMBOS !== "undefined") {
+    const combosTotal = getCombosList().length;
     pushEntry({
       section: "Ульи",
       badgeClass: "gs-badge-hives",
-      title: "Hive Combos (PTR)",
-      subtitle: HIVE_COMBOS.status || "Комбо улья",
-      keywords: "комбо связки ptr slot swapper",
-      body: joinCleanParts([
-        HIVE_COMBOS.warning,
-        HIVE_COMBOS.rules,
-        HIVE_COMBOS.bonusExamples,
-        HIVE_COMBOS.slotSwapper,
-        (HIVE_COMBOS.savedCombos || []).map((c) => [c.name, c.effect])
-      ]),
+      title: "✨ Hive Combos — Каталог комбо",
+      subtitle: combosTotal < COMBOS_TOTAL_GAME ? `Добавлено ${combosTotal} из ${COMBOS_TOTAL_GAME}` : `Всего комбо: ${combosTotal}`,
+      keywords: "комбо связки hive combos slot swapper мои пчелы gifted мутации",
+      body: joinCleanParts([HIVE_COMBOS.rules]),
       action: { type: "hive", id: "combos" }
+    });
+  }
+
+  for (const combo of getCombosList()) {
+    if (!isPlainObject(combo) || !combo.id || !combo.name) continue;
+    const cats = Array.isArray(combo.category) ? combo.category : [];
+    const effects = Array.isArray(combo.effects) ? combo.effects : [];
+    const bees = Array.isArray(combo.cells)
+      ? combo.cells.map((c) => `${c && c.bee ? c.bee : ""} ${c && c.mutation ? c.mutation : ""}`)
+      : [];
+    pushEntry({
+      section: "Ульи",
+      badgeClass: "gs-badge-hives",
+      title: combo.name,
+      subtitle: cats.length ? `Hive Combos • ${cats.join(", ")}` : "Hive Combos",
+      keywords: `комбо hive combo ${cats.join(" ")} ${bees.join(" ")}`,
+      body: joinCleanParts([effects, bees]),
+      action: { type: "combo", id: combo.id }
     });
   }
 
@@ -6415,6 +7145,31 @@ function openGlobalSearchResult(entry) {
     renderHiveSwitcher();
     renderHiveView();
     window.scrollTo({ top: 0, behavior: "smooth" });
+    return;
+  }
+
+  if (act.type === "combo") {
+    comboUiState.query = "";
+    comboUiState.category = "all";
+    comboUiState.req = "all";
+    comboUiState.myBeesMode = "all";
+    comboUiState.sort = "order";
+    const allSorted = getFilteredSortedCombos();
+    const targetIdx = allSorted.findIndex((x) => x.combo.id === act.id);
+    if (targetIdx >= comboUiState.limit) {
+      comboUiState.limit = Math.ceil((targetIdx + 1) / COMBOS_PAGE_SIZE) * COMBOS_PAGE_SIZE;
+    }
+    activeHiveId = "combos";
+    uiState.hiveId = "combos";
+    saveUiState();
+    switchMainTab("hives");
+    renderHiveSwitcher();
+    renderHiveView();
+    const card = hiveViewEl
+      ? Array.from(hiveViewEl.querySelectorAll(".combo-card")).find((el) => el.dataset.comboId === act.id)
+      : null;
+    if (card) scrollAndHighlightEl(card);
+    else window.scrollTo({ top: 0, behavior: getPreferredScrollBehavior() });
     return;
   }
 
@@ -7203,7 +7958,8 @@ const PROGRESS_STORAGE_KEYS = [
   "bss_hub_timers_v1",
   "bss_hub_recent_v1",
   "bss_hub_codes_v1",
-  "bss_hub_favorites_v1"
+  "bss_hub_favorites_v1",
+  "bss_hub_my_bees_v1"
 ];
 const PROGRESS_ARRAY_KEYS = new Set(["bss_hub_favorites_v1"]);
 const PROGRESS_STORAGE_KEY_SET = new Set(PROGRESS_STORAGE_KEYS);
@@ -7660,7 +8416,7 @@ function getLabelForHash(hash) {
       const h = HELPER_HIVES.find((x) => x.id === parts[2]);
       return h ? h.label : "🤖 Хелпер-альты";
     }
-    if (sub === "combos") return "✨ Комбо (PTR)";
+    if (sub === "combos") return "✨ Комбо";
     const hive = HIVES.find((h) => h.id === sub);
     return hive ? hive.label : "🐝 Ульи";
   }
