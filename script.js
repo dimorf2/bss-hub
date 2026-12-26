@@ -89,6 +89,69 @@ function escapeAttr(str) {
     .replace(/>/g, "&gt;");
 }
 
+const LOCAL_SPRITE_PATH_RE = /^img\/(?:bees|bears)\/[a-z0-9-]+\.(?:webp|png|jpe?g|gif|svg)$/;
+const WIKI_ATTRIBUTION_HTML =
+  '<p class="wiki-images-credit">Изображения: <a href="https://bee-swarm-simulator.fandom.com/wiki/Bee_Swarm_Simulator_Wiki" target="_blank" rel="noopener noreferrer">BSS Wiki (Fandom)</a>. Графика игры принадлежит её создателям.</p>';
+
+function getBeeImagePath(beeName) {
+  if (typeof BEE_IMAGES === "undefined" || !isPlainObject(BEE_IMAGES)) return "";
+  const key = normalizeBeeKey(beeName);
+  const raw = key ? BEE_IMAGES[key] : "";
+  return typeof raw === "string" && LOCAL_SPRITE_PATH_RE.test(raw.trim()) ? raw.trim() : "";
+}
+
+function getBearImagePath(npcName) {
+  if (typeof BEAR_IMAGES === "undefined" || !isPlainObject(BEAR_IMAGES)) return "";
+  const key = String(npcName || "").trim();
+  const raw = key ? BEAR_IMAGES[key] : "";
+  return typeof raw === "string" && LOCAL_SPRITE_PATH_RE.test(raw.trim()) ? raw.trim() : "";
+}
+
+function renderEntityIcon(src, alt, fallbackText = "", size = 22, extraClass = "") {
+  const safeFallback = String(fallbackText || "").trim();
+  const cls = extraClass ? `entity-icon-wrap ${extraClass}` : "entity-icon-wrap";
+  if (!src) {
+    return safeFallback ? `<span class="entity-icon-fallback">${escapeAttr(safeFallback)}</span>` : "";
+  }
+  const px = Math.max(12, Math.round(Number(size) || 22));
+  const fbHtml = safeFallback
+    ? `<span class="entity-icon-fallback" hidden>${escapeAttr(safeFallback)}</span>`
+    : "";
+  return `<span class="${cls}"><img class="entity-icon-img" src="${escapeAttr(src)}" alt="${escapeAttr(alt)}" width="${px}" height="${px}" loading="lazy" decoding="async" data-entity-fallback="1">${fbHtml}</span>`;
+}
+
+// Единый обработчик ошибок для <img> и SVG <image> (работает при строгом CSP script-src 'self')
+document.addEventListener(
+  "error",
+  (e) => {
+    const target = e.target;
+    if (!target || !target.dataset) return;
+
+    if (target.dataset.entityFallback === "1") {
+      target.hidden = true;
+      const wrap = target.closest(".entity-icon-wrap");
+      if (!wrap) return;
+      const fb = wrap.querySelector(".entity-icon-fallback");
+      if (fb) {
+        fb.hidden = false;
+      } else {
+        wrap.hidden = true;
+      }
+      return;
+    }
+
+    if (target.dataset.svgFallback === "1") {
+      const cell = target.closest(".combo-hex-cell");
+      target.remove();
+      if (cell) {
+        const label = cell.querySelector(".combo-hex-label");
+        if (label) label.classList.remove("combo-hex-label-hidden");
+      }
+    }
+  },
+  true
+);
+
 const VERIFIED_MONTHS_RU = [
   "январь",
   "февраль",
@@ -1718,6 +1781,7 @@ function buildComboHexSvg(combo) {
     .map(({ cell, x, y }) => {
       const beeFull = normalizeBeeKey(cell.bee) || "?";
       const shortName = getShortBeeLabel(beeFull);
+      const beeImg = getBeeImagePath(beeFull);
       const isGifted = Boolean(cell.gifted);
       const mut = typeof cell.mutation === "string" ? cell.mutation.trim() : "";
       const polyCls = [
@@ -1733,19 +1797,34 @@ function buildComboHexSvg(combo) {
       if (mut) tooltipParts.push(`мутация: ${mut}`);
 
       const nameY = isGifted && mut ? y + 1 : isGifted ? y + 4 : mut ? y - 2 : y + 1;
+      const starY = beeImg ? y - 18.5 : y - 12.5;
+      const mutY = beeImg ? y + 18.5 : y + 15.5;
+
       const starSvg = isGifted
-        ? `<text class="combo-hex-star" x="${x.toFixed(1)}" y="${(y - 12.5).toFixed(1)}" text-anchor="middle" dominant-baseline="central">★</text>`
+        ? `<text class="combo-hex-star" x="${x.toFixed(1)}" y="${starY.toFixed(1)}" text-anchor="middle" dominant-baseline="central">★</text>`
         : "";
       const mutSvg = mut
-        ? `<text class="combo-hex-mut" x="${x.toFixed(1)}" y="${(y + 15.5).toFixed(1)}" text-anchor="middle" dominant-baseline="central">☢</text>`
+        ? `<text class="combo-hex-mut" x="${x.toFixed(1)}" y="${mutY.toFixed(1)}" text-anchor="middle" dominant-baseline="central">☢</text>`
         : "";
+
+      let imgSvg = "";
+      if (beeImg) {
+        const imgSize = isGifted && mut ? 25 : isGifted || mut ? 29 : 34;
+        const imgOffsetY = isGifted && !mut ? 3 : !isGifted && mut ? -3 : 0;
+        const imgX = (x - imgSize / 2).toFixed(1);
+        const imgY = (y + imgOffsetY - imgSize / 2).toFixed(1);
+        imgSvg = `<image class="combo-hex-img" href="${escapeAttr(beeImg)}" x="${imgX}" y="${imgY}" width="${imgSize}" height="${imgSize}" preserveAspectRatio="xMidYMid meet" data-svg-fallback="1"></image>`;
+      }
+
+      const labelCls = beeImg ? "combo-hex-label combo-hex-label-hidden" : "combo-hex-label";
 
       return `
         <g class="combo-hex-cell">
           <title>${escapeAttr(tooltipParts.join(" • "))}</title>
           <polygon class="${polyCls}" points="${hexPointsAt(x, y, drawR)}"></polygon>
+          ${imgSvg}
+          <text class="${labelCls}" x="${x.toFixed(1)}" y="${nameY.toFixed(1)}" text-anchor="middle" dominant-baseline="central">${escapeAttr(shortName)}</text>
           ${starSvg}
-          <text class="combo-hex-label" x="${x.toFixed(1)}" y="${nameY.toFixed(1)}" text-anchor="middle" dominant-baseline="central">${escapeAttr(shortName)}</text>
           ${mutSvg}
         </g>
       `;
@@ -1816,6 +1895,7 @@ function renderMyBeesPickerGrid() {
       return `
         <div class="combo-bee-chip ${active ? "combo-bee-chip-active" : ""}">
           <button type="button" class="combo-bee-main" data-combo-bee-count="${escapeAttr(bee)}" aria-label="${escapeAttr(bee)}: ${countText}">
+            ${renderEntityIcon(getBeeImagePath(bee), `${bee} Bee`, "", 20, "combo-bee-chip-icon")}
             <span class="combo-bee-name">${escapeAttr(bee)}</span>
             <span class="combo-bee-qty">${countText}</span>
           </button>
@@ -1971,7 +2051,8 @@ function renderCombosResultsOnly() {
           const qty = b.count > 1 ? ` ×${b.count}` : "";
           const star = b.gifted ? " ★" : "";
           const mut = b.mutation ? ` (☢ ${b.mutation})` : "";
-          return `<span class="combo-bee-tag ${b.gifted ? "combo-bee-tag-gifted" : ""}">${escapeAttr(b.bee + qty + star + mut)}</span>`;
+          const iconHtml = renderEntityIcon(getBeeImagePath(b.bee), `${b.bee} Bee`, "", 18, "combo-bee-tag-icon");
+          return `<span class="combo-bee-tag ${b.gifted ? "combo-bee-tag-gifted" : ""}">${iconHtml}<span>${escapeAttr(b.bee + qty + star + mut)}</span></span>`;
         })
         .join("");
 
@@ -2154,6 +2235,7 @@ function renderCombosCatalogView() {
       </section>
 
       <div id="comboResultsWrap"></div>
+      ${WIKI_ATTRIBUTION_HTML}
     </div>
   `;
 
@@ -5299,7 +5381,7 @@ function renderNpcGrid(highlightId = null) {
         <article class="npc-card ${themeCls} ${targetId === npc.id ? "highlight-card" : ""}" data-npc-id="${npc.id}">
           <div class="npc-card-head">
             <div class="npc-title-wrap">
-              <h3 class="npc-card-title">${escapeAttr(npc.icon)} ${escapeAttr(npc.name)}</h3>
+              <h3 class="npc-card-title">${renderEntityIcon(getBearImagePath(npc.name), npc.name, npc.icon, 32, "npc-avatar")}<span>${escapeAttr(npc.name)}</span></h3>
               <span class="npc-card-ru">${escapeAttr(npc.ruName)}</span>
             </div>
             <span class="farm-cat-badge">${escapeAttr(npc.groupLabel)}</span>

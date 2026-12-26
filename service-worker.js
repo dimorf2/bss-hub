@@ -1,6 +1,6 @@
 // BSS Hub Service Worker (без сборщиков и сторонних библиотек)
 // При каждом новом деплое, если нужно сбросить кэш, обнови CACHE_VERSION.
-const CACHE_VERSION = "v68";
+const CACHE_VERSION = "v69";
 const CACHE_PREFIX = "bss-hub-";
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 
@@ -78,7 +78,70 @@ const OPTIONAL_MEDIA_ASSETS = [
   "./icons/icon-192.png",
   "./icons/icon-512.png",
   "./icons/icon-512-maskable.png",
-  "./icons/apple-touch-icon.png"
+  "./icons/apple-touch-icon.png",
+  /* AUTO:SPRITE_MEDIA:START */
+  "./img/bees/baby-bee.webp",
+  "./img/bees/basic-bee.webp",
+  "./img/bees/bear-bee.webp",
+  "./img/bees/bomber-bee.webp",
+  "./img/bees/brave-bee.webp",
+  "./img/bees/bubble-bee.webp",
+  "./img/bees/bucko-bee.webp",
+  "./img/bees/bumble-bee.webp",
+  "./img/bees/buoyant-bee.webp",
+  "./img/bees/carpenter-bee.webp",
+  "./img/bees/cobalt-bee.webp",
+  "./img/bees/commander-bee.webp",
+  "./img/bees/cool-bee.webp",
+  "./img/bees/crimson-bee.webp",
+  "./img/bees/demo-bee.webp",
+  "./img/bees/demon-bee.webp",
+  "./img/bees/diamond-bee.webp",
+  "./img/bees/digital-bee.webp",
+  "./img/bees/exhausted-bee.webp",
+  "./img/bees/festive-bee.webp",
+  "./img/bees/fire-bee.webp",
+  "./img/bees/frosty-bee.webp",
+  "./img/bees/fuzzy-bee.webp",
+  "./img/bees/gummy-bee.webp",
+  "./img/bees/hasty-bee.webp",
+  "./img/bees/honey-bee.webp",
+  "./img/bees/lion-bee.webp",
+  "./img/bees/looker-bee.webp",
+  "./img/bees/music-bee.webp",
+  "./img/bees/ninja-bee.webp",
+  "./img/bees/photon-bee.webp",
+  "./img/bees/precise-bee.webp",
+  "./img/bees/puppy-bee.webp",
+  "./img/bees/rad-bee.webp",
+  "./img/bees/rage-bee.webp",
+  "./img/bees/rascal-bee.webp",
+  "./img/bees/riley-bee.webp",
+  "./img/bees/shocked-bee.webp",
+  "./img/bees/shy-bee.webp",
+  "./img/bees/spicy-bee.webp",
+  "./img/bees/stubborn-bee.webp",
+  "./img/bees/tabby-bee.webp",
+  "./img/bees/tadpole-bee.webp",
+  "./img/bees/vector-bee.webp",
+  "./img/bees/vicious-bee.webp",
+  "./img/bees/windy-bee.webp",
+  "./img/bears/bee-bear.webp",
+  "./img/bears/black-bear.webp",
+  "./img/bears/brown-bear.webp",
+  "./img/bears/bucko-bee.webp",
+  "./img/bears/dapper-bear.webp",
+  "./img/bears/gummy-bear.webp",
+  "./img/bears/mother-bear.webp",
+  "./img/bears/onett.webp",
+  "./img/bears/panda-bear.webp",
+  "./img/bears/polar-bear.webp",
+  "./img/bears/riley-bee.webp",
+  "./img/bears/robo-bear.webp",
+  "./img/bears/science-bear.webp",
+  "./img/bears/spirit-bear.webp",
+  "./img/bears/stick-bug.webp",
+  /* AUTO:SPRITE_MEDIA:END */
 ];
 
 async function cacheAssetSafely(cache, url, fetchOpts) {
@@ -126,7 +189,10 @@ function isNewsEndpoint(pathname) {
 }
 
 function isMediaAsset(pathname) {
-  return /\/img\/[^\/]+\.webp$/i.test(pathname) || /\/icons\/[^\/]+$/i.test(pathname);
+  return (
+    /\/img\/(?:(?:bees|bears)\/)?[^\/]+\.(?:webp|png|jpe?g|gif|svg)$/i.test(pathname) ||
+    /\/icons\/[^\/]+$/i.test(pathname)
+  );
 }
 
 function isShellAsset(request, pathname) {

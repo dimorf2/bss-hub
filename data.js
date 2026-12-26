@@ -1203,6 +1203,78 @@ const HELPER_HIVES = [
   }
 ];
 
+// Локальные иконки пчёл и NPC (заполняются скриптом tools/fetch-images.mjs)
+const BEE_IMAGES = {
+  /* AUTO:BEE_IMAGES:START */
+  "Baby": "img/bees/baby-bee.webp",
+  "Basic": "img/bees/basic-bee.webp",
+  "Bear": "img/bees/bear-bee.webp",
+  "Bomber": "img/bees/bomber-bee.webp",
+  "Brave": "img/bees/brave-bee.webp",
+  "Bubble": "img/bees/bubble-bee.webp",
+  "Bucko": "img/bees/bucko-bee.webp",
+  "Bumble": "img/bees/bumble-bee.webp",
+  "Buoyant": "img/bees/buoyant-bee.webp",
+  "Carpenter": "img/bees/carpenter-bee.webp",
+  "Cobalt": "img/bees/cobalt-bee.webp",
+  "Commander": "img/bees/commander-bee.webp",
+  "Cool": "img/bees/cool-bee.webp",
+  "Crimson": "img/bees/crimson-bee.webp",
+  "Demo": "img/bees/demo-bee.webp",
+  "Demon": "img/bees/demon-bee.webp",
+  "Diamond": "img/bees/diamond-bee.webp",
+  "Digital": "img/bees/digital-bee.webp",
+  "Exhausted": "img/bees/exhausted-bee.webp",
+  "Festive": "img/bees/festive-bee.webp",
+  "Fire": "img/bees/fire-bee.webp",
+  "Frosty": "img/bees/frosty-bee.webp",
+  "Fuzzy": "img/bees/fuzzy-bee.webp",
+  "Gummy": "img/bees/gummy-bee.webp",
+  "Hasty": "img/bees/hasty-bee.webp",
+  "Honey": "img/bees/honey-bee.webp",
+  "Lion": "img/bees/lion-bee.webp",
+  "Looker": "img/bees/looker-bee.webp",
+  "Music": "img/bees/music-bee.webp",
+  "Ninja": "img/bees/ninja-bee.webp",
+  "Photon": "img/bees/photon-bee.webp",
+  "Precise": "img/bees/precise-bee.webp",
+  "Puppy": "img/bees/puppy-bee.webp",
+  "Rad": "img/bees/rad-bee.webp",
+  "Rage": "img/bees/rage-bee.webp",
+  "Rascal": "img/bees/rascal-bee.webp",
+  "Riley": "img/bees/riley-bee.webp",
+  "Shocked": "img/bees/shocked-bee.webp",
+  "Shy": "img/bees/shy-bee.webp",
+  "Spicy": "img/bees/spicy-bee.webp",
+  "Stubborn": "img/bees/stubborn-bee.webp",
+  "Tabby": "img/bees/tabby-bee.webp",
+  "Tadpole": "img/bees/tadpole-bee.webp",
+  "Vector": "img/bees/vector-bee.webp",
+  "Vicious": "img/bees/vicious-bee.webp",
+  "Windy": "img/bees/windy-bee.webp"
+  /* AUTO:BEE_IMAGES:END */
+};
+
+const BEAR_IMAGES = {
+  /* AUTO:BEAR_IMAGES:START */
+  "Bee Bear": "img/bears/bee-bear.webp",
+  "Black Bear": "img/bears/black-bear.webp",
+  "Brown Bear": "img/bears/brown-bear.webp",
+  "Bucko Bee": "img/bears/bucko-bee.webp",
+  "Dapper Bear": "img/bears/dapper-bear.webp",
+  "Gummy Bear": "img/bears/gummy-bear.webp",
+  "Mother Bear": "img/bears/mother-bear.webp",
+  "Onett": "img/bears/onett.webp",
+  "Panda Bear": "img/bears/panda-bear.webp",
+  "Polar Bear": "img/bears/polar-bear.webp",
+  "Riley Bee": "img/bears/riley-bee.webp",
+  "Robo Bear": "img/bears/robo-bear.webp",
+  "Science Bear": "img/bears/science-bear.webp",
+  "Spirit Bear": "img/bears/spirit-bear.webp",
+  "Stick Bug": "img/bears/stick-bug.webp"
+  /* AUTO:BEAR_IMAGES:END */
+};
+
 // Подраздел: Hive Combos (правила системы; каталог комбо хранится в combos-data.js)
 const HIVE_COMBOS = {
   verifiedAt: "",
