@@ -5,8 +5,6 @@ function validateDataIntegrity() {
   const isObj = (val) => val !== null && typeof val === "object" && !Array.isArray(val);
   const isNonEmptyStr = (val) => typeof val === "string" && val.trim().length > 0;
   const IMG_PATH_RE = /^img\/[a-z0-9._-]+\.(?:webp|png|jpg|jpeg|svg)$/;
-  const BEE_IMG_PATH_RE = /^img\/bees\/[a-z0-9-]+\.(?:webp|png|jpg|jpeg|gif|svg)$/;
-  const BEAR_IMG_PATH_RE = /^img\/bears\/[a-z0-9-]+\.(?:webp|png|jpg|jpeg|gif|svg)$/;
   const MMDD_RE = /^(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])$/;
   const ISO_DATE_RE = /^\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])$/;
   const HTTPS_RE = /^https:\/\//i;
@@ -1271,45 +1269,6 @@ function validateDataIntegrity() {
     }
   } catch (err) {
     addIssue("COMBOS_DATA", null, `ошибка проверки: ${err && err.message ? err.message : String(err)}`);
-  }
-
-  // 20. BEE_IMAGES и BEAR_IMAGES (локальные пути к иконкам пчёл и NPC)
-  try {
-    const spriteMaps = [
-      { name: "BEE_IMAGES", val: typeof BEE_IMAGES !== "undefined" ? BEE_IMAGES : undefined, re: BEE_IMG_PATH_RE, dir: "img/bees/" },
-      { name: "BEAR_IMAGES", val: typeof BEAR_IMAGES !== "undefined" ? BEAR_IMAGES : undefined, re: BEAR_IMG_PATH_RE, dir: "img/bears/" }
-    ];
-    for (const sm of spriteMaps) {
-      if (sm.val === undefined) {
-        addIssue(sm.name, null, "константа не определена");
-      } else if (!isObj(sm.val)) {
-        addIssue(sm.name, null, "ожидался объект { имя: путь }");
-      } else {
-        Object.entries(sm.val).forEach(([key, imgPath]) => {
-          if (!isNonEmptyStr(key)) {
-            addIssue(sm.name, null, "пустой ключ в словаре изображений");
-          }
-          if (!isNonEmptyStr(imgPath)) {
-            addIssue(sm.name, key, "пустой путь к картинке");
-            return;
-          }
-          const trimmed = imgPath.trim();
-          if (/^(?:https?:|\/\/|data:)/i.test(trimmed) || trimmed.includes("..")) {
-            addIssue(sm.name, key, `разрешены только локальные пути ("${trimmed}")`);
-            return;
-          }
-          if (!sm.re.test(trimmed)) {
-            addIssue(
-              sm.name,
-              key,
-              `неверный формат пути ("${trimmed}", ожидается ${sm.dir}имя.webp|png|jpg|jpeg|gif|svg в нижнем регистре)`
-            );
-          }
-        });
-      }
-    }
-  } catch (err) {
-    addIssue("BEE_IMAGES/BEAR_IMAGES", null, `ошибка проверки: ${err && err.message ? err.message : String(err)}`);
   }
 
   return issues;

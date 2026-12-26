@@ -1203,10 +1203,6 @@ const HELPER_HIVES = [
   }
 ];
 
-// Локальные иконки пчёл и NPC (заполняются скриптом tools/fetch-images.mjs)
-const BEE_IMAGES = {};
-const BEAR_IMAGES = {};
-
 // Подраздел: Hive Combos (правила системы; каталог комбо хранится в combos-data.js)
 const HIVE_COMBOS = {
   verifiedAt: "",
