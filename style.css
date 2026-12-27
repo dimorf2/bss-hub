@@ -8854,3 +8854,163 @@ html[data-theme="dark"] .gs-badge-npcs {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* =========================================================
+   ТАБЛИЦА ШАНСОВ МУТАЦИЙ ПЧЁЛ (#mutationChancesBox)
+   ========================================================= */
+.mutation-chances-box {
+  margin-top: 20px;
+}
+
+.mut-table-desc {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+  margin-bottom: 12px;
+  line-height: 1.45;
+}
+
+.mutation-table {
+  min-width: 540px;
+}
+
+.mutation-table th:nth-child(2),
+.mutation-table td:nth-child(2) {
+  text-align: left;
+}
+
+.mutation-table th:nth-child(3),
+.mutation-table td:nth-child(3),
+.mutation-table th:nth-child(4),
+.mutation-table td:nth-child(4) {
+  text-align: left;
+}
+
+.mut-stat-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.mut-stat-text,
+.mut-range-cell,
+.mut-color-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  line-height: 1.25;
+}
+
+.mut-stat-main {
+  font-family: var(--font-heading);
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.mut-stat-sub,
+.mut-range-step,
+.mut-chance-odds {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+.mut-chance-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 112px;
+}
+
+.mut-chance-val {
+  font-family: var(--font-heading);
+  font-weight: 900;
+  color: var(--ink);
+}
+
+.mut-tier-ultra .mut-chance-val {
+  color: var(--hive-purple-text);
+}
+
+.mut-chance-track {
+  display: block;
+  width: 100%;
+  max-width: 116px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--cream-border);
+  overflow: hidden;
+}
+
+.mut-chance-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--honey-dark);
+}
+
+.mut-tier-ultra .mut-chance-fill {
+  background: var(--hive-purple);
+}
+
+.mut-range-val {
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.mut-color-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mut-color-swatch {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid var(--outline);
+  flex-shrink: 0;
+  box-shadow: 0 1px 0 var(--outline);
+}
+
+.mut-color-name {
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.mut-hex {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.mut-table-note {
+  margin-top: 12px;
+}
+
+.mut-jump-row {
+  margin-top: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.mut-jump-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+@media (max-width: 600px) {
+  .mutation-table {
+    min-width: 470px;
+    font-size: 0.86rem;
+  }
+
+  .mut-stat-sub,
+  .mut-range-step,
+  .mut-chance-odds {
+    font-size: 0.73rem;
+  }
+}

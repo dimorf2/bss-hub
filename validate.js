@@ -1271,6 +1271,48 @@ function validateDataIntegrity() {
     addIssue("COMBOS_DATA", null, `ошибка проверки: ${err && err.message ? err.message : String(err)}`);
   }
 
+  // 20. BEE_MUTATIONS (таблица шансов и диапазонов мутаций пчёл)
+  try {
+    if (typeof BEE_MUTATIONS === "undefined") {
+      addIssue("BEE_MUTATIONS", null, "константа не определена");
+    } else if (!isObj(BEE_MUTATIONS)) {
+      addIssue("BEE_MUTATIONS", null, "ожидался объект");
+    } else {
+      if (!isNonEmptyStr(BEE_MUTATIONS.title)) {
+        addIssue("BEE_MUTATIONS", null, "отсутствует title");
+      }
+      if (!Array.isArray(BEE_MUTATIONS.rows) || !BEE_MUTATIONS.rows.length) {
+        addIssue("BEE_MUTATIONS", null, "поле rows должно быть непустым массивом");
+      } else {
+        const hexRe = /^#[0-9a-f]{6}$/i;
+        let chanceSum = 0;
+        BEE_MUTATIONS.rows.forEach((row, idx) => {
+          if (!isObj(row)) {
+            addIssue("BEE_MUTATIONS", `#${idx}`, "строка таблицы не является объектом");
+            return;
+          }
+          const rid = isNonEmptyStr(row.stat) ? row.stat : `#${idx}`;
+          if (!isNonEmptyStr(row.stat)) addIssue("BEE_MUTATIONS", `#${idx}`, "отсутствует stat");
+          if (typeof row.chance !== "number" || !Number.isFinite(row.chance) || row.chance <= 0 || row.chance > 100) {
+            addIssue("BEE_MUTATIONS", rid, `некорректный chance (${String(row.chance)})`);
+          } else {
+            chanceSum += row.chance;
+          }
+          if (!isNonEmptyStr(row.range)) addIssue("BEE_MUTATIONS", rid, "отсутствует range");
+          if (!isNonEmptyStr(row.colorName)) addIssue("BEE_MUTATIONS", rid, "отсутствует colorName");
+          if (!hexRe.test(String(row.colorHex || "").trim())) {
+            addIssue("BEE_MUTATIONS", rid, `неверный HEX-цвет (${String(row.colorHex)})`);
+          }
+        });
+        if (Math.abs(chanceSum - 100) > 0.05) {
+          addIssue("BEE_MUTATIONS", null, `сумма шансов (${chanceSum.toFixed(4)}%) отклоняется от 100%`);
+        }
+      }
+    }
+  } catch (err) {
+    addIssue("BEE_MUTATIONS", null, `ошибка проверки: ${err && err.message ? err.message : String(err)}`);
+  }
+
   return issues;
 }
 

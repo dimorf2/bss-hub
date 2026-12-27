@@ -1460,6 +1460,9 @@ function renderHiveView() {
         <h3>🧬 Мутации</h3>
         ${hive.mutationsIntro ? `<div class="hive-note" style="margin-top:0;margin-bottom:12px;">${hive.mutationsIntro}</div>` : ""}
         <ul class="hive-list">${hive.mutations.map((m) => `<li>${m}</li>`).join("")}</ul>
+        <div class="mut-jump-row">
+          <button type="button" class="small-btn mut-jump-btn" data-jump-mutations="1">📊 Шансы выпадения и диапазоны мутаций →</button>
+        </div>
       </section>
     `
     : "";
@@ -2101,6 +2104,9 @@ function renderCombosCatalogView() {
         ${typeof HIVE_COMBOS !== "undefined" && HIVE_COMBOS.verifiedAt ? renderVerifiedTag(HIVE_COMBOS.verifiedAt, "verified-date-block") : ""}
         <p class="combo-lead">Важно, кто с кем соседствует в фигуре, а не место в улье; звезда (★) в соте означает одарённую (Gifted) пчелу, значок ☢ — мутацию.</p>
         ${rulesList.length ? `<ul class="hive-list combo-rules-list">${rulesList.map((r) => `<li>${r}</li>`).join("")}</ul>` : ""}
+        <div class="mut-jump-row">
+          <button type="button" class="small-btn mut-jump-btn" data-jump-mutations="1">🧬 Таблица шансов мутаций →</button>
+        </div>
       </section>
 
       <details class="combo-mybees" id="comboMyBeesDetails"${comboUiState.myBeesOpen ? " open" : ""}>
@@ -4226,6 +4232,99 @@ function renderCraftTrackerUI() {
 }
 
 // 9. Памятки
+function renderMutationChancesBox() {
+  const box = document.getElementById("mutationChancesBox");
+  if (!box || typeof BEE_MUTATIONS === "undefined" || !isPlainObject(BEE_MUTATIONS)) return;
+  if (box.dataset.rendered === "1") return;
+
+  const rows = Array.isArray(BEE_MUTATIONS.rows) ? BEE_MUTATIONS.rows : [];
+  const hexRe = /^#[0-9a-f]{6}$/i;
+  const maxChance = rows.reduce((mx, r) => Math.max(mx, Number(r.chance) || 0), 1);
+
+  const rowsHtml = rows
+    .map((row) => {
+      const chanceNum = Number(row.chance) || 0;
+      const chanceStr = `${chanceNum.toFixed(4)}%`;
+      const barPct = Math.max(6, Math.min(100, (chanceNum / maxChance) * 100)).toFixed(1);
+      const safeHex = hexRe.test(String(row.colorHex || "").trim()) ? String(row.colorHex).trim() : "#888888";
+      const tierCls = ["common", "uncommon", "rare", "ultra"].includes(row.tier) ? `mut-tier-${row.tier}` : "";
+
+      return `
+        <tr class="${tierCls}">
+          <td>
+            <div class="mut-stat-cell">
+              <span class="mut-color-swatch" style="background:${safeHex}" aria-hidden="true"></span>
+              <div class="mut-stat-text">
+                <span class="mut-stat-main">${escapeAttr(row.stat)}</span>
+                ${row.ruLabel ? `<span class="mut-stat-sub">${escapeAttr(row.ruLabel)}</span>` : ""}
+              </div>
+            </div>
+          </td>
+          <td>
+            <div class="mut-chance-cell">
+              <span class="mut-chance-val">${chanceStr}</span>
+              ${row.odds ? `<span class="mut-chance-odds">${escapeAttr(row.odds)}</span>` : ""}
+              <span class="mut-chance-track" aria-hidden="true"><span class="mut-chance-fill" style="width:${barPct}%"></span></span>
+            </div>
+          </td>
+          <td>
+            <div class="mut-range-cell">
+              <span class="mut-range-val">${escapeAttr(row.range)}</span>
+              ${row.step ? `<span class="mut-range-step">${escapeAttr(row.step)}</span>` : ""}
+            </div>
+          </td>
+          <td>
+            <div class="mut-color-cell">
+              <span class="mut-color-swatch" style="background:${safeHex}" aria-hidden="true"></span>
+              <div class="mut-color-text">
+                <span class="mut-color-name">${escapeAttr(row.colorName)}</span>
+                <code class="mut-hex">${escapeAttr(safeHex)}</code>
+              </div>
+            </div>
+          </td>
+        </tr>
+      `;
+    })
+    .join("");
+
+  box.innerHTML = `
+    <h3 id="mutationChancesTitle">${escapeAttr(BEE_MUTATIONS.title || "🧬 Шансы и значения мутаций пчёл")}</h3>
+    ${BEE_MUTATIONS.subtitle ? `<p class="mut-table-desc">${escapeAttr(BEE_MUTATIONS.subtitle)}</p>` : ""}
+    <div class="table-wrap mut-table-wrap">
+      <table class="data-table mutation-table">
+        <thead>
+          <tr>
+            <th>Мутация</th>
+            <th>Шанс</th>
+            <th>Диапазон</th>
+            <th>Цвет в игре</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rowsHtml}
+        </tbody>
+      </table>
+    </div>
+    ${BEE_MUTATIONS.note ? `<div class="hive-note mut-table-note">${escapeAttr(BEE_MUTATIONS.note)}</div>` : ""}
+    ${renderVerifiedTag(BEE_MUTATIONS.verifiedAt, "verified-date-block")}
+  `;
+  box.dataset.rendered = "1";
+}
+
+function jumpToMutationChancesTable() {
+  switchMainTab("memos");
+  renderMemos();
+  const box = document.getElementById("mutationChancesBox");
+  if (box) scrollAndHighlightEl(box);
+  else window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+document.addEventListener("click", (e) => {
+  const btn = e.target && e.target.closest ? e.target.closest('[data-jump-mutations="1"]') : null;
+  if (!btn) return;
+  jumpToMutationChancesTable();
+});
+
 function renderMemos(highlightIdx = null) {
   const targetIdx = typeof highlightIdx === "number" ? highlightIdx : null;
   memosEl.innerHTML = MEMOS.map(
@@ -4238,9 +4337,12 @@ function renderMemos(highlightIdx = null) {
   `
   ).join("");
 
+  renderMutationChancesBox();
+
   initCollapsibleBlocks(memosEl, ".memo-card");
   const memosTabEl = document.getElementById("tab-memos");
   if (memosTabEl) {
+    initCollapsibleBlocks(memosTabEl, "#mutationChancesBox");
     initCollapsibleBlocks(memosTabEl, "#progressTransferBox");
   }
   observeReveal(memosEl, "memos");
@@ -6804,6 +6906,22 @@ function buildGlobalSearchIndex() {
     });
   });
 
+  if (typeof BEE_MUTATIONS !== "undefined" && isPlainObject(BEE_MUTATIONS) && Array.isArray(BEE_MUTATIONS.rows)) {
+    pushEntry({
+      section: "Памятки",
+      badgeClass: "gs-badge-memos",
+      title: BEE_MUTATIONS.title || "🧬 Шансы и значения мутаций пчёл",
+      subtitle: "Таблица шансов, диапазонов и цветов мутаций",
+      keywords: "мутации шанс мутации bitterberry neonberry atomic treat ability rate bar movespeed critical chance instant conversion convert amount gather amount attack energy",
+      body: joinCleanParts([
+        BEE_MUTATIONS.subtitle || "",
+        BEE_MUTATIONS.note || "",
+        ...BEE_MUTATIONS.rows.map((r) => `${r.stat} ${r.ruLabel || ""} ${r.chance}% ${r.range} ${r.colorName}`)
+      ]),
+      action: { type: "mutation_chances" }
+    });
+  }
+
   // 8. Бисмас (подготовка, подарки по пыльце и цветочки)
   if (typeof BEESMAS_GUIDE !== "undefined") {
     const bm = BEESMAS_GUIDE;
@@ -7287,6 +7405,12 @@ function openGlobalSearchResult(entry) {
     const card = memosEl.querySelector(`[data-memo-idx="${act.idx}"]`);
     if (card) scrollAndHighlightEl(card);
     else window.scrollTo({ top: 0, behavior: "smooth" });
+    return;
+  }
+
+  if (act.type === "mutation_chances") {
+    jumpToMutationChancesTable();
+    return;
   }
 
   if (act.type === "beesmas") {

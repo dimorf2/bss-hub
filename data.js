@@ -2737,6 +2737,137 @@ const MEMOS = [
   }
 ];
 
+// Шансы, диапазоны и игровые цвета мутаций пчёл
+const BEE_MUTATIONS = {
+  title: "🧬 Шансы и значения мутаций пчёл",
+  subtitle: "Вероятность выпадения конкретного стата при получении мутации (через Bitterberry после Neonberry или Atomic Treat), возможный диапазон и цвет подписи в игре.",
+  note: "Самые редкие мутации — +Movespeed, +Critical Chance и %Ability Rate (BAR): шанс каждой всего 1.7241% (~1 из 58 успешных мутаций), поэтому для них запасай больше Bitterberries и Neonberries.",
+  verifiedAt: "",
+  rows: [
+    {
+      stat: "% Convert Amount",
+      ruLabel: "Конвертация (%)",
+      chance: 17.2414,
+      odds: "≈ 1 из 6",
+      tier: "common",
+      range: "10%–30%",
+      step: "шаг 1%",
+      colorHex: "#feca41",
+      colorName: "Оранжевый"
+    },
+    {
+      stat: "+ Convert Amount",
+      ruLabel: "Конвертация (+)",
+      chance: 8.6207,
+      odds: "≈ 1 из 12",
+      tier: "uncommon",
+      range: "20–80",
+      step: "шаг 1",
+      colorHex: "#feca41",
+      colorName: "Оранжевый"
+    },
+    {
+      stat: "% Attack",
+      ruLabel: "Атака (%)",
+      chance: 17.2414,
+      odds: "≈ 1 из 6",
+      tier: "common",
+      range: "5%–20%",
+      step: "шаг 1%",
+      colorHex: "#e83a36",
+      colorName: "Красный"
+    },
+    {
+      stat: "+ Attack",
+      ruLabel: "Атака (+)",
+      chance: 4.3103,
+      odds: "≈ 1 из 23",
+      tier: "rare",
+      range: "1–2",
+      step: "шаг 1",
+      colorHex: "#e83a36",
+      colorName: "Красный"
+    },
+    {
+      stat: "% Gather Amount",
+      ruLabel: "Сбор пыльцы (%)",
+      chance: 17.2414,
+      odds: "≈ 1 из 6",
+      tier: "common",
+      range: "10%–30%",
+      step: "шаг 1%",
+      colorHex: "#ceff80",
+      colorName: "Салатовый"
+    },
+    {
+      stat: "+ Gather Amount",
+      ruLabel: "Сбор пыльцы (+)",
+      chance: 8.6207,
+      odds: "≈ 1 из 12",
+      tier: "uncommon",
+      range: "2–10",
+      step: "шаг 1",
+      colorHex: "#ceff80",
+      colorName: "Салатовый"
+    },
+    {
+      stat: "% Energy",
+      ruLabel: "Энергия (%)",
+      chance: 17.2414,
+      odds: "≈ 1 из 6",
+      tier: "common",
+      range: "10%–40%",
+      step: "шаг 1%",
+      colorHex: "#ac8c58",
+      colorName: "Коричневый"
+    },
+    {
+      stat: "+ Instant Conversion",
+      ruLabel: "Мгновенная конвертация",
+      chance: 4.3103,
+      odds: "≈ 1 из 23",
+      tier: "rare",
+      range: "8%–20%",
+      step: "шаг 1%",
+      colorHex: "#f3fe1e",
+      colorName: "Жёлтый"
+    },
+    {
+      stat: "+ Movespeed",
+      ruLabel: "Скорость полёта",
+      chance: 1.7241,
+      odds: "1 из 58",
+      tier: "ultra",
+      range: "2–6",
+      step: "шаг 1",
+      colorHex: "#4fb8f0",
+      colorName: "Голубой"
+    },
+    {
+      stat: "+ Critical Chance",
+      ruLabel: "Шанс крита",
+      chance: 1.7241,
+      odds: "1 из 58",
+      tier: "ultra",
+      range: "1%–3%",
+      step: "шаг 1%",
+      colorHex: "#47cf72",
+      colorName: "Зелёный"
+    },
+    {
+      stat: "% Ability Rate",
+      ruLabel: "Частота способностей (BAR)",
+      chance: 1.7241,
+      odds: "1 из 58",
+      tier: "ultra",
+      range: "1%–5%",
+      step: "шаг 1%",
+      colorHex: "#b8a5ed",
+      colorName: "Фиолетовый"
+    }
+  ]
+};
+
 // Гайд по Бисмасу (подготовка, очерёдность подарков по пыльце и цветочки для квестов)
 const BEESMAS_GUIDE = {
   // Условный срок показа баннера и авторежима «Бисмас идёт» (не официальная дата окончания; поправить после объявления)
